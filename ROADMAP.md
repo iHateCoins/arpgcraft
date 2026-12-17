@@ -1,0 +1,19 @@
+# Milestones
+
+M0 foundation includes a disposable vertical slice to exercise the opening decisions. Later features below remain planned.
+
+| Phase | Completion check |
+| --- | --- |
+| M1 Reference | Reproducible week-four data import with coverage and missing-data report |
+| M2 Items | Validate bases, tiers, families and requirements |
+| M3 Currency | Verify stochastic operations, consumption and slot limits |
+| M4 Characters | Validate linked skills and whole-build comparisons |
+| M5 Adventure | Show gear-driven level stalls, loot unlocks and turnover |
+| M6 Trade | Conserve assets across resale, exchange and reserved contracts |
+| M7 Balance | Compare active, specialist and idle simulation runs across seeds |
+| M8 Forge | Test repeated crafting and recovery on an iPhone |
+| M9 World | Ship searchable stash, population browser and storefront |
+| M10 Persistence | Verify offline launch, save restore and replay parity |
+| M11 Advanced | Test each advanced material against eligible content |
+| M12 Content | Review build coverage and economy outliers |
+| M13 Alpha | Complete device, performance and long-save regression |
