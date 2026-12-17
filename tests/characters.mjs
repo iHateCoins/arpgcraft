@@ -94,7 +94,7 @@ test("ten occupied slots, best ring swap and no extra rings", () => {
   assert.equal(change.gear.length, 10);
   assert.ok(change.gear.includes(strong));
 });
-test("shopping ranks deals, keeps displaced gear and settles offline exactly once", () => {
+test("shopping ranks deals, settles displaced gear and settles offline exactly once", () => {
   const w = start(0, 16);
   const old = gear(0, "Might", 1);
   w.buyers = [{ ...fighter, gear: [old] }];
@@ -107,7 +107,8 @@ test("shopping ranks deals, keeps displaced gear and settles offline exactly onc
   assert.equal(w.buyers[0].coins, 42);
   assert.equal(w.buyers[0].level, 3);
   assert.equal(w.listings.length, 1);
-  assert.deepEqual(w.displaced, [{ item: old, owner: "A" }]);
+  assert.equal(w.adventure.destroyed + w.adventure.estates.length, 1);
+  assert.equal(w.buyers[0].gear[0].mods[0].value, 4);
 });
 test("legacy roster preserves names, balances, gear and listing state", () => {
   const w = start(0, 25);

@@ -270,3 +270,17 @@ summary {
 .piece {
   margin: 12px 0;
 }
+nav button {
+  font-size: clamp(10px, 2.8vw, 14px);
+  padding-inline: 0;
+  min-width: 0;
+}
+nav button:nth-child(4) {
+  width: 130%;
+}
+details p {
+  overflow-wrap: anywhere;
+}
+.Unique {
+  color: #ffac70;
+}

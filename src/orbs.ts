@@ -1,58 +1,71 @@
 import { band, draw, pool, type Item } from "./items.ts";
 
-// Provisional fixed unit costs until exchange pricing is introduced.
+import prices from "../reference/weights.json" with { type: "json" };
+const cost = (value: number) => Math.max(1, Math.round(value * 250));
 export const orbs = [
   {
     id: "awaken",
     name: "Awakening",
-    cost: 5,
+    cost: cost(prices["Orb of Transmutation"].median),
     effect: "Make magic with one modifier.",
   },
-  { id: "add", name: "Echo", cost: 6, effect: "Fill the open magic slot." },
+  {
+    id: "add",
+    name: "Echo",
+    cost: cost(prices["Orb of Augmentation"].median),
+    effect: "Fill the open magic slot.",
+  },
   {
     id: "reroll",
     name: "Flux",
-    cost: 3,
+    cost: cost(prices["Orb of Alteration"].median),
     effect: "Replace all magic rolls with one.",
   },
   {
     id: "elevate",
     name: "Ascension",
-    cost: 12,
+    cost: cost(prices["Regal Orb"].median),
     effect: "Keep magic rolls and add one. Becomes rare.",
   },
   {
     id: "ignite",
     name: "Sunfire",
-    cost: 16,
+    cost: cost(prices["Orb of Alchemy"].median),
     effect: "Make rare with 4–6 modifiers.",
   },
   {
     id: "reforge",
     name: "Tempest",
-    cost: 12,
+    cost: cost(prices["Chaos Orb"].unit),
     effect: "Replace all rare rolls with 4–6 new ones.",
   },
-  { id: "extend", name: "Crown", cost: 18, effect: "Add one rare modifier." },
+  {
+    id: "extend",
+    name: "Crown",
+    cost: cost(prices["Exalted Orb"].median),
+    effect: "Add one rare modifier.",
+  },
   {
     id: "remove",
     name: "Eclipse",
-    cost: 9,
+    cost: cost(prices["Orb of Annulment"].median),
     effect: "Erase one random rare modifier.",
   },
   {
     id: "polish",
     name: "Prism",
-    cost: 8,
+    cost: cost(prices["Divine Orb"].median),
     effect: "Reroll every value within its tier.",
   },
 ] as const;
 type Orb = (typeof orbs)[number];
 export type Stock = Partial<Record<Orb["id"], number>>;
 export function rarity(it: Item) {
+  if (it.unique) return "Unique";
   return it.rare ? "Rare" : it.mods.length ? "Magic" : "Normal";
 }
 export function accepts(it: Item, orb: Orb) {
+  if (it.unique || (it.book && it.book.owner !== "Artificer")) return false;
   const r = rarity(it);
   switch (orb.id) {
     case "ignite":
@@ -75,6 +88,8 @@ export function accepts(it: Item, orb: Orb) {
   }
 }
 export function applyOrb(it: Item, orb: Orb, random: () => number): Item {
+  if (it.book?.owner !== "Artificer")
+    throw Error("Only the Artificer can craft");
   if (!accepts(it, orb)) throw Error("Incompatible orb");
   const next = { ...it, mods: [...it.mods], spent: it.spent + orb.cost };
   switch (orb.id) {

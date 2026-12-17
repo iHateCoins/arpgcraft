@@ -1,0 +1,316 @@
+import type { World } from "./game.ts";
+import { upgrade, skills, evaluate, type Buyer } from "./characters.ts";
+import { bases, catalogue, draw, type Item } from "./items.ts";
+import { rarity, orbs } from "./orbs.ts";
+
+export const player = "Artificer";
+export type RecordBook = {
+  id: number;
+  owner: string;
+  left: number;
+  events: [number, string][];
+};
+export type Lot = {
+  item: Item;
+  price: number;
+  expires: number;
+  seller?: string;
+};
+export type Listing = {
+  item: Item;
+  price: number;
+  seen?: string[];
+  watch?: string[];
+};
+export const fee = (price: number) => Math.ceil(price / 100);
+export const tax = (price: number) => Math.floor(price / 20);
+export const capacity = [5, 10, 20, 35, 50, 75, 100, 150];
+export const expansion = [250, 1000, 5000, 15000, 50000, 150000, 500000];
+export function market(now: number) {
+  return {
+    now,
+    serial: 0,
+    stage: 0,
+    fees: 0,
+    taxes: 0,
+    guild: 0,
+    between: 0,
+    self: 0,
+    found: 0,
+    expired: 0,
+    sales: [] as string[],
+    samples: [] as { time: number; counts: number[]; prices: number[] }[],
+    purchases: [] as string[],
+    craftCost: 0,
+  };
+}
+export function logItem(it: Item, t: number, event: string) {
+  it.book!.events.push([t, event]);
+}
+export function register(
+  w: World,
+  it: Item,
+  owner: string,
+  t: number,
+  event = "Legacy equipment",
+  left = 2,
+) {
+  if (!it.book) {
+    it.book = { id: ++w.market.serial, owner, left, events: [] };
+    logItem(it, t, event + " · " + owner);
+  }
+  return it;
+}
+export function remaining(it: Item) {
+  return it.book?.left ?? 2;
+}
+export function transfer(
+  it: Item,
+  from: string,
+  to: string,
+  t: number,
+  reason: string,
+) {
+  const book = it.book;
+  if (!book || book.owner !== from || book.left <= 0 || from === to)
+    throw Error("Invalid transfer");
+  book.left--;
+  book.owner = to;
+  logItem(it, t, reason + " · " + from + " → " + to);
+}
+export function trace(it: Item) {
+  if (!it.book) return "";
+  const b = it.book;
+  return (
+    '<details data-owner="item' +
+    b.id +
+    '"><summary>#' +
+    b.id +
+    " · " +
+    (b.left
+      ? b.left + (b.left === 1 ? " transfer left" : " transfers left")
+      : "Bound") +
+    "</summary>" +
+    b.events
+      .map(
+        ([t, e]) => "<p>" + new Date(t).toLocaleString() + " · " + e + "</p>",
+      )
+      .join("") +
+    "</details>"
+  );
+}
+export function sample(w: World, t: number) {
+  const counts = orbs.map((o) =>
+    w.buyers.reduce((n, b) => n + (b.finds?.orbs[o.id] ?? 0), 0),
+  );
+  const prices = orbs.map((o) => o.cost);
+  const list = w.market.samples;
+  const last = list.at(-1);
+  if (
+    last &&
+    counts.every((n, i) => n === last.counts[i] && prices[i] === last.prices[i])
+  )
+    return;
+  list.push({ time: t, counts, prices });
+  if (list.length > 288) list.shift();
+}
+// Never pass a build into the generator. A drop is born fully rolled.
+export function discover(level: number, random: () => number): Item {
+  const eligible = bases.filter((base) => catalogue[base].level <= level);
+  const it: Item = {
+    base: eligible[Math.floor(random() * eligible.length)],
+    level,
+    spent: 0,
+    mods: [],
+  };
+  const r = random();
+  if (r < 0.989) return it;
+  if (r >= 0.9999) {
+    it.unique = "Emberfall";
+    it.mods = [
+      { stat: "Life", value: 5, tier: 10 },
+      { stat: "Ember", value: 5, tier: 10 },
+      { stat: "Haste", value: 5, tier: 10 },
+    ];
+    return it;
+  }
+  it.rare = r >= 0.999;
+  const size = it.rare
+    ? 4 + Math.floor(random() * 3)
+    : 1 + Math.floor(random() * 2);
+  while (it.mods.length < size)
+    it.mods.push(draw(it, random, it.rare ? "rare" : "magic"));
+  return it;
+}
+function cancel(w: World, b: Buyer, it: Item) {
+  if (
+    w.order?.name === b.name &&
+    catalogue[bases[w.contract]].slot === catalogue[it.base].slot
+  )
+    w.claimed = true;
+}
+export function equip(
+  w: World,
+  b: Buyer,
+  it: Item,
+  change: NonNullable<ReturnType<typeof upgrade>>,
+  time: number,
+) {
+  b.gear = change.gear;
+  cancel(w, b, it);
+  if (change.old) dispose(w, b, change.old, time);
+}
+export function dispose(
+  w: World,
+  b: Buyer,
+  it: Item,
+  time: number,
+  exit = false,
+) {
+  register(w, it, b.name, time);
+  const a = w.adventure;
+  if (!remaining(it)) {
+    a.destroyed++;
+    return;
+  }
+  a.seed = (Math.imul(a.seed, 1664525) + 1013904223) >>> 0;
+  const roll = a.seed / 4294967296;
+  const merit = Math.min(
+    1,
+    it.mods.reduce((s, m) => s + m.value, 0) / (8 + b.level),
+  );
+  if (roll < (exit ? 0.75 : 0.96 - 0.52 * merit)) {
+    a.destroyed++;
+    return;
+  }
+  if (roll >= (exit ? 0.9 : 0.99 - 0.04 * merit)) {
+    const offset = a.seed % w.buyers.length;
+    for (let i = 0; i < w.buyers.length; i++) {
+      const recipient = w.buyers[(i + offset) % w.buyers.length];
+      if (recipient.level >= b.level) continue;
+      const change = upgrade(recipient, it, 0, true);
+      if (!change) continue;
+      transfer(it, b.name, recipient.name, time, "Gift");
+      a.gifts++;
+      equip(w, recipient, it, change, time);
+      return;
+    }
+  }
+  const price = Math.max(
+    5,
+    Math.round(
+      (4 + it.mods.reduce((s, m) => s + m.value, 0)) * (exit ? 0.65 : 1.2),
+    ),
+  );
+  if (exit) a.liquidated++;
+  logItem(it, time, "Offered for " + price + " coins");
+  a.estates.push({
+    item: it,
+    price,
+    expires: time + 86400000,
+    seller: exit ? undefined : b.name,
+  });
+}
+export function handleFind(w: World, b: Buyer, it: Item, time: number) {
+  register(w, it, b.name, time, "Discovered");
+  w.market.found++;
+  if (!it.mods.length) {
+    const pack = b.finds!;
+    if (!pack.base || pack.base.level < it.level!) {
+      if (pack.base) w.adventure.destroyed++;
+      pack.base = { base: it.base, level: it.level!, book: it.book };
+    } else w.adventure.destroyed++;
+    return;
+  }
+  const change = upgrade(b, it, 0, true);
+  if (change) {
+    w.market.self++;
+    equip(w, b, it, change, time);
+  } else dispose(w, b, it, time);
+}
+export function expire(w: World, t: number) {
+  const lots = w.adventure.estates;
+  if (!lots.some((l) => l.expires <= t)) return;
+  w.adventure.estates = lots.filter((l) => l.expires > t);
+  w.market.expired += lots.length - w.adventure.estates.length;
+}
+export function orderFor(w: World) {
+  const buyers = w.buyers;
+  const first = (w.contract * 43) % buyers.length;
+  for (let i = 0; i < buyers.length; i++) {
+    const b = buyers[(first + i) % buyers.length];
+    const weapon = skills[b.skill].weapon;
+    const slots =
+      weapon === "blade"
+        ? [0, 2, 7, 6, 8, 9, 10, 11, 12]
+        : [1, 2, 7, 6, 8, 9, 10, 11, 12];
+    const missing = slots.filter(
+      (n) =>
+        b.gear.filter(
+          (g) => catalogue[g.base].slot === catalogue[bases[n]].slot,
+        ).length < (n === 11 ? 2 : 1),
+    );
+    if (!missing.length && !evaluate(b)) continue;
+    const ordered = missing.length
+      ? missing
+      : slots.slice().sort((x, y) => {
+          const contribution = (n: number) =>
+            Math.max(
+              ...b.gear
+                .filter(
+                  (g) => catalogue[g.base].slot === catalogue[bases[n]].slot,
+                )
+                .map(
+                  (g) =>
+                    evaluate(b)!.score -
+                    (evaluate(
+                      b,
+                      b.gear.filter((it) => it !== g),
+                    )?.score ?? 0),
+                ),
+            );
+          return contribution(x) - contribution(y);
+        });
+    const index = ordered[missing.length ? first % missing.length : 0];
+    w.contract = index;
+    const stat =
+      index < 2
+        ? weapon === "blade"
+          ? "Might"
+          : "Focus"
+        : index === 2
+          ? "Guard"
+          : index === 8
+            ? "Haste"
+            : "Life";
+    w.order = {
+      name: b.name,
+      stat,
+      minimum: b.level >= 4 ? 2 : 1,
+      rare: b.level >= 6,
+      gain: Math.max(0.1, Math.floor(b.level / 6)),
+      reward: 22 + Math.max(0, b.level - 3) * 4,
+    };
+    w.claimed = false;
+    return;
+  }
+  w.order = undefined;
+  w.claimed = true;
+}
+export function qualification(w: World, it: Item) {
+  const o = w.order;
+  if (
+    !o ||
+    it.book?.owner !== player ||
+    w.claimed ||
+    !remaining(it) ||
+    it.base !== bases[w.contract] ||
+    rarity(it) !== (o.rare ? "Rare" : "Magic")
+  )
+    return;
+  if (!it.mods.some((m) => m.stat === o.stat && m.value >= o.minimum)) return;
+  const b = w.buyers.find((x) => x.name === o.name);
+  if (!b) return;
+  const change = upgrade(b, it, 0, true);
+  if (change && change.gain >= o.gain) return { b, change, o };
+}

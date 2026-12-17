@@ -1,5 +1,6 @@
 // Controlled production experiment. Inject supply at a low price to isolate
 // gear progression from the player's budget and shortage of crafting orbs.
+import { register, player } from "../src/trade.ts";
 import { start, advance } from "../src/game.ts";
 import { bases, catalogue } from "../src/items.ts";
 import { applyOrb, orbs } from "../src/orbs.ts";
@@ -14,12 +15,18 @@ for (const supply of [0, 500, 1000]) {
   for (let i = 0; i < supply; i++) {
     const base = bases[i % bases.length];
     const item = applyOrb(
-      {
-        base,
-        spent: catalogue[base].cost,
-        level: catalogue[base].level,
-        mods: [],
-      },
+      register(
+        w,
+        {
+          base,
+          spent: catalogue[base].cost,
+          level: catalogue[base].level,
+          mods: [],
+        },
+        player,
+        0,
+        "Trial base",
+      ),
       orbs[4],
       random,
     );

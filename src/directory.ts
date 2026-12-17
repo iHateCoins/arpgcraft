@@ -1,3 +1,4 @@
+import { trace } from "./trade.ts";
 import { stateOf } from "./adventure.ts";
 import {
   skillNames,
@@ -15,7 +16,7 @@ const options = {
   Level: Array.from({ length: 100 }, (_, i) => String(i + 1)),
   Base: bases,
   Modifier: stats,
-  Rarity: ["Magic", "Rare"],
+  Rarity: ["Magic", "Rare", "Unique"],
 };
 type Filter = keyof typeof options;
 const keys = Object.keys(options) as Filter[];
@@ -60,7 +61,9 @@ function profile(b: Buyer) {
         it.mods
           .map((m) => "+" + m.value + " " + m.stat + " (T" + band(m).tier + ")")
           .join(" · ") +
-        "</p></div>",
+        "</p>" +
+        trace(it) +
+        "</div>",
     )
     .join("");
   return (
@@ -86,6 +89,22 @@ function profile(b: Buyer) {
   );
 }
 export function directory(buyers: Buyer[]) {
+  const hist = (values: string[]) => {
+    const counts = new Map<string, number>();
+    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+    return [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => k + " · " + v)
+      .join("<br>");
+  };
+  const summary =
+    '<details data-owner="population"><summary>Population and gear</summary><p>' +
+    hist(buyers.map((b) => "Level " + b.level)) +
+    "</p><p>" +
+    hist(buyers.map((b) => b.skill)) +
+    "</p><p>" +
+    hist(buyers.flatMap((b) => b.gear.map((g) => g.base))) +
+    "</p></details>";
   const f = filters;
   const results = buyers.filter(
     (b) =>
@@ -129,6 +148,7 @@ export function directory(buyers: Buyer[]) {
     " · " +
     buyers.filter((b) => stateOf(b) === "Advancing").length +
     ' advancing</p><p>Farming adventurers still earn coins and find supplies. Better gear can get them moving again.</p><div class="filters">' +
+    summary +
     controls +
     "</div><p>" +
     results.length +

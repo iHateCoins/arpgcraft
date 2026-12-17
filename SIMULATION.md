@@ -35,3 +35,11 @@ Run `node tools/plateau.mjs`. Give the same 500-character seed a single batch of
 | 1000 | 8.658 | 17 | 2953 | 24 |
 
 This measures the equipment ceiling under generous supply. Prices, production effort, time to cap and lifetime equipment turnover need separate M7 trials. In particular, measure whether the best items can carry builds too far and whether high-level characters discover enough rare currency before their packs fill. Retirement and endgame tests use constructed gear.
+
+## M6 independent loot
+
+These rules supersede the original player-only enchanted equipment supply assumption. NPCs cannot craft. Discovery uses eligible bases at the current level with no skill or equipment filter. Normal finds supply bases. Evaluate rolled equipment as a free upgrade only after creation. Self-equipping uses no transfer. Displaced equipment can be destroyed, offered or gifted. Bound items always leave circulation upon replacement.
+
+The initial 89% normal experiment yielded 908 direct upgrades from 10,193 drops across seeds 1–5. The provisional distribution is now 98.9% normal, 1% magic, 0.09% rare and 0.01% unique. Emberfall is an initial fixed-affix unique template. Each seed starts with 500 low-level adventurers and no crafted supply. Run `node tools/acquisition.mjs` to reproduce the new day-one result of 88 direct upgrades out of 9,091 equipment discoveries and five NPC purchases. The earlier M5 table is historical. M7 needs longer trials with actual production, purchases and realistic prices.
+
+Expeditions draw gear while filling a pack or replacing a missing or outdated base. Adventure storage limits still constrain discovery. Stalled characters visit the storefront every rotation, advancing characters every other rotation. A rotating minority also inspects secondary offers. Rank all affordable eligible offers seen on a visit by improvement per coin.

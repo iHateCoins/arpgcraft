@@ -23,3 +23,11 @@ Use calendar dates 21–27 days after launch inclusive. Keep positive High or Me
 NPCs retain one normal base and a limited pack of 12 + floor(level / 3) orbs. A sale frees storage. Level gains clear up to two units of the first available orb type and let the next trip replace an outdated base. Each trip draws up to 1 + floor(level / 8) orbs from eligible M1 weights. Even stalled adventurers can supply their current band. No new enchanted items enter through expeditions.
 
 Awakening, Echo and Flux retain merchant fallback. Sunfire, Ascension, Tempest, Eclipse, Crown and Prism require discoveries starting at levels 3, 5, 6, 8, 10 and 12 respectively. Fixed-price purchases transfer coins to the supplying adventurer. Field finds feature the highest available item level above the town base for each type. Prices, caps and unlocks remain provisional. Exchange order matching, resale of displaced gear by active owners and NPC contract funding remain M6 work.
+
+## M6 pricing and trade
+
+Use 250 coins per chaos equivalent so the historical 0.02 Transmutation median preserves the five-coin Awakening. Round positive prices to the nearest coin with a one-coin minimum. Reference medians are fixed. The Exchange retains 288 changed samples and displays the latest twelve per orb. Sample on expedition and manual purchases. The first three orbs have merchant fallback. No automatic orders.
+
+Player storefronts begin at five slots and expand permanently to 150. Charge 1% rounded up on listing, with no refund. Collect 5% rounded down on completed storefront sales. Coin transfers between NPCs debit the buyer and credit the seller. Departed sellers' estate proceeds leave circulation. Listings expire after 24 hours for NPCs only. Bound gear has no sale value. The current player disposal action destroys it without salvage output.
+
+The guild opens one five-minute request at a time. Select a real missing slot or a weak one on a full build. Test base, rarity, minimum affix and whole-character improvement including attribute legality. The human can deliver immediately. Requests close on replacement. Creation reserves no funds. Only successful delivery creates reward coins. Review high-tier crafting affordability, contract payouts, material shortages and listing costs during M7.

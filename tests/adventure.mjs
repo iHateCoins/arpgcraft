@@ -22,19 +22,14 @@ function town() {
     Object.assign(b, { skill: "Cleave", links: ["Drive"], coins: 0, level: 1 });
   return w;
 }
-test("no gear, no XP. Limited earning and storage during 100 years of absence", () => {
+test("self-found upgrades settle with limited earnings and storage over a century", () => {
   const w = start(0, 2);
-  const levels = w.buyers.map((b) => b.level);
   advance(w, 36500 * day);
-  assert.deepEqual(
-    w.buyers.map((b) => b.level),
-    levels,
-  );
-  assert.equal(w.adventure.levels, 0);
+  assert.ok(w.market.self > 0 && w.market.self < w.market.found * 0.15);
   assert.ok(
     w.buyers.every(
       (b) =>
-        b.coins === 40 + 10 * b.level &&
+        b.coins >= 40 + 10 * b.level &&
         Object.values(b.finds.orbs).reduce((a, c) => a + c, 0) ===
           12 + Math.floor(b.level / 3),
     ),
@@ -107,7 +102,7 @@ test("NPC supplies are consumed once and proceeds reach the seller", () => {
   assert.equal(w.stock.ignite, 1);
   assert.equal(b.finds.orbs.ignite, 0);
   assert.equal(w.coins + b.coins, 50);
-  assert.equal(b.coins, 27);
+  assert.equal(b.coins, 36);
 });
 test("retirement disposes each equipped and displaced piece exactly once, including fallback sales", () => {
   const w = town();

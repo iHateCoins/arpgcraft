@@ -23,7 +23,9 @@ test("two scrolls always fund another attempt after vendor sale", () => {
 });
 test("unaffordable listing can always be reclaimed", () => {
   const w = opening();
+  w.coins = 50;
   act(w, "list", 5000);
+  assert.equal(w.listings.length, 1);
   advance(w, 1e12);
   act(w, "return", 0);
   act(w, "sell");
@@ -31,20 +33,24 @@ test("unaffordable listing can always be reclaimed", () => {
 });
 test("contract pays once, then rotates", () => {
   const w = opening();
+  w.item.mods = [{ stat: "Might", value: 5 }];
+  const reward = w.order.reward;
   act(w, "deliver");
-  assert.equal(w.coins, 22);
+  assert.equal(w.coins, reward);
+  assert.equal(w.buyers[0].gear.length, 1);
   act(w, "buy");
   act(w, "purchase", 0);
   act(w, "use", 0);
   act(w, "deliver");
-  assert.equal(w.coins, 12);
+  assert.equal(w.coins, reward - 10);
   advance(w, w.refresh);
-  assert.equal(w.contract, 1);
+  assert.ok(w.order && w.order.name !== w.buyers[0].name);
   assert.equal(w.claimed, false);
 });
 test("offline replay equals active play and transfers gold once", () => {
   const w = opening();
   w.item.mods = [{ stat: "Might", value: 5 }];
+  w.coins = 1;
   act(w, "list", 16);
   const total = (s) => s.coins + s.buyers.reduce((a, b) => a + b.coins, 0);
   const copy = structuredClone(w);
@@ -57,7 +63,13 @@ test("offline replay equals active play and transfers gold once", () => {
     total(w),
     total(opening()) + w.adventure.income - w.adventure.departedGold,
   );
-  assert.equal(w.buyers.filter((b) => b.gear.length).length, 1);
+  assert.equal(
+    w.buyers
+      .flatMap((b) => b.gear)
+      .filter((it) => it.book?.events.some(([, e]) => e.includes("Store sale")))
+      .length,
+    1,
+  );
   act(w, "buy");
   act(w, "purchase", 0);
   act(w, "use", 0);
@@ -68,7 +80,7 @@ test("offline replay equals active play and transfers gold once", () => {
 });
 test("seeded additions use opposite slots and reroll replaces both", () => {
   const w = opening();
-  w.coins = 20;
+  w.coins = 60;
   act(w, "purchase", 1);
   act(w, "use", 1);
   assert.equal(w.item.mods.length, 2);
@@ -80,9 +92,9 @@ test("seeded additions use opposite slots and reroll replaces both", () => {
   );
   act(w, "purchase", 1);
   act(w, "use", 1);
-  assert.equal(w.coins, 14);
+  assert.equal(w.coins, 43);
   act(w, "purchase", 2);
   act(w, "use", 2);
   assert.equal(w.item.mods.length, 1);
-  assert.equal(w.coins, 11);
+  assert.equal(w.coins, 10);
 });

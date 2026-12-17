@@ -1,3 +1,12 @@
+import {
+  trace,
+  remaining,
+  fee,
+  tax,
+  capacity,
+  expansion,
+  qualification,
+} from "./trade.ts";
 import { drops } from "./adventure.ts";
 import { sources } from "./game.ts";
 import { directory, filterBy, turn } from "./directory.ts";
@@ -31,7 +40,7 @@ const w = restore();
 const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
 let tab = 0;
-const tabs = ["Forge", "Storefront", "Contracts", "Adventurers"];
+const tabs = ["Forge", "Storefront", "Contracts", "Adventurers", "Exchange"];
 const art = [
   '<path d="M50 5L61 22 55 75H45L39 22Z M50 5V75 M28 69L50 75 72 69 68 79 50 82 32 79Z M46 82V101H54V82 M50 101L56 107 50 113 44 107Z"/>',
   '<path d="M50 4L62 22 50 38 38 22Z M50 4V38 M29 18Q32 42 46 48L48 110H52L54 48Q68 42 71 18L65 41 50 55 35 41Z M43 62H57 M43 69H57"/>',
@@ -112,22 +121,8 @@ function supplies(it: NonNullable<World["item"]>) {
 function discoveries() {
   if (w.scrolls) return "";
   const finds = Array.from(sources(w)).sort(([a], [b]) => a - b);
-  const lots = w.adventure.estates;
   const reserve = w.stock.awaken || w.stock.ignite ? 0 : 5;
   return (
-    (lots.length
-      ? "<h2>Estate sales</h2>" +
-        lots
-          .map(({ item, price }, i) =>
-            button(
-              item.base + " · " + price + " coins<p>" + describe(item) + "</p>",
-              "salvage",
-              i,
-              w.coins < price,
-            ),
-          )
-          .join("")
-      : "") +
     '<details data-owner="finds"><summary>Field finds · ' +
     finds.length +
     " bases</summary><p>Adventurers bring back bases every five minutes. Higher item levels open stronger tiers.</p>" +
@@ -136,7 +131,12 @@ function discoveries() {
         const f = b.finds!.base!;
         const cost = catalogue[f.base].cost + f.level;
         return button(
-          f.base + " · Item level " + f.level + " · " + cost + " coins",
+          f.base +
+            " · Item level " +
+            f.level +
+            " · " +
+            cost +
+            " coins<small>One transfer after purchase</small>",
           "source",
           w.buyers.indexOf(b),
           w.coins < cost + reserve,
@@ -165,24 +165,26 @@ function forge() {
       "<h2>Town stock</h2>" +
       bases
         .map((b, i) =>
-          button(
-            icon(i) +
-              "<span>" +
-              b +
-              "<small>" +
-              "Lv " +
-              catalogue[b].level +
-              " · " +
-              catalogue[b].slot +
-              "</small></span><b>" +
-              (w.scrolls && catalogue[b].level === 1
-                ? "1 scroll"
-                : catalogue[b].cost + " coins") +
-              "</b>",
-            "buy",
-            i,
-            !available(w, i),
-          ),
+          catalogue[b].level !== 1
+            ? ""
+            : button(
+                icon(i) +
+                  "<span>" +
+                  b +
+                  "<small>" +
+                  "Lv " +
+                  catalogue[b].level +
+                  " · " +
+                  catalogue[b].slot +
+                  "</small></span><b>" +
+                  (w.scrolls && catalogue[b].level === 1
+                    ? "1 scroll"
+                    : catalogue[b].cost + " coins") +
+                  "</b>",
+                "buy",
+                i,
+                !available(w, i),
+              ),
         )
         .join("") +
       "<aside>" +
@@ -204,7 +206,7 @@ function forge() {
     " · Requires " +
     required(it) +
     "</small><h1>" +
-    it.base +
+    (it.unique ?? it.base) +
     '</h1><strong class="' +
     rarity(it) +
     '">' +
@@ -245,42 +247,177 @@ function forge() {
     "<p>Invested · " +
     it.spent +
     " coin equivalent</p></article>" +
-    supplies(it) +
-    (!enchanted
-      ? ""
-      : "<h2>Trade</h2>" +
-        (rarity(it) === "Magic" && it.base === bases[w.contract] && !w.claimed
-          ? button("Fulfill contract · 22 coins", "deliver")
-          : "") +
-        button("Sell to merchant · " + vendor(it) + " coins", "sell") +
-        '<div class="pair"><input type="text" inputmode="numeric" maxlength="8" placeholder="Ask in coins" aria-label="Asking price">' +
-        button("List for sale", "list", 0, true) +
-        "</div>")
+    trace(it) +
+    (it.unique ? "" : supplies(it)) +
+    (!remaining(it)
+      ? "<p>Bound equipment cannot change hands again.</p>" +
+        button("Destroy bound item", "discard")
+      : !enchanted
+        ? ""
+        : "<h2>Trade</h2>" +
+          (qualification(w, it)
+            ? button(
+                "Deliver to " +
+                  w.order!.name +
+                  " · " +
+                  w.order!.reward +
+                  " coins",
+                "deliver",
+              )
+            : "") +
+          button("Sell to merchant · " + vendor(it) + " coins", "sell") +
+          (w.listings.length >= capacity[w.market.stage]
+            ? "<p>Storefront full</p>"
+            : '<div class="pair"><input type="text" inputmode="numeric" maxlength="8" placeholder="Ask in coins" aria-label="Asking price">' +
+              button("List for sale", "list", 0, true) +
+              '</div><p id="fees">1% listing fee rounded up · 5% sales tax rounded down</p>'))
   );
 }
 function requestText() {
+  const o = w.order;
+  const b = w.buyers.find((b) => b.name === o?.name);
   return (
-    (w.claimed
-      ? "Contract completed"
-      : "Wanted · Magic " + bases[w.contract] + " · 22 coins") +
-    "<p>Next contract in <time></time></p>"
+    (o && b && !w.claimed
+      ? "<small>" +
+        o.name +
+        " · " +
+        b.skill +
+        " · Lv " +
+        b.level +
+        "</small>" +
+        (o.rare ? "Rare " : "Magic ") +
+        bases[w.contract] +
+        " · +" +
+        o.minimum +
+        " " +
+        o.stat +
+        " or higher<p>Must meet level and attribute requirements and improve overall performance. Guild pays " +
+        o.reward +
+        " coins.</p>"
+      : "No open request") + "<p>Next contract in <time></time></p>"
+  );
+}
+function exchange() {
+  const lots = w.adventure.estates;
+  return (
+    "<h1>Exchange</h1><p>Manual purchases · fixed rates. The town covers shortages of the first three orbs.</p>" +
+    orbs
+      .map((o, i) => {
+        const count = w.buyers.reduce(
+          (n, b) => n + (b.finds?.orbs[o.id] ?? 0),
+          0,
+        );
+        const history = w.market.samples
+          .slice(-12)
+          .map(
+            (s) =>
+              new Date(s.time).toLocaleTimeString() +
+              " · " +
+              s.counts[i] +
+              " available · " +
+              s.prices[i] +
+              " coins",
+          );
+        return (
+          '<details data-owner="orb' +
+          i +
+          '"><summary>' +
+          o.name +
+          " · " +
+          o.cost +
+          " coins<small>" +
+          count +
+          " found · " +
+          (w.stock[o.id] ?? 0) +
+          " owned</small></summary><p>" +
+          o.effect +
+          "</p>" +
+          button(
+            "Buy one · " + o.cost + " coins",
+            "exchange",
+            i,
+            !!w.scrolls || !canPurchase(w, i),
+          ) +
+          "<p>Recent supply and price samples</p><p>" +
+          history.join("<br>") +
+          "</p></details>"
+        );
+      })
+      .join("") +
+    "<h2>Secondhand equipment</h2><p>Listings expire after 24 hours. Purchases use one transfer. Clear the forge before buying.</p>" +
+    (lots
+      .map((lot, i) => {
+        const bind = remaining(lot.item) === 1;
+        return (
+          "<section>" +
+          (lot.item.unique ?? lot.item.base) +
+          " · " +
+          lot.price +
+          " coins<p>" +
+          (lot.seller ?? "Estate") +
+          " · " +
+          Math.ceil((lot.expires - w.market.now) / 60000) +
+          " min left</p><p>" +
+          describe(lot.item) +
+          "</p>" +
+          trace(lot.item) +
+          button(
+            bind ? "Buy and bind · no resale" : "Buy · one transfer left",
+            bind ? "bind" : "salvage",
+            i,
+            !!w.item || !!w.scrolls || w.coins < lot.price,
+          ) +
+          "</section>"
+        );
+      })
+      .join("") || "<p>No equipment listed.</p>") +
+    '<details data-owner="purchases"><summary>Orb purchases</summary>' +
+    w.market.purchases
+      .slice()
+      .reverse()
+      .map((x) => "<p>" + x + "</p>")
+      .join("") +
+    "</details>"
   );
 }
 function page() {
   if (!tab) return forge();
-  if (tab === 1)
+  if (tab === 4) return exchange();
+  if (tab === 1) {
+    const cost = expansion[w.market.stage];
     return (
-      "<h1>Storefront</h1><p>A group of adventurers shops every 15 seconds. Unsold items stay here.</p>" +
-      (w.listings
+      "<h1>Storefront</h1><p>" +
+      w.listings.length +
+      " of " +
+      capacity[w.market.stage] +
+      " spaces · Listings stay until sold or withdrawn.</p>" +
+      (cost
+        ? button(
+            "Expand to " +
+              capacity[w.market.stage + 1] +
+              " · " +
+              cost +
+              " coins",
+            "expand",
+            0,
+            w.coins < cost,
+          )
+        : "") +
+      w.listings
         .map(
-          ({ item, price }, i) =>
+          ({ item, price, seen, watch }, i) =>
             "<section>" +
             item.base +
             " · " +
             price +
             " coins<p>" +
             describe(item) +
-            "</p>" +
+            "</p><p>" +
+            (seen?.length ?? 0) +
+            " viewers · " +
+            (watch?.length ?? 0) +
+            " watchlisted</p>" +
+            trace(item) +
             button(
               w.item ? "Clear forge to reclaim" : "Reclaim",
               "return",
@@ -289,16 +426,26 @@ function page() {
             ) +
             "</section>",
         )
-        .join("") || "<aside>No active listings</aside>") +
-      "<h2>Recent sales</h2>" +
-      w.history.map((s) => "<p>" + s + "</p>").join("")
+        .join("") +
+      "<h2>Ledger</h2><p>Crafting · " +
+      w.market.craftCost +
+      " coins<br>Listing fees · " +
+      w.market.fees +
+      " coins<br>Sales taxes · " +
+      w.market.taxes +
+      " coins</p>" +
+      w.market.sales
+        .slice()
+        .reverse()
+        .map((x) => "<p>" + x + "</p>")
+        .join("")
     );
+  }
   if (tab === 2)
     return (
-      "<h1>Contracts</h1><article>" +
-      icon(w.contract) +
+      "<h1>Guild contracts</h1><article>" +
       requestText() +
-      "</article><p>Any magic roll qualifies. Rare items are excluded. Deliver from the forge before the order changes for immediate payment.</p>"
+      "</article><p>Deliver qualifying gear from the forge. If an adventurer fills the slot first, the request closes.</p>"
     );
   return directory(w.buyers);
 }
@@ -379,7 +526,15 @@ main.onchange = (e) => {
 main.oninput = () => {
   if (tab !== 0) return;
   main.querySelector<HTMLButtonElement>("[data-action=list]")!.disabled =
-    !price();
+    !price() || w.coins < fee(price());
+  const f = main.querySelector("#fees");
+  if (f)
+    f.textContent =
+      "Fee now · " +
+      fee(price()) +
+      " coins. After tax · " +
+      (price() - tax(price())) +
+      " coins.";
 };
 main.onclick = (e) => {
   const b = (e.target as Element).closest("button");
@@ -392,6 +547,16 @@ main.onclick = (e) => {
   }
   const action = b.dataset.action as Action;
   const index = Number(b.dataset.n);
+  if (
+    action === "bind" &&
+    !confirm(
+      "This purchase uses the last transfer. The item cannot be sold or delivered. Buy it?",
+    )
+  )
+    return;
+  if (action === "discard" && !confirm("Permanently destroy this item?"))
+    return;
+  const order = w.order;
   const estate = w.adventure.estates[index];
   const find = w.buyers[index]?.finds?.base;
   const selection = w.listings[index];
@@ -402,21 +567,29 @@ main.onclick = (e) => {
       : action === "return"
         ? w.listings.indexOf(selection)
         : Number(b.dataset.n);
-  if (action === "salvage") act(w, action, w.adventure.estates.indexOf(estate));
+  if (action === "deliver" && order !== w.order) {
+    render();
+    return;
+  }
+  if (action === "salvage" || action === "bind")
+    act(w, action, w.adventure.estates.indexOf(estate));
   else if (action !== "source" || find === w.buyers[n]?.finds?.base)
     act(w, action, n);
-  if (action === "list") tab = 1;
+  if (action === "list" && !w.item) tab = 1;
+  if ((action === "bind" || action === "salvage") && w.item) tab = 0;
   if (action === "return") tab = 0;
   render();
-  if (action !== "purchase") window.scrollTo(0, 0);
+  if (action !== "purchase" && action !== "exchange") window.scrollTo(0, 0);
 };
 function tick() {
   const before = w.listings.length,
     expiry = w.refresh,
     trip = w.adventure.next,
-    lots = w.adventure.estates.length;
+    lots = w.adventure.estates.length,
+    shopping = w.nextShop;
   advance(w, Date.now());
   if (
+    (tab === 1 && shopping !== w.nextShop) ||
     w.listings.length !== before ||
     w.refresh !== expiry ||
     trip !== w.adventure.next ||

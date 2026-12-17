@@ -7,11 +7,14 @@ import { orbs, rarity } from "../src/orbs.ts";
 function fresh(seed = 12, base = 0) {
   const w = start(0, seed);
   w.scrolls = 0;
-  w.coins = 1000;
+  w.coins = 1000000;
   w.buyers = w.buyers.slice(0, 1);
   w.buyers[0].level = 3;
   w.buyers[0].finds = { orbs: Object.fromEntries(orbs.map((o) => [o.id, 10])) };
-  act(w, "buy", base);
+  if ([3, 4, 5].includes(base)) {
+    w.buyers[0].finds.base = { base: bases[base], level: 3 };
+    act(w, "source", 0);
+  } else act(w, "buy", base);
   return w;
 }
 function craft(w, id) {
@@ -60,7 +63,8 @@ test("upgrade preserves rolls, rare removal preserves status, no magic contract 
   assert.deepEqual(w, before);
   act(w, "list", 100);
   act(w, "return");
-  assert.deepEqual(w.item, before.item);
+  assert.deepEqual(w.item.mods, before.item.mods);
+  assert.equal(w.item.book.id, before.item.book.id);
 });
 test("rare rolls replay across all bases and stay within family, tier and slot limits", () => {
   const counts = new Set();

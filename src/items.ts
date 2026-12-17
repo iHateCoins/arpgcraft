@@ -42,6 +42,8 @@ type Slot =
   | "shield";
 export type Mod = { stat: Stat; value: number; tier?: number };
 export type Item = {
+  book?: import("./trade.ts").RecordBook;
+  unique?: string;
   base: Base;
   rare?: boolean;
   mods: Mod[];

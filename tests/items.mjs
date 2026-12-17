@@ -37,22 +37,28 @@ test("higher bases require capital and an eligible buyer level", () => {
   act(w, "buy", 3);
   assert.ok(!w.item);
   w.buyers[0].level = 3;
-  w.coins = 15;
+  w.buyers[0].finds = { orbs: {}, base: { base: bases[3], level: 3 } };
+  w.coins = 18;
   act(w, "buy", 3);
   assert.ok(!w.item);
-  w.coins++;
-  act(w, "buy", 3);
+  act(w, "source", 0);
+  assert.ok(!w.item);
+  w.coins = 20;
+  act(w, "source", 0);
   act(w, "purchase", 0);
   act(w, "use", 0);
   assert.equal(w.item.level, 3);
-  assert.equal(w.coins, 0);
+  assert.equal(w.coins, 1);
   act(w, "list", 1);
   w.buyers[0].level = 2;
-  advance(w, 500000);
+  advance(w, 290000);
   assert.equal(w.listings.length, 1);
   w.buyers[0].level = 3;
-  advance(w, 1000000);
-  assert.equal(w.buyers[0].gear[0].base, bases[3]);
+  advance(w, 305000);
+  assert.equal(
+    w.buyers[0].gear.find((it) => it.base === bases[3])?.base,
+    bases[3],
+  );
   assert.equal(w.coins, 1);
   assert.equal(w.scrolls, 2);
   act(w, "buy");

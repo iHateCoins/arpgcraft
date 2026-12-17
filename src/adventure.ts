@@ -1,11 +1,6 @@
-import {
-  evaluate,
-  skills,
-  skillNames,
-  upgrade,
-  type Buyer,
-} from "./characters.ts";
-import { bases, catalogue, type Base, type Item } from "./items.ts";
+import { handleFind, discover, dispose, type Lot } from "./trade.ts";
+import { evaluate, skills, skillNames, type Buyer } from "./characters.ts";
+import { type Base, type Item } from "./items.ts";
 import { orbs, type Stock } from "./orbs.ts";
 import type { World } from "./game.ts";
 import weights from "../reference/weights.json" with { type: "json" };
@@ -23,7 +18,10 @@ export const drops = {
   extend: [10, weights["Exalted Orb"].weight],
   polish: [12, weights["Divine Orb"].weight],
 } as const;
-export type Finds = { orbs: Stock; base?: { base: Base; level: number } };
+export type Finds = {
+  orbs: Stock;
+  base?: { base: Base; level: number; book?: Item["book"] };
+};
 export function campaign(seed: number, next: number) {
   return {
     seed: (seed ^ 0x9e3779b9) >>> 0,
@@ -36,7 +34,7 @@ export function campaign(seed: number, next: number) {
     destroyed: 0,
     gifts: 0,
     liquidated: 0,
-    estates: [] as { item: Item; price: number; expires: number }[],
+    estates: [] as Lot[],
   };
 }
 type Campaign = ReturnType<typeof campaign>;
@@ -73,18 +71,9 @@ export function loot(level: number, roll: number) {
   }
   return eligible.at(-1)!.id;
 }
-function gather(b: Buyer, a: Campaign) {
+function gather(b: Buyer, a: Campaign, w: World, time: number) {
   const finds = (b.finds ??= { orbs: {} });
   let changed = false;
-  // Retain a higher-level base when the adventurer advances.
-  if (!finds.base || finds.base.level < b.level) {
-    const eligible = bases.filter((base) => catalogue[base].level <= b.level);
-    finds.base = {
-      base: eligible[Math.floor(rand(a) * eligible.length)],
-      level: b.level,
-    };
-    changed = true;
-  }
   const count = Object.values(finds.orbs).reduce((s, n) => s + n, 0);
   const size = 12 + Math.floor(b.level / 3);
   for (
@@ -95,6 +84,19 @@ function gather(b: Buyer, a: Campaign) {
     const id = loot(b.level, rand(a));
     finds.orbs[id] = (finds.orbs[id] ?? 0) + 1;
     changed = true;
+  }
+  if (
+    !finds.base ||
+    finds.base.level < b.level ||
+    (changed && count % 4 === 0)
+  ) {
+    changed = true;
+    handleFind(
+      w,
+      b,
+      discover(b.level, () => rand(a)),
+      time,
+    );
   }
   return changed;
 }
@@ -108,36 +110,11 @@ function replace(w: World, i: number, time: number) {
     w.displaced.filter((d) => d.owner === b.name).map((d) => d.item),
   );
   w.displaced = w.displaced.filter((d) => d.owner !== b.name);
-  for (const item of items) {
-    const roll = rand(a);
-    if (roll < 0.75) {
-      a.destroyed++;
-      continue;
-    }
-    if (roll >= 0.9) {
-      const first = Math.floor(rand(a) * w.buyers.length);
-      let gifted = false;
-      for (let j = 0; j < w.buyers.length; j++) {
-        const other = w.buyers[(first + j) % w.buyers.length];
-        if (other.level >= b.level) continue;
-        const change = upgrade(other, item, 0, true);
-        if (!change) continue;
-        if (change.old)
-          w.displaced.push({ owner: other.name, item: change.old });
-        other.gear = change.gear;
-        a.gifts++;
-        gifted = true;
-        break;
-      }
-      if (gifted) continue;
-    }
-    a.liquidated++;
-    a.estates.push({
-      item,
-      price: Math.max(5, Math.floor(item.spent * 0.6)),
-      expires: time + 86400000,
-    });
-  }
+  if (w.order?.name === b.name) w.claimed = true;
+  const active = a.estates.filter((l) => l.seller === b.name);
+  a.estates = a.estates.filter((l) => l.seller !== b.name);
+  for (const item of [...items, ...active.map((l) => l.item)])
+    dispose(w, b, item, time, true);
   const skill = skillNames[Math.floor(rand(a) * skillNames.length)];
   const options = skills[skill].options;
   w.buyers[i] = {
@@ -165,7 +142,7 @@ export function runExpedition(w: World, time: number) {
       a.income += income;
       changed = true;
     }
-    if (gather(b, a)) changed = true;
+    if (gather(b, a, w, time)) changed = true;
     if (b.level === cap) {
       b.veteran = (b.veteran ?? 0) + 1;
       if (b.veteran >= 288) leaving.push(i);
