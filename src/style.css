@@ -464,3 +464,37 @@ article[data-rarity] + details + h2 {
     letter-spacing: 1px;
   }
 }
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+#menu {
+  width: auto;
+  padding: 6px 14px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+}
+dialog {
+  color: inherit;
+  background: #142324;
+  border: 3px double #89734d;
+  border-radius: 12px;
+  width: min(92%, 380px);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #060d10cf;
+}
+dialog h2 {
+  margin-top: 0;
+}
+#reset,
+#erase {
+  color: #ffb8a1;
+  border-color: #ab644e;
+  background: #382421;
+}

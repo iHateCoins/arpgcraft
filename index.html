@@ -11,9 +11,25 @@
   </head>
   <body>
     <header>
-      <small>✦ &nbsp; THE LAST ARTIFICER &nbsp; ✦</small>
+      <div class="masthead">
+        <small>✦ &nbsp; THE LAST ARTIFICER</small>
+        <button id="menu" aria-haspopup="dialog">Menu</button>
+      </div>
       <div id="wallet"></div>
     </header>
+    <dialog id="game" aria-labelledby="menu-title">
+      <h2 id="menu-title">Game menu</h2>
+      <p>Progress saves in this browser. Reload keeps your current town.</p>
+      <button id="reload">Reload saved game</button>
+      <button id="reset">Start fresh…</button>
+      <form method="dialog"><button autofocus>Resume</button></form>
+    </dialog>
+    <dialog id="warning" aria-labelledby="reset-title">
+      <h2 id="reset-title">Erase this save?</h2>
+      <p>Your town, items, coins and history will be lost. You’ll start with two scrolls in a new town. This cannot be undone.</p>
+      <form method="dialog"><button autofocus>Cancel</button></form>
+      <button id="erase">Erase progress and restart</button>
+    </dialog>
     <main></main>
     <nav aria-label="Workshop"></nav>
     <script type="module" src="/src/main.ts"></script>

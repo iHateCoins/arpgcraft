@@ -37,7 +37,7 @@ function restore(): World {
   }
   return start(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
 }
-const w = restore();
+let w = restore();
 const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
 let tab = 0;
@@ -600,3 +600,23 @@ advance(w, Date.now());
 render();
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", tick);
+
+const menu = document.querySelector<HTMLDialogElement>("#game")!;
+const warning = document.querySelector<HTMLDialogElement>("#warning")!;
+document.querySelector("#menu")!.addEventListener("click", () => menu.showModal());
+document.querySelector("#reload")!.addEventListener("click", () => location.reload());
+document.querySelector("#reset")!.addEventListener("click", () => {
+  menu.close();
+  warning.showModal();
+});
+document.querySelector("#erase")!.addEventListener("click", () => {
+  warning.close();
+  w = start(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+  tab = 0;
+  persistent = true;
+  main.replaceChildren();
+  render();
+  window.scrollTo(0, 0);
+  if (!persistent)
+    alert("Storage unavailable. The new town is temporary. Reloading may restore your previous save.");
+});
