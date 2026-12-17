@@ -10,7 +10,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M4 Characters | 500 generated profiles, skill links, ten-slot comparisons and public filters tested |
 | M5 Adventure | Gear-driven XP, weighted discoveries, turnover and offline parity tested. See SIMULATION.md. |
 | M6 Trade | Ownership, self-found gear, paid resale, manual exchange and guild contracts tested. See DECISIONS.md. |
-| M7 Balance | Compare active, specialist and idle simulation runs across seeds |
+| M7 Balance | Compared five strategies across five seeds, including a 30-day pause and restart. See SIMULATION.md. |
 | M8 Forge | Test repeated crafting and recovery on an iPhone |
 | M9 World | Ship searchable stash, population browser and storefront |
 | M10 Persistence | Verify offline launch, save restore and replay parity |

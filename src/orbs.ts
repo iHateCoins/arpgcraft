@@ -58,7 +58,7 @@ export const orbs = [
     effect: "Reroll every value within its tier.",
   },
 ] as const;
-type Orb = (typeof orbs)[number];
+export type Orb = (typeof orbs)[number];
 export type Stock = Partial<Record<Orb["id"], number>>;
 export function rarity(it: Item) {
   if (it.unique) return "Unique";

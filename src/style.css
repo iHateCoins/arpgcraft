@@ -284,3 +284,183 @@ details p {
 .Unique {
   color: #ffac70;
 }
+
+/* The forge seal stays still between crafts. */
+article[data-rarity] {
+  --light: #77dcca;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 19%, #274342, #101b1e 68%);
+  box-shadow:
+    inset 0 0 22px #080f11,
+    0 6px 14px #08121366;
+}
+article[data-rarity="Magic"] {
+  --light: #96c9ff;
+}
+article[data-rarity="Rare"] {
+  --light: #ffd472;
+}
+article[data-rarity="Unique"] {
+  --light: #ff9458;
+}
+.seal {
+  width: 136px;
+  aspect-ratio: 1;
+  margin: 0 auto 15px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--light);
+  background: radial-gradient(
+    circle,
+    #203034 28%,
+    #0f1b1c 61%,
+    transparent 62%
+  );
+}
+.seal::before,
+.seal::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.55;
+  box-shadow: inset 0 0 16px currentColor;
+}
+.seal::after {
+  inset: 7px;
+  border: 4px dotted currentColor;
+  box-shadow: none;
+}
+.seal svg {
+  z-index: 1;
+  width: 96px;
+}
+article[data-rarity] strong {
+  color: var(--light);
+}
+article[data-rarity="Normal"] strong {
+  color: #e4dbca;
+}
+.stone {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 6px;
+  vertical-align: middle;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #d2ac71;
+  background:
+    radial-gradient(circle at 30% 20%, white, transparent 18%),
+    radial-gradient(circle at 52% 38%, var(--hue), #122331 75%);
+  box-shadow:
+    inset 0 -2px 3px var(--hue),
+    0 2px 5px #081415;
+  color: #fff9db;
+  font: bold 17px Georgia;
+  text-shadow: 0 1px 3px #061213;
+}
+@media (max-width: 355px) {
+  .orb b {
+    font-size: 16px;
+  }
+  .stone {
+    width: 19px;
+    height: 19px;
+    font-size: 13px;
+    margin-right: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .struck .seal::after {
+    animation: temper 0.62s ease-out;
+  }
+  .struck .seal::before {
+    animation: ripple 0.55s ease-out;
+  }
+  .struck strong {
+    animation: reveal 0.47s ease-out;
+  }
+  .struck .seal svg {
+    animation: lift 0.38s ease-out;
+  }
+}
+@keyframes temper {
+  from {
+    transform: rotate(-52deg) scale(0.72);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes ripple {
+  from {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+  32% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes lift {
+  from {
+    transform: translateY(4px) scale(0.94);
+  }
+  45% {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.35;
+    text-shadow: 0 0 10px var(--light);
+  }
+}
+nav {
+  z-index: 2;
+}
+
+article[data-rarity] > small {
+  text-wrap: balance;
+}
+article[data-rarity] + details {
+  padding: 0;
+}
+article[data-rarity] + details summary {
+  padding-top: 10px;
+}
+article[data-rarity] + details + h2 {
+  margin-top: 12px;
+}
+@media (max-height: 750px) {
+  header {
+    padding: 10px 0;
+  }
+  article[data-rarity] {
+    margin-top: 10px;
+    padding: 12px;
+  }
+  .seal {
+    width: 104px;
+    margin-bottom: 8px;
+  }
+  .seal svg {
+    width: 74px;
+  }
+  article h1 {
+    font-size: 27px;
+    margin: 5px 0 7px;
+  }
+  article[data-rarity] > small {
+    letter-spacing: 1px;
+  }
+}

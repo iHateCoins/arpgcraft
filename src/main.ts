@@ -1,3 +1,4 @@
+import { icon, orbIcon } from "./art.ts";
 import {
   trace,
   remaining,
@@ -41,25 +42,6 @@ const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
 let tab = 0;
 const tabs = ["Forge", "Storefront", "Contracts", "Adventurers", "Exchange"];
-const art = [
-  '<path d="M50 5L61 22 55 75H45L39 22Z M50 5V75 M28 69L50 75 72 69 68 79 50 82 32 79Z M46 82V101H54V82 M50 101L56 107 50 113 44 107Z"/>',
-  '<path d="M50 4L62 22 50 38 38 22Z M50 4V38 M29 18Q32 42 46 48L48 110H52L54 48Q68 42 71 18L65 41 50 55 35 41Z M43 62H57 M43 69H57"/>',
-  '<path d="M50 10L88 26Q88 85 50 109Q12 85 12 26Z M50 20L79 32Q79 80 50 98Q21 80 21 32Z M50 32L66 56 50 80 34 56Z M50 32V80"/>',
-  '<path d="M15 85V52A35 35 0 0 1 85 52V85L60 97V67H40V97ZM13 54H87M45 17V53H55V17"/>',
-  '<path d="M34 15L9 29 16 59 30 49 25 100H75L70 49 84 59 91 29 66 15Q50 46 34 15ZM27 78H73M50 31V78"/>',
-  '<path d="M28 100V78L14 53Q13 42 24 47L31 55V27Q36 18 42 26V15Q48 7 54 15V25Q60 15 66 24V34Q74 23 78 34V66L67 81V100ZM29 82H67M42 25V47M54 25V47M66 33V50"/>',
-  '<path d="M27 19H75L66 65 90 84V99H17V78L31 66ZM26 30H74M19 90H88M35 45H64M35 57H64"/>',
-  '<path d="M8 45H92V75H8ZM33 38H67V82H33ZM47 60H72"/>',
-  '<circle cx="50" cy="65" r="33"/><circle cx="50" cy="65" r="24"/><path d="M30 25L50 12 70 25 50 45Z"/>',
-  '<path d="M14 12Q50 100 86 12M50 55L69 78 50 105 31 78ZM50 65L60 78 50 94 40 78Z"/>',
-];
-function icon(i: number) {
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 100 120" fill="#243632" stroke="currentColor" stroke-width="2">' +
-    art[i < 6 ? i % 3 : i - 3] +
-    "</svg>"
-  );
-}
 function button(label: string, action: Action, n = 0, disabled = false) {
   return (
     '<button data-action="' +
@@ -104,6 +86,7 @@ function supplies(it: NonNullable<World["item"]>) {
             : "Found from Lv " + drops[orb.id][0];
         return (
           '<div class="orb"><div><b>' +
+          orbIcon(orb.id) +
           orb.name +
           "</b><p>" +
           orb.effect +
@@ -197,8 +180,11 @@ function forge() {
     (m) => families[m.stat].side === "Prefix",
   ).length;
   return (
-    "<article>" +
+    '<article data-rarity="' +
+    rarity(it) +
+    '"><div class="seal">' +
     icon(bases.indexOf(it.base)) +
+    "</div>" +
     "<small>" +
     rarity(it) +
     " · Item level " +
@@ -322,6 +308,7 @@ function exchange() {
           '<details data-owner="orb' +
           i +
           '"><summary>' +
+          orbIcon(o.id) +
           o.name +
           " · " +
           o.cost +
@@ -556,6 +543,7 @@ main.onclick = (e) => {
     return;
   if (action === "discard" && !confirm("Permanently destroy this item?"))
     return;
+  const priorItem = w.item;
   const order = w.order;
   const estate = w.adventure.estates[index];
   const find = w.buyers[index]?.finds?.base;
@@ -579,6 +567,8 @@ main.onclick = (e) => {
   if ((action === "bind" || action === "salvage") && w.item) tab = 0;
   if (action === "return") tab = 0;
   render();
+  if (action === "use" && priorItem !== w.item)
+    main.querySelector("article")?.classList.add("struck");
   if (action !== "purchase" && action !== "exchange") window.scrollTo(0, 0);
 };
 function tick() {

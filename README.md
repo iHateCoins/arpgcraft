@@ -2,7 +2,7 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M6 prototype
+## M7 prototype
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 
@@ -17,3 +17,5 @@ Only introductory bases are unlimited. For higher levels, look under Field finds
 The historical [week-four calibration](reference/COVERAGE.md) sets relative orb weights and fixed unit prices. The prototype does not fetch prices or expose hidden odds.
 
 Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a ring, then filter by Copper ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
+
+Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). Equipment art and orb marks live in src/art.ts. The forge seal responds to a successful orb use once, respects reduced motion and has no idle animation.

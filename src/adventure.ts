@@ -1,6 +1,6 @@
 import { handleFind, discover, dispose, type Lot } from "./trade.ts";
 import { evaluate, skills, skillNames, type Buyer } from "./characters.ts";
-import { type Base, type Item } from "./items.ts";
+import { catalogue, type Base, type Item } from "./items.ts";
 import { orbs, type Stock } from "./orbs.ts";
 import type { World } from "./game.ts";
 import weights from "../reference/weights.json" with { type: "json" };
@@ -53,7 +53,16 @@ export function readiness(b: Buyer) {
   const sustain = current.sustain - plain.sustain;
   const power =
     Math.sqrt((3 + attack) * (3 + defense)) - 3 + Math.min(sustain, 12) * 0.55;
-  return power / (1.5 * b.level + 0.08 * b.level ** 2 + 0.001 * b.level ** 3);
+  // Multipliers amplify a good build, but cannot carry starter rolls forever.
+  // Count actual roll strength, never the item level printed on a blank base.
+  let strength = 0;
+  for (const it of b.gear) {
+    strength += catalogue[it.base].power - 3;
+    for (const mod of it.mods) strength += mod.value;
+  }
+  return (
+    Math.min(power, 2 + 0.55 * strength) / (1.5 * b.level + 0.15 * b.level ** 2)
+  );
 }
 export function stateOf(b: Buyer) {
   return b.level >= cap

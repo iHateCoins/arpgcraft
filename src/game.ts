@@ -157,20 +157,28 @@ function shop(w: World, now: number) {
   while (
     (w.listings.length || w.adventure.estates.length) &&
     w.nextShop <= now &&
-    idle < rounds * 2
+    idle < rounds * 3
   ) {
     const time = w.nextShop,
       tick = Math.floor(time / interval);
     expire(w, time);
+    // Shift the queue every two circuits so regularly timed restocks reach new buyers.
+    // Three circuits cover a partial one plus a full advancing and farming pair.
+    const circuit = Math.floor(tick / rounds);
     const first = (tick % rounds) * group;
+    const shift =
+      rounds > 1 ? (Math.floor(circuit / 2) * 37) % w.buyers.length : 0;
     w.nextShop += interval;
     idle++;
-    for (const [offset, b] of w.buyers.slice(first, first + group).entries()) {
-      const browse =
-        offset === Math.floor(tick / rounds) % group &&
-        (tick + Math.floor(tick / rounds)) % 5 === 0;
+    for (
+      let offset = 0;
+      offset < group && first + offset < w.buyers.length;
+      offset++
+    ) {
+      const b = w.buyers[(first + offset + shift) % w.buyers.length];
+      const browse = offset === circuit % group && (tick + circuit) % 5 === 0;
       if (!w.listings.length && !browse) continue;
-      if (Math.floor(tick / rounds) % 2 && stateOf(b) === "Advancing") continue;
+      if (circuit % 2 && stateOf(b) === "Advancing") continue;
       let best:
         | {
             lot: Listing;
