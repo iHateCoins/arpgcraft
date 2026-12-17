@@ -5,7 +5,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | Phase | Completion check |
 | --- | --- |
 | M1 Reference | Reproducible week-four data import with coverage and missing-data report |
-| M2 Items | Validate bases, tiers, families and requirements |
+| M2 Items | Initial engine tested for bases, tiers, families and requirements. Expand coverage in M12. |
 | M3 Currency | Verify stochastic operations, consumption and slot limits |
 | M4 Characters | Validate linked skills and whole-build comparisons |
 | M5 Adventure | Show gear-driven level stalls, loot unlocks and turnover |

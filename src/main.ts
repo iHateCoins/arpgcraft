@@ -1,3 +1,5 @@
+import { catalogue, band, families, required } from "./items.ts";
+import { available } from "./game.ts";
 import "./style.css";
 import {
   act,
@@ -33,7 +35,7 @@ const art = [
 function icon(i: number) {
   return (
     '<svg aria-hidden="true" viewBox="0 0 100 120" fill="#243632" stroke="currentColor" stroke-width="2">' +
-    art[i] +
+    art[i % 3] +
     "</svg>"
   );
 }
@@ -65,7 +67,7 @@ function forge() {
         ? "Spend one scroll on a base. Keep the other for an Awakening orb."
         : w.coins < 10
           ? "Reclaim a listing in Storefront to sell it to the merchant."
-          : "Set aside 5 coins for a base and 5 for an Awakening orb.") +
+          : "Keep 5 coins for an Awakening orb after buying a base.") +
       "</p>" +
       bases
         .map((b, i) =>
@@ -74,13 +76,18 @@ function forge() {
               "<span>" +
               b +
               "<small>" +
-              ["Steel · Melee", "Wood · Spell", "Shield · Defence"][i] +
+              "Lv " +
+              catalogue[b].level +
+              " · " +
+              catalogue[b].slot +
               "</small></span><b>" +
-              (w.scrolls ? "1 scroll" : "5 coins") +
+              (w.scrolls && catalogue[b].level === 1
+                ? "1 scroll"
+                : catalogue[b].cost + " coins") +
               "</b>",
             "buy",
             i,
-            !w.scrolls && w.coins < 10,
+            !available(w, i),
           ),
         )
         .join("") +
@@ -94,10 +101,35 @@ function forge() {
     icon(bases.indexOf(it.base)) +
     "<small>" +
     (magic ? "Magic" : "Normal") +
-    " · Item level 1</small><h1>" +
+    " · Item level " +
+    (it.level ?? 1) +
+    " · Requires " +
+    required(it) +
+    "</small><h1>" +
     it.base +
     "</h1><strong>" +
-    describe(it) +
+    (it.mods.length
+      ? it.mods
+          .map((m) => {
+            const b = band(m);
+            return (
+              "+" +
+              m.value +
+              " " +
+              m.stat +
+              "<small>" +
+              families[m.stat].side +
+              " · T" +
+              b.tier +
+              " · " +
+              b.min +
+              "–" +
+              b.max +
+              "</small>"
+            );
+          })
+          .join("")
+      : "Unenchanted") +
     "</strong><p>Invested · " +
     it.spent +
     " coin equivalent</p></article>" +
