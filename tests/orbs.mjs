@@ -10,6 +10,7 @@ function fresh(seed = 12, base = 0) {
   w.coins = 1000;
   w.buyers = w.buyers.slice(0, 1);
   w.buyers[0].level = 3;
+  w.buyers[0].finds = { orbs: Object.fromEntries(orbs.map((o) => [o.id, 10])) };
   act(w, "buy", base);
   return w;
 }

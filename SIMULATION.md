@@ -17,3 +17,21 @@ A buyer can equip a weapon, shield, helm, body piece, gloves, boots, belt, amule
 Every 15 seconds a group of 25 considers affordable upgrades, prioritizing improvement per coin. Each buyer can purchase once per visit. A full rotation takes five minutes. Store displaced pieces with their owner's name until M6 resale. Stop processing idle cycles only while stats and wallets are static.
 
 Profiles show colored links and equipment. Level, skill and support filters apply to the individual. Base, modifier and rarity must match the same equipped item. No private evaluations or wallets appear. The six skill sets and coefficients are provisional. Gear progression, independent income and turnover are still M5 work.
+
+## M5 expeditions
+
+Every five minutes, each buyer earns diminishing income up to a target of 40 + 10 × level. Sales can take a wallet above that target. Compare the equipped build with the same character in ordinary gear. Readiness combines offensive and defensive gains geometrically with a capped contribution from sustain. The threshold rises with level. Only ready characters gain XP. One expedition grants at most one level. Gear stays equipped. The displayed states are Farming, Advancing and Veteran.
+
+As provisional tuning, a level gain below 100 carries a 1% chance of quitting. At 100, veterans shop for another day before retirement. An exit removes wallet and raw finds, processes both equipped and displaced crafted items, then creates a new level-one character. Each crafted item independently has a 75% destruction chance, a 15% estate sale chance and a 10% gift chance. Gifts must improve an eligible lower character, otherwise they join the estate sale. The sale expires after 24 hours and its proceeds leave circulation.
+
+### Controlled supply experiment
+
+Run `node tools/plateau.mjs`. Give the same 500-character seed a single batch of rare items on town bases priced at two coins. No restocking. Day 1, 7 and 30 produced identical levels within each scenario.
+
+| Initial items | Mean level | Highest level | Level gains | Quits |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 3.018 | 5 | 0 | 0 |
+| 500 | 5.204 | 16 | 1137 | 13 |
+| 1000 | 8.658 | 17 | 2953 | 24 |
+
+This measures the equipment ceiling under generous supply. Prices, production effort, time to cap and lifetime equipment turnover need separate M7 trials. In particular, measure whether the best items can carry builds too far and whether high-level characters discover enough rare currency before their packs fill. Retirement and endgame tests use constructed gear.

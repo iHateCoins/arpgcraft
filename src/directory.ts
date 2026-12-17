@@ -1,3 +1,4 @@
+import { stateOf } from "./adventure.ts";
 import {
   skillNames,
   skills,
@@ -11,7 +12,7 @@ import { rarity } from "./orbs.ts";
 const options = {
   Skill: skillNames,
   Support: Object.keys(supports),
-  Level: ["1", "2", "3", "4", "5"],
+  Level: Array.from({ length: 100 }, (_, i) => String(i + 1)),
   Base: bases,
   Modifier: stats,
   Rarity: ["Magic", "Rare"],
@@ -63,7 +64,9 @@ function profile(b: Buyer) {
     )
     .join("");
   return (
-    "<details><summary>" +
+    '<details data-owner="' +
+    b.name +
+    '"><summary>' +
     b.name +
     " · Lv " +
     b.level +
@@ -73,7 +76,9 @@ function profile(b: Buyer) {
     b.skill +
     " · " +
     b.gear.length +
-    '/10</small></summary><div class="links">' +
+    "/10 · " +
+    stateOf(b) +
+    '</small></summary><div class="links">' +
     links +
     "</div>" +
     (gear || "<p>No enchanted equipment</p>") +
@@ -119,7 +124,11 @@ export function directory(buyers: Buyer[]) {
     )
     .join("");
   return (
-    '<h1>Adventurers</h1><div class="filters">' +
+    "<h1>Adventurers</h1><p>Highest level " +
+    Math.max(...buyers.map((b) => b.level)) +
+    " · " +
+    buyers.filter((b) => stateOf(b) === "Advancing").length +
+    ' advancing</p><p>Farming adventurers still earn coins and find supplies. Better gear can get them moving again.</p><div class="filters">' +
     controls +
     "</div><p>" +
     results.length +

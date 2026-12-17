@@ -1,3 +1,4 @@
+import type { Finds } from "./adventure.ts";
 import { catalogue, required, type Item } from "./items.ts";
 export const skills = {
   Cleave: {
@@ -55,6 +56,9 @@ export type Buyer = {
   coins: number;
   gear: Item[];
   thrift: number;
+  xp?: number;
+  veteran?: number;
+  finds?: Finds;
 };
 export const skillNames = Object.keys(skills) as Skill[];
 export const population = 500;
@@ -176,8 +180,9 @@ export function evaluate(b: Buyer, gear = b.gear) {
   return { offense, defense, sustain, score };
 }
 
-export function upgrade(b: Buyer, item: Item, price: number) {
-  if (price > b.coins || price < 1 || required(item) > b.level) return null;
+export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
+  if (price > b.coins || (!gift && price < 1) || required(item) > b.level)
+    return null;
   const slot = catalogue[item.base].slot;
   const matching = b.gear.filter((g) => catalogue[g.base].slot === slot);
   const choices =

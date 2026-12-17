@@ -1,6 +1,6 @@
 import { band, draw, pool, type Item } from "./items.ts";
 
-// Temporary merchant stock for testing until the population supplies orbs.
+// Provisional fixed unit costs until exchange pricing is introduced.
 export const orbs = [
   {
     id: "awaken",

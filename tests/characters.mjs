@@ -102,7 +102,7 @@ test("shopping ranks deals, keeps displaced gear and settles offline exactly onc
     { item: gear(0, "Might", 2), price: 10 },
     { item: gear(0, "Might", 4), price: 8 },
   ];
-  advance(w, 1e12);
+  advance(w, 15000);
   assert.equal(w.coins, 8);
   assert.equal(w.buyers[0].coins, 42);
   assert.equal(w.buyers[0].level, 3);

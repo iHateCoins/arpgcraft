@@ -1,3 +1,5 @@
+import { drops } from "./adventure.ts";
+import { sources } from "./game.ts";
 import { directory, filterBy, turn } from "./directory.ts";
 import { restoreWorld } from "./game.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
@@ -76,12 +78,28 @@ function supplies(it: NonNullable<World["item"]>) {
       .map((orb, i) => {
         if (!accepts(it, orb)) return "";
         const count = w.stock[orb.id] ?? 0;
-        const price = w.scrolls && i === 0 ? "1 scroll" : orb.cost + " coins";
+        const stock = w.buyers.reduce(
+          (n, b) => n + (b.finds?.orbs[orb.id] ?? 0),
+          0,
+        );
+        const price =
+          w.scrolls && i === 0
+            ? "1 scroll"
+            : !stock && i >= 3
+              ? "Sold out"
+              : orb.cost + " coins";
+        const origin = stock
+          ? stock + " found"
+          : i < 3
+            ? "Town supply"
+            : "Found from Lv " + drops[orb.id][0];
         return (
           '<div class="orb"><div><b>' +
           orb.name +
           "</b><p>" +
           orb.effect +
+          "<br>" +
+          origin +
           "</p></div>" +
           button("Buy<br>" + price, "purchase", i, !canPurchase(w, i)) +
           button("Use<br>× " + count, "use", i, !count) +
@@ -89,6 +107,43 @@ function supplies(it: NonNullable<World["item"]>) {
         );
       })
       .join("")
+  );
+}
+function discoveries() {
+  if (w.scrolls) return "";
+  const finds = Array.from(sources(w)).sort(([a], [b]) => a - b);
+  const lots = w.adventure.estates;
+  const reserve = w.stock.awaken || w.stock.ignite ? 0 : 5;
+  return (
+    (lots.length
+      ? "<h2>Estate sales</h2>" +
+        lots
+          .map(({ item, price }, i) =>
+            button(
+              item.base + " · " + price + " coins<p>" + describe(item) + "</p>",
+              "salvage",
+              i,
+              w.coins < price,
+            ),
+          )
+          .join("")
+      : "") +
+    '<details data-owner="finds"><summary>Field finds · ' +
+    finds.length +
+    " bases</summary><p>Adventurers bring back bases every five minutes. Higher item levels open stronger tiers.</p>" +
+    finds
+      .map(([, b]) => {
+        const f = b.finds!.base!;
+        const cost = catalogue[f.base].cost + f.level;
+        return button(
+          f.base + " · Item level " + f.level + " · " + cost + " coins",
+          "source",
+          w.buyers.indexOf(b),
+          w.coins < cost + reserve,
+        );
+      })
+      .join("") +
+    "</details>"
   );
 }
 function forge() {
@@ -106,6 +161,8 @@ function forge() {
               ? "Reclaim a listing in Storefront to sell it to the merchant."
               : "Keep 5 coins for an Awakening orb after buying a base.") +
       "</p>" +
+      discoveries() +
+      "<h2>Town stock</h2>" +
       bases
         .map((b, i) =>
           button(
@@ -247,6 +304,15 @@ function page() {
 }
 function clock() {
   const t = main.querySelector("time");
+  const expedition = main.querySelector("#expedition");
+  if (expedition) {
+    const left = Math.ceil(Math.max(0, w.adventure.next - Date.now()) / 1000);
+    expedition.textContent =
+      "Next expedition · " +
+      Math.floor(left / 60) +
+      ":" +
+      String(left % 60).padStart(2, "0");
+  }
   const seconds = Math.max(0, Math.ceil((w.refresh - Date.now()) / 1000));
   if (t)
     t.textContent =
@@ -276,19 +342,18 @@ function render() {
   const stored = orbs
     .filter((o) => w.stock[o.id])
     .map((o) => o.name + " × " + w.stock[o.id]);
-  const opened = Array.from(main.querySelectorAll("details[open] summary")).map(
-    (x) => x.textContent,
+  const opened = Array.from(main.querySelectorAll("details[open]")).map((x) =>
+    x.getAttribute("data-owner"),
   );
   main.innerHTML =
+    (tab === 0 ? '<small id="expedition"></small>' : "") +
     page() +
     (!tab && stored.length
       ? "<aside>Orb pouch<p>" + stored.join(" · ") + "</p></aside>"
       : "");
-  if (tab === 3)
-    main.querySelectorAll("details").forEach((d) => {
-      if (opened.includes(d.querySelector("summary")!.textContent))
-        d.open = true;
-    });
+  main.querySelectorAll("details").forEach((d) => {
+    if (opened.includes(d.getAttribute("data-owner"))) d.open = true;
+  });
   clock();
 }
 nav.onclick = (e) => {
@@ -326,7 +391,10 @@ main.onclick = (e) => {
     return;
   }
   const action = b.dataset.action as Action;
-  const selection = w.listings[Number(b.dataset.n)];
+  const index = Number(b.dataset.n);
+  const estate = w.adventure.estates[index];
+  const find = w.buyers[index]?.finds?.base;
+  const selection = w.listings[index];
   advance(w, Date.now());
   const n =
     action === "list"
@@ -334,7 +402,9 @@ main.onclick = (e) => {
       : action === "return"
         ? w.listings.indexOf(selection)
         : Number(b.dataset.n);
-  act(w, action, n);
+  if (action === "salvage") act(w, action, w.adventure.estates.indexOf(estate));
+  else if (action !== "source" || find === w.buyers[n]?.finds?.base)
+    act(w, action, n);
   if (action === "list") tab = 1;
   if (action === "return") tab = 0;
   render();
@@ -342,9 +412,16 @@ main.onclick = (e) => {
 };
 function tick() {
   const before = w.listings.length,
-    expiry = w.refresh;
+    expiry = w.refresh,
+    trip = w.adventure.next,
+    lots = w.adventure.estates.length;
   advance(w, Date.now());
-  if (w.listings.length !== before || w.refresh !== expiry) {
+  if (
+    w.listings.length !== before ||
+    w.refresh !== expiry ||
+    trip !== w.adventure.next ||
+    lots !== w.adventure.estates.length
+  ) {
     const input = main.querySelector("input");
     const focused = input === document.activeElement;
     render();

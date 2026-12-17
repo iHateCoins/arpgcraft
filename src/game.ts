@@ -1,8 +1,10 @@
+import { campaign, runExpedition, expedition } from "./adventure.ts";
 import { orbs, accepts, applyOrb, rarity, type Stock } from "./orbs.ts";
 import { bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
 import { generate, upgrade, type Buyer } from "./characters.ts";
 export type World = {
+  adventure: ReturnType<typeof campaign>;
   stock: Stock;
   seed: number;
   scrolls: number;
@@ -30,6 +32,7 @@ function random(w: World) {
 export function start(now: number, seed: number): World {
   const w: World = {
     seed,
+    adventure: campaign(seed, now + expedition),
     stock: {},
     scrolls: 2,
     coins: 0,
@@ -45,6 +48,7 @@ export function start(now: number, seed: number): World {
   return w;
 }
 export function restoreWorld(w: World) {
+  w.adventure ??= campaign(w.seed, w.nextShop + expedition - interval);
   w.stock ??= {};
   w.displaced ??= [];
   if (!w.buyers[0]?.links) w.buyers = generate(w.seed, w.buyers);
@@ -70,6 +74,26 @@ export function advance(w: World, now: number) {
     w.refresh += term * steps;
     w.claimed = false;
   }
+  const a = w.adventure;
+  while (a.next <= now) {
+    shop(w, a.next - 1);
+    const changed = runExpedition(w, a.next);
+    a.next += expedition;
+    if (!changed) {
+      // The buyers are stable. Resolve any remaining trades before skipping.
+      const count = w.listings.length;
+      shop(w, Math.min(now, a.next - 1));
+      if (count === w.listings.length && a.next <= now) {
+        a.next += (1 + Math.floor((now - a.next) / expedition)) * expedition;
+      }
+    }
+  }
+  shop(w, now);
+  if (a.estates.some((e) => e.expires <= now))
+    a.estates = a.estates.filter((e) => e.expires > now);
+  recover(w);
+}
+function shop(w: World, now: number) {
   // A complete pass with no sales proves that skipped passes cannot
   // change the market until a buyer's stats, gear or funds change.
   const group = 25;
@@ -106,6 +130,8 @@ export function advance(w: World, now: number) {
   }
   if (now >= w.nextShop)
     w.nextShop += (1 + Math.floor((now - w.nextShop) / interval)) * interval;
+}
+function recover(w: World) {
   if (
     !w.item &&
     !w.listings.length &&
@@ -119,16 +145,62 @@ export function advance(w: World, now: number) {
 function hasStarter(w: World) {
   return !!(w.stock.awaken || w.stock.ignite);
 }
+export function seller(w: World, index: number) {
+  const orb = orbs[index];
+  return w.buyers.find((b) => b.finds?.orbs[orb.id]);
+}
+export function sources(w: World) {
+  const best = new Map<number, Buyer>();
+  for (const b of w.buyers) {
+    const find = b.finds?.base;
+    if (!find) continue;
+    const i = bases.indexOf(find.base);
+    if (
+      (best.get(i)?.finds?.base?.level ?? catalogue[find.base].level) <
+      find.level
+    )
+      best.set(i, b);
+  }
+  return best;
+}
 export function canPurchase(w: World, index: number) {
   const orb = orbs[index];
   if (!w.item || !orb || !accepts(w.item, orb)) return false;
   if (w.scrolls) return orb.id === "awaken" && !w.stock.awaken;
-  return w.coins >= orb.cost;
+  return w.coins >= orb.cost && (index < 3 || !!seller(w, index));
 }
 export type Action =
-  "buy" | "purchase" | "use" | "sell" | "list" | "return" | "deliver";
+  | "salvage"
+  | "source"
+  | "buy"
+  | "purchase"
+  | "use"
+  | "sell"
+  | "list"
+  | "return"
+  | "deliver";
 export function act(w: World, action: Action, n = 0) {
   const it = w.item;
+  if (!it && action === "salvage") {
+    const lot = w.adventure.estates[n];
+    if (!lot || w.coins < lot.price || w.scrolls) return;
+    w.coins -= lot.price;
+    w.item = { ...lot.item, spent: lot.price };
+    w.adventure.estates.splice(n, 1);
+    return;
+  }
+  if (!it && action === "source") {
+    const owner = w.buyers[n],
+      find = owner?.finds?.base;
+    if (!find || w.scrolls) return;
+    const cost = catalogue[find.base].cost + find.level;
+    if (w.coins < cost + (hasStarter(w) ? 0 : 5)) return;
+    w.coins -= cost;
+    owner.coins += cost;
+    w.item = { base: find.base, level: find.level, mods: [], spent: cost };
+    delete owner.finds!.base;
+    return;
+  }
   if (action === "buy" && !it && available(w, n)) {
     const { level, cost } = catalogue[bases[n]];
     if (w.scrolls) w.scrolls--;
@@ -144,7 +216,15 @@ export function act(w: World, action: Action, n = 0) {
   if (action === "purchase" && canPurchase(w, n)) {
     const orb = orbs[n];
     if (w.scrolls) w.scrolls--;
-    else w.coins -= orb.cost;
+    else {
+      const owner = seller(w, n);
+      if (owner) {
+        owner.coins += orb.cost;
+        const bag = owner.finds!.orbs;
+        bag[orb.id] = bag[orb.id]! - 1;
+      }
+      w.coins -= orb.cost;
+    }
     w.stock[orb.id] = (w.stock[orb.id] ?? 0) + 1;
     return;
   }

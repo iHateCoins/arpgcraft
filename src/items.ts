@@ -84,6 +84,13 @@ const bands = [
   { tier: 10, level: 1, required: 1, min: 1, max: 5, weight: 100 },
   { tier: 9, level: 3, required: 3, min: 6, max: 8, weight: 45 },
   { tier: 8, level: 6, required: 5, min: 9, max: 12, weight: 22 },
+  { tier: 1, level: 82, required: 82, min: 83, max: 100, weight: 2 },
+  { tier: 2, level: 65, required: 65, min: 63, max: 82, weight: 3 },
+  { tier: 3, level: 49, required: 49, min: 47, max: 62, weight: 4 },
+  { tier: 4, level: 35, required: 35, min: 35, max: 46, weight: 5 },
+  { tier: 5, level: 24, required: 24, min: 25, max: 34, weight: 6 },
+  { tier: 6, level: 16, required: 16, min: 18, max: 24, weight: 7 },
+  { tier: 7, level: 10, required: 10, min: 13, max: 17, weight: 8 },
 ];
 export function band(m: Mod) {
   const row = bands.find((b) => b.tier === (m.tier ?? 10));

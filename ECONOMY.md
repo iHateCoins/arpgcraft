@@ -17,3 +17,9 @@ The [manifest](reference/sources.json) pins third-party archive copies from Ysad
 From the repository root on Node 24, run `node tools/download.mjs` and then `node tools/reference.mjs`. To reuse local CSVs, pass their directory as the second command's argument. Verify generated files with `git diff -- reference`.
 
 Use calendar dates 21–27 days after launch inclusive. Keep positive High or Medium direct quotes where Pay is Chaos Orb. Reverse quotes can lose precision and encode a different side of the spread. Combine duplicates by daily median. Require five valid days per week and six eligible leagues for a weight. Interpolate quartiles at (n−1)p. See [coverage](reference/COVERAGE.md) for excluded dates and [reference weights](reference/weights.json) for medians, quartiles and reciprocal weights relative to chaos. These are scarcity proxies. Actual drop frequencies will depend on the eligible pool, stack sizes and tuning. Keep the prototype merchant independent until NPC material drops and consumption can be measured together.
+
+## M5 supply
+
+NPCs retain one normal base and a limited pack of 12 + floor(level / 3) orbs. A sale frees storage. Level gains clear up to two units of the first available orb type and let the next trip replace an outdated base. Each trip draws up to 1 + floor(level / 8) orbs from eligible M1 weights. Even stalled adventurers can supply their current band. No new enchanted items enter through expeditions.
+
+Awakening, Echo and Flux retain merchant fallback. Sunfire, Ascension, Tempest, Eclipse, Crown and Prism require discoveries starting at levels 3, 5, 6, 8, 10 and 12 respectively. Fixed-price purchases transfer coins to the supplying adventurer. Field finds feature the highest available item level above the town base for each type. Prices, caps and unlocks remain provisional. Exchange order matching, resale of displaced gear by active owners and NPC contract funding remain M6 work.

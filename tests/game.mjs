@@ -53,7 +53,10 @@ test("offline replay equals active play and transfers gold once", () => {
   advance(w, 600000);
   assert.deepEqual(w, copy);
   assert.equal(w.coins, 16);
-  assert.equal(total(w), total(opening()));
+  assert.equal(
+    total(w),
+    total(opening()) + w.adventure.income - w.adventure.departedGold,
+  );
   assert.equal(w.buyers.filter((b) => b.gear.length).length, 1);
   act(w, "buy");
   act(w, "purchase", 0);
