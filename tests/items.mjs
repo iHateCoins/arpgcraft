@@ -1,14 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  pool,
-  required,
-  draw,
-  bases,
-  catalogue,
-  families,
-  band,
-} from "../src/items.ts";
+import { pool, required, draw, bases, families, band } from "../src/items.ts";
 import { start, act, advance } from "../src/game.ts";
 test("item level, base requirement and affix requirement are independent", () => {
   const it = { base: bases[0], level: 6, mods: [] };
@@ -29,7 +21,7 @@ test("rare draws exhaust eligible families and respect side caps", () => {
       assert.equal(m.value, band(m).max);
       it.mods.push(m);
     }
-    assert.equal(it.mods.length, catalogue[base].slot === "wand" ? 5 : 6);
+    assert.equal(it.mods.length, 6);
     assert.equal(new Set(it.mods.map((m) => m.stat)).size, it.mods.length);
     for (const side of ["Prefix", "Suffix"])
       assert.ok(
@@ -50,7 +42,8 @@ test("higher bases require capital and an eligible buyer level", () => {
   assert.ok(!w.item);
   w.coins++;
   act(w, "buy", 3);
-  act(w, "awaken");
+  act(w, "purchase", 0);
+  act(w, "use", 0);
   assert.equal(w.item.level, 3);
   assert.equal(w.coins, 0);
   act(w, "list", 1);
@@ -63,6 +56,7 @@ test("higher bases require capital and an eligible buyer level", () => {
   assert.equal(w.coins, 1);
   assert.equal(w.scrolls, 2);
   act(w, "buy");
-  act(w, "awaken");
+  act(w, "purchase", 0);
+  act(w, "use", 0);
   assert.equal(w.item.mods.length, 1);
 });

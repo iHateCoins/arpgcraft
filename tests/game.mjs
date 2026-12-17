@@ -4,7 +4,8 @@ import { start, act, advance, interval } from "../src/game.ts";
 function opening(seed = 5) {
   const w = start(0, seed);
   act(w, "buy", 0);
-  act(w, "awaken");
+  act(w, "purchase", 0);
+  act(w, "use", 0);
   return w;
 }
 test("two scrolls always fund another attempt after vendor sale", () => {
@@ -15,7 +16,8 @@ test("two scrolls always fund another attempt after vendor sale", () => {
     act(w, "sell");
     assert.ok(w.coins >= 10);
     act(w, "buy", 1);
-    act(w, "awaken");
+    act(w, "purchase", 0);
+    act(w, "use", 0);
     assert.equal(w.item.mods.length, 1);
   }
 });
@@ -32,7 +34,8 @@ test("contract pays once, then rotates", () => {
   act(w, "deliver");
   assert.equal(w.coins, 22);
   act(w, "buy");
-  act(w, "awaken");
+  act(w, "purchase", 0);
+  act(w, "use", 0);
   act(w, "deliver");
   assert.equal(w.coins, 12);
   advance(w, w.refresh);
@@ -53,7 +56,8 @@ test("offline replay equals active play and transfers gold once", () => {
   assert.equal(total(w), total(opening()));
   assert.equal(w.buyers.filter((b) => b.gear.length).length, 1);
   act(w, "buy");
-  act(w, "awaken");
+  act(w, "purchase", 0);
+  act(w, "use", 0);
   w.item.mods = [{ stat: "Mana", value: 5 }];
   act(w, "list", 1);
   advance(w, 1200000);
@@ -62,16 +66,20 @@ test("offline replay equals active play and transfers gold once", () => {
 test("seeded additions use opposite slots and reroll replaces both", () => {
   const w = opening();
   w.coins = 20;
-  act(w, "add");
+  act(w, "purchase", 1);
+  act(w, "use", 1);
   assert.equal(w.item.mods.length, 2);
   assert.equal(
-    w.item.mods.filter((m) => ["Life", "Focus", "Might"].includes(m.stat))
-      .length,
+    w.item.mods.filter((m) =>
+      ["Life", "Focus", "Might", "Ember"].includes(m.stat),
+    ).length,
     1,
   );
-  act(w, "add");
+  act(w, "purchase", 1);
+  act(w, "use", 1);
   assert.equal(w.coins, 14);
-  act(w, "reroll");
+  act(w, "purchase", 2);
+  act(w, "use", 2);
   assert.equal(w.item.mods.length, 1);
   assert.equal(w.coins, 11);
 });

@@ -170,3 +170,41 @@ nav [aria-pressed="true"] {
   border-radius: 0;
   background: #262b23;
 }
+.Rare {
+  color: #ffdc79;
+}
+.Normal {
+  color: #e4dbca;
+}
+.orb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 71px 54px;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #43504a;
+  padding: 9px 0;
+}
+.orb b {
+  font: 18px Georgia;
+}
+.orb p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.orb button {
+  margin: 0;
+  padding: 7px 2px;
+  font: 14px/1.45 system-ui;
+}
+[data-action="use"]:enabled {
+  background: #e0bd7e;
+  color: #1b2825;
+  font-weight: 600;
+}
+#wallet {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+article p {
+  margin: 6px 0;
+}

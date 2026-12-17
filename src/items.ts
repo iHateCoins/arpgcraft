@@ -16,12 +16,21 @@ export const stats = [
   "Haste",
   "Mana",
   "Guard",
+  "Ember",
+  "Resolve",
+  "Precision",
 ] as const;
 type Stat = (typeof stats)[number];
 type Side = "Prefix" | "Suffix";
 type Slot = "blade" | "wand" | "shield";
 export type Mod = { stat: Stat; value: number; tier?: number };
-export type Item = { base: Base; mods: Mod[]; spent: number; level?: number };
+export type Item = {
+  base: Base;
+  rare?: boolean;
+  mods: Mod[];
+  spent: number;
+  level?: number;
+};
 export const catalogue: Record<
   Base,
   { slot: Slot; level: number; cost: number; power: number }
@@ -42,6 +51,9 @@ export const families: Record<
   Life: { side: "Prefix", weights: { blade: 2, wand: 2, shield: 5 } },
   Haste: { side: "Suffix", weights: { blade: 5, wand: 3, shield: 1 } },
   Mana: { side: "Suffix", weights: { blade: 1, wand: 5, shield: 2 } },
+  Ember: { side: "Prefix", weights: { blade: 3, wand: 3, shield: 1 } },
+  Resolve: { side: "Suffix", weights: { blade: 1, wand: 2, shield: 4 } },
+  Precision: { side: "Suffix", weights: { blade: 4, wand: 2, shield: 1 } },
   Guard: { side: "Suffix", weights: { blade: 2, wand: 0, shield: 5 } },
 };
 const bands = [

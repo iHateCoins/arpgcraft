@@ -1,0 +1,114 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { act, start, advance } from "../src/game.ts";
+import { band, bases, families } from "../src/items.ts";
+import { orbs, rarity } from "../src/orbs.ts";
+
+function fresh(seed = 12, base = 0) {
+  const w = start(0, seed);
+  w.scrolls = 0;
+  w.coins = 1000;
+  w.buyers[0].level = 3;
+  act(w, "buy", base);
+  return w;
+}
+function craft(w, id) {
+  const i = orbs.findIndex((o) => o.id === id);
+  const before = structuredClone(w);
+  act(w, "purchase", i);
+  assert.equal(w.stock[id], (before.stock[id] ?? 0) + 1);
+  assert.equal(w.coins, before.coins - orbs[i].cost);
+  assert.deepEqual(w.item, before.item);
+  act(w, "use", i);
+  assert.equal(w.stock[id], before.stock[id] ?? 0);
+  assert.equal(w.item.spent, before.item.spent + orbs[i].cost);
+  assert.equal(w.coins, before.coins - orbs[i].cost);
+}
+test("purchases persist independently and incompatible or empty actions are free of side effects", () => {
+  const w = fresh();
+  const before = structuredClone(w);
+  act(w, "use", 0);
+  act(w, "purchase", 3);
+  act(w, "purchase", -1);
+  assert.deepEqual(w, before);
+  act(w, "purchase", 0);
+  act(w, "purchase", 0);
+  const loaded = JSON.parse(JSON.stringify(w));
+  act(loaded, "use", 0);
+  assert.equal(loaded.stock.awaken, 1);
+  const magic = structuredClone(loaded);
+  act(loaded, "use", 0);
+  assert.deepEqual(loaded, magic);
+});
+test("upgrade preserves rolls, rare removal preserves status, no magic contract for rares", () => {
+  const w = fresh();
+  craft(w, "awaken");
+  craft(w, "add");
+  const pair = structuredClone(w.item.mods);
+  craft(w, "elevate");
+  assert.deepEqual(w.item.mods.slice(0, 2), pair);
+  assert.equal(w.item.mods.length, 3);
+  craft(w, "remove");
+  craft(w, "remove");
+  assert.equal(w.item.mods.length, 1);
+  assert.equal(rarity(w.item), "Rare");
+  const before = structuredClone(w);
+  act(w, "deliver");
+  act(w, "purchase", 7);
+  assert.deepEqual(w, before);
+  act(w, "list", 100);
+  act(w, "return");
+  assert.deepEqual(w.item, before.item);
+});
+test("rare rolls replay across six bases and stay within family, tier and slot limits", () => {
+  const counts = new Set();
+  for (let j = 0; j < 360; j++) {
+    const w = fresh(j, j % bases.length);
+    const copy = structuredClone(w);
+    for (const x of [w, copy]) {
+      craft(x, "ignite");
+      counts.add(x.item.mods.length);
+      craft(x, "reforge");
+      assert.ok([4, 5, 6].includes(x.item.mods.length));
+      while (x.item.mods.length < 6) craft(x, "extend");
+      const previous = structuredClone(x);
+      act(x, "purchase", 6);
+      assert.deepEqual(x, previous);
+      craft(x, "polish");
+      const mods = x.item.mods;
+      assert.equal(new Set(mods.map((m) => m.stat)).size, 6);
+      assert.equal(
+        mods.filter((m) => families[m.stat].side === "Prefix").length,
+        3,
+      );
+      for (const [i, m] of mods.entries()) {
+        const b = band(m);
+        assert.ok(
+          m.value >= b.min && m.value <= b.max && b.level <= x.item.level,
+        );
+        assert.deepEqual(
+          { ...m, value: 0 },
+          { ...previous.item.mods[i], value: 0 },
+        );
+      }
+    }
+    assert.deepEqual(w, copy);
+  }
+  assert.deepEqual([...counts].sort(), [4, 5, 6]);
+});
+test("spare orbs cover the next craft without leaking a scroll or blocking the forge", () => {
+  for (const coins of [0, 5]) {
+    const w = fresh();
+    delete w.item;
+    w.coins = coins;
+    w.stock.ignite = 1;
+    advance(w, 100);
+    assert.equal(w.scrolls, coins ? 0 : 1);
+    act(w, "buy");
+    act(w, "use", 4);
+    assert.equal(w.scrolls, 0);
+    assert.equal(rarity(w.item), "Rare");
+    act(w, "sell");
+    assert.ok(w.coins >= 10);
+  }
+});

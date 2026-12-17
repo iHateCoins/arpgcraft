@@ -1,5 +1,6 @@
+import { orbs, accepts, rarity } from "./orbs.ts";
 import { catalogue, band, families, required } from "./items.ts";
-import { available } from "./game.ts";
+import { available, canPurchase } from "./game.ts";
 import "./style.css";
 import {
   act,
@@ -16,7 +17,7 @@ let persistent = true;
 function restore(): World {
   try {
     const data = localStorage.getItem(key);
-    if (data) return JSON.parse(data);
+    if (data) return { stock: {}, ...JSON.parse(data) };
   } catch {
     persistent = false;
   }
@@ -53,9 +54,32 @@ function button(label: string, action: Action, n = 0, disabled = false) {
   );
 }
 function describe(item: NonNullable<World["item"]>) {
+  return item.mods.length
+    ? rarity(item) +
+        " · " +
+        item.mods.map((m) => "+" + m.value + " " + m.stat).join(" · ")
+    : "Unenchanted";
+}
+function supplies(it: NonNullable<World["item"]>) {
   return (
-    item.mods.map((m) => "+" + m.value + " " + m.stat).join(" · ") ||
-    "Unenchanted"
+    "<h2>Crafting orbs</h2>" +
+    orbs
+      .map((orb, i) => {
+        if (!accepts(it, orb)) return "";
+        const count = w.stock[orb.id] ?? 0;
+        const price = w.scrolls && i === 0 ? "1 scroll" : orb.cost + " coins";
+        return (
+          '<div class="orb"><div><b>' +
+          orb.name +
+          "</b><p>" +
+          orb.effect +
+          "</p></div>" +
+          button("Buy<br>" + price, "purchase", i, !canPurchase(w, i)) +
+          button("Use<br>× " + count, "use", i, !count) +
+          "</div>"
+        );
+      })
+      .join("")
   );
 }
 function forge() {
@@ -63,11 +87,15 @@ function forge() {
   if (!it)
     return (
       "<h1>Choose a base</h1><p>" +
-      (w.scrolls
-        ? "Spend one scroll on a base. Keep the other for an Awakening orb."
-        : w.coins < 10
-          ? "Reclaim a listing in Storefront to sell it to the merchant."
-          : "Keep 5 coins for an Awakening orb after buying a base.") +
+      (w.scrolls === 1
+        ? "Spend your scroll on a base and use a stored orb."
+        : w.scrolls
+          ? "Spend one scroll on a base. Keep the other for an Awakening orb."
+          : w.stock.awaken || w.stock.ignite
+            ? "You have an orb ready for a normal base."
+            : w.coins < 10
+              ? "Reclaim a listing in Storefront to sell it to the merchant."
+              : "Keep 5 coins for an Awakening orb after buying a base.") +
       "</p>" +
       bases
         .map((b, i) =>
@@ -95,19 +123,25 @@ function forge() {
       requestText() +
       "</aside>"
     );
-  const magic = it.mods.length > 0;
+  const enchanted = it.mods.length > 0;
+  const cap = it.rare ? 3 : 1;
+  const prefixes = it.mods.filter(
+    (m) => families[m.stat].side === "Prefix",
+  ).length;
   return (
     "<article>" +
     icon(bases.indexOf(it.base)) +
     "<small>" +
-    (magic ? "Magic" : "Normal") +
+    rarity(it) +
     " · Item level " +
     (it.level ?? 1) +
     " · Requires " +
     required(it) +
     "</small><h1>" +
     it.base +
-    "</h1><strong>" +
+    '</h1><strong class="' +
+    rarity(it) +
+    '">' +
     (it.mods.length
       ? it.mods
           .map((m) => {
@@ -130,17 +164,26 @@ function forge() {
           })
           .join("")
       : "Unenchanted") +
-    "</strong><p>Invested · " +
+    "</strong>" +
+    (enchanted
+      ? "<p>Prefixes " +
+        prefixes +
+        "/" +
+        cap +
+        " · Suffixes " +
+        (it.mods.length - prefixes) +
+        "/" +
+        cap +
+        "</p>"
+      : "") +
+    "<p>Invested · " +
     it.spent +
     " coin equivalent</p></article>" +
-    (!magic
-      ? button("Awaken · " + (w.scrolls ? "1 scroll" : "5 coins"), "awaken") +
-        "<p>Add one random modifier.</p>"
-      : '<div class="pair">' +
-        button("Reroll · 3 coins", "reroll", 0, w.coins < 3) +
-        button("Add · 6 coins", "add", 0, w.coins < 6 || it.mods.length === 2) +
-        "</div><p>Reroll replaces all modifiers with one. Add keeps the first.</p>" +
-        (it.base === bases[w.contract] && !w.claimed
+    supplies(it) +
+    (!enchanted
+      ? ""
+      : "<h2>Trade</h2>" +
+        (rarity(it) === "Magic" && it.base === bases[w.contract] && !w.claimed
           ? button("Fulfill contract · 22 coins", "deliver")
           : "") +
         button("Sell to merchant · " + vendor(it) + " coins", "sell") +
@@ -189,7 +232,7 @@ function page() {
       "<h1>Contracts</h1><article>" +
       icon(w.contract) +
       requestText() +
-      "</article><p>Any roll qualifies. Deliver from the forge before the order changes for immediate payment.</p>"
+      "</article><p>Any magic roll qualifies. Rare items are excluded. Deliver from the forge before the order changes for immediate payment.</p>"
     );
   return (
     "<h1>Adventurers</h1><p>Local buyers · " +
@@ -230,7 +273,9 @@ function render() {
     w.scrolls +
     " scrolls   /   " +
     w.coins +
-    " coins" +
+    " coins   /   " +
+    Object.values(w.stock).reduce((total, n) => total + n, 0) +
+    " orbs" +
     (persistent ? "" : " · Unsaved");
   nav.innerHTML = tabs
     .map(
@@ -238,7 +283,14 @@ function render() {
         '<button aria-pressed="' + (i === tab) + '">' + label + "</button>",
     )
     .join("");
-  main.innerHTML = page();
+  const stored = orbs
+    .filter((o) => w.stock[o.id])
+    .map((o) => o.name + " × " + w.stock[o.id]);
+  main.innerHTML =
+    page() +
+    (!tab && stored.length
+      ? "<aside>Orb pouch<p>" + stored.join(" · ") + "</p></aside>"
+      : "");
   clock();
 }
 nav.onclick = (e) => {
@@ -274,6 +326,7 @@ main.onclick = (e) => {
   if (action === "list") tab = 1;
   if (action === "return") tab = 0;
   render();
+  if (action !== "purchase") window.scrollTo(0, 0);
 };
 function tick() {
   const before = w.listings.length,

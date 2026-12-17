@@ -6,7 +6,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | --- | --- |
 | M1 Reference | Reproducible week-four data import with coverage and missing-data report |
 | M2 Items | Initial engine tested for bases, tiers, families and requirements. Expand coverage in M12. |
-| M3 Currency | Verify stochastic operations, consumption and slot limits |
+| M3 Currency | Nine consumables and rare crafting tested. Temporary merchant supply until M5–M6. |
 | M4 Characters | Validate linked skills and whole-build comparisons |
 | M5 Adventure | Show gear-driven level stalls, loot unlocks and turnover |
 | M6 Trade | Conserve assets across resale, exchange and reserved contracts |
