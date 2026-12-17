@@ -1,0 +1,174 @@
+{
+  "Chaos Orb": {
+    "unit": 1,
+    "weight": 1
+  },
+  "Scroll of Wisdom": {
+    "leagues": 8,
+    "q1": 0.0114575,
+    "median": 0.01445,
+    "q3": 0.020835,
+    "weight": 69.204152
+  },
+  "Orb of Transmutation": {
+    "leagues": 8,
+    "q1": 0.0187875,
+    "median": 0.02,
+    "q3": 0.02222,
+    "weight": 50
+  },
+  "Orb of Augmentation": {
+    "leagues": 8,
+    "q1": 0.0579575,
+    "median": 0.06667,
+    "q3": 0.0740225,
+    "weight": 14.99925
+  },
+  "Orb of Alteration": {
+    "leagues": 8,
+    "q1": 0.09374,
+    "median": 0.130515,
+    "q3": 0.1653275,
+    "weight": 7.6619546
+  },
+  "Orb of Chance": {
+    "leagues": 8,
+    "q1": 0.05556,
+    "median": 0.06619,
+    "q3": 0.078485,
+    "weight": 15.108022
+  },
+  "Orb of Alchemy": {
+    "leagues": 8,
+    "q1": 0.0821525,
+    "median": 0.09973,
+    "q3": 0.10887,
+    "weight": 10.027073
+  },
+  "Orb of Scouring": {
+    "leagues": 8,
+    "q1": 0.3037225,
+    "median": 0.380905,
+    "q3": 0.5689125,
+    "weight": 2.6253265
+  },
+  "Blessed Orb": {
+    "leagues": 8,
+    "q1": 0.2477925,
+    "median": 0.36875,
+    "q3": 0.5,
+    "weight": 2.7118644
+  },
+  "Regal Orb": {
+    "leagues": 8,
+    "q1": 0.5935075,
+    "median": 0.66667,
+    "q3": 0.8027225,
+    "weight": 1.4999925
+  },
+  "Orb of Annulment": {
+    "leagues": 8,
+    "q1": 2.7482,
+    "median": 4.168605,
+    "q3": 6.0607125,
+    "weight": 0.2398884
+  },
+  "Exalted Orb": {
+    "leagues": 8,
+    "q1": 10.9865875,
+    "median": 14.640075,
+    "q3": 16.000575,
+    "weight": 0.068305661
+  },
+  "Divine Orb": {
+    "leagues": 8,
+    "q1": 168.75,
+    "median": 212.5,
+    "q3": 222.5,
+    "weight": 0.0047058824
+  },
+  "Fracturing Orb": {
+    "leagues": 8,
+    "q1": 797.306925,
+    "median": 1235.75,
+    "q3": 1521.725,
+    "weight": 0.00080922517
+  },
+  "Mirror of Kalandra": {
+    "leagues": 8,
+    "q1": 58213.2585125,
+    "median": 88728.172055,
+    "q3": 108635.70145,
+    "weight": 0.000011270378
+  },
+  "Vaal Orb": {
+    "leagues": 8,
+    "q1": 0.441625,
+    "median": 0.538215,
+    "q3": 0.7043,
+    "weight": 1.8579936
+  },
+  "Armourer's Scrap": {
+    "leagues": 8,
+    "q1": 0.02646,
+    "median": 0.031815,
+    "q3": 0.055,
+    "weight": 31.431715
+  },
+  "Blacksmith's Whetstone": {
+    "leagues": 8,
+    "q1": 0.0341625,
+    "median": 0.04719,
+    "q3": 0.0808175,
+    "weight": 21.19093
+  },
+  "Orb of Binding": {
+    "leagues": 8,
+    "q1": 0.06316,
+    "median": 0.08301,
+    "q3": 0.1,
+    "weight": 12.046741
+  },
+  "Ancient Orb": {
+    "leagues": 8,
+    "q1": 7.25,
+    "median": 9.148985,
+    "q3": 9.629575,
+    "weight": 0.10930174
+  },
+  "Sacred Orb": {
+    "leagues": 8,
+    "q1": 23.75,
+    "median": 29.731405,
+    "q3": 32.5,
+    "weight": 0.033634468
+  },
+  "Eldritch Chaos Orb": {
+    "leagues": 8,
+    "q1": 25.75,
+    "median": 30.07934,
+    "q3": 38.750575,
+    "weight": 0.03324541
+  },
+  "Eldritch Orb of Annulment": {
+    "leagues": 8,
+    "q1": 19.1,
+    "median": 25.5,
+    "q3": 30.75,
+    "weight": 0.039215686
+  },
+  "Eldritch Exalted Orb": {
+    "leagues": 8,
+    "q1": 8.75,
+    "median": 9.2988,
+    "q3": 10.25,
+    "weight": 0.10754076
+  },
+  "Orb of Conflict": {
+    "leagues": 8,
+    "q1": 59.893685,
+    "median": 75.832975,
+    "q3": 110.2275,
+    "weight": 0.013186875
+  }
+}

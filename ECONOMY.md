@@ -2,8 +2,18 @@
 
 Benchmark PoE1 softcore trade days 22–28, with launch as day one. Aim for 6–10 comparable leagues. Record sources, patch changes, quote direction and missing observations. Convert each price to chaos per unit. Take daily medians, weekly median per league, then median and quartiles across leagues. Exclude incompatible mechanics with documented reasons.
 
-Start with relative weight = adjustment / price^k, k = 1. Normalize within eligible loot and control total drops separately. Prices already encode demand. Compare consumption, stockouts and achieved rates before adjusting. Preserve raw observations separately from overrides. No verified archive data is bundled yet.
+Start with relative weight = adjustment / price^k, k = 1. Normalize within eligible loot and control total drops separately. Prices already encode demand. Compare consumption, stockouts and achieved rates before adjusting. Preserve raw observations separately from overrides. The M1 snapshot below preserves only derived statistics.
 
 NPCs earn coins and sell found orbs and ordinary bases. Limit offline hoarding through storage and diminishing income. Material purchase transfers coins. Crafting destroys materials. Merchant supply removes gold and vendor payouts create it. Track transfers separately from creation and destruction. Retain an affordable introductory supply.
 
 Prices emerge through trades. The week-four target describes mature scarcity, independent of calendar age. Keep personal sales and costs available without recommending asking prices.
+
+## M1 snapshot
+
+The first reference includes Sanctum, Crucible, Ancestor, Affliction, Necropolis, Settlers, Mercenaries and Keepers. Use post-3.19 regular PoE1 softcore challenge leagues to keep the Divine and Exalted crafting roles comparable. Changes in currency exchange access, league rewards and quality material usage can still move prices. Review quartiles before tuning. Avoid mixing in events, Hardcore or permanent leagues.
+
+The [manifest](reference/sources.json) pins third-party archive copies from Ysadore/PoE_EconomyAnalysis and DScraftPL/ssi with launch dates, revision URLs and SHA-256 hashes. The latter documents [poe.ninja data dumps](https://poe.ninja/poe1/data) as the source. These are mirrored observations, without independent confirmation against the original exports. No raw dumps ship with the game.
+
+From the repository root on Node 24, run `node tools/download.mjs` and then `node tools/reference.mjs`. To reuse local CSVs, pass their directory as the second command's argument. Verify generated files with `git diff -- reference`.
+
+Use calendar dates 21–27 days after launch inclusive. Keep positive High or Medium direct quotes where Pay is Chaos Orb. Reverse quotes can lose precision and encode a different side of the spread. Combine duplicates by daily median. Require five valid days per week and six eligible leagues for a weight. Interpolate quartiles at (n−1)p. See [coverage](reference/COVERAGE.md) for excluded dates and [reference weights](reference/weights.json) for medians, quartiles and reciprocal weights relative to chaos. These are scarcity proxies. Actual drop frequencies will depend on the eligible pool, stack sizes and tuning. Keep the prototype merchant independent until NPC material drops and consumption can be measured together.

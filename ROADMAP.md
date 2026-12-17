@@ -1,6 +1,6 @@
 # Milestones
 
-M0 foundation includes a disposable vertical slice to exercise the opening decisions. Later features below remain planned.
+M0 shipped the opening prototype. M1 now has eight leagues of week-four reference data. Runtime tuning is reserved for M5–M7.
 
 | Phase | Completion check |
 | --- | --- |
