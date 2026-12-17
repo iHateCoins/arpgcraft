@@ -1,13 +1,7 @@
 import { orbs, accepts, applyOrb, rarity, type Stock } from "./orbs.ts";
-import { bases, catalogue, stats, required, type Item } from "./items.ts";
+import { bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
-type Buyer = {
-  name: string;
-  skill: string;
-  level: number;
-  coins: number;
-  gear: Item[];
-};
+import { generate, upgrade, type Buyer } from "./characters.ts";
 export type World = {
   stock: Stock;
   seed: number;
@@ -16,6 +10,7 @@ export type World = {
   item?: Item;
   listings: { item: Item; price: number }[];
   buyers: Buyer[];
+  displaced: { owner: string; item: Item }[];
   nextShop: number;
   contract: number;
   refresh: number;
@@ -24,9 +19,13 @@ export type World = {
 };
 export const interval = 15_000;
 const term = 180_000;
+// Mulberry32 mixes the output before the first draw, including for adjacent seeds.
 function random(w: World) {
-  w.seed = (Math.imul(1664525, w.seed) + 1013904223) >>> 0;
-  return w.seed / 4294967296;
+  w.seed = (w.seed + 0x6d2b79f5) >>> 0;
+  let t = w.seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 export function start(now: number, seed: number): World {
   const w: World = {
@@ -35,24 +34,20 @@ export function start(now: number, seed: number): World {
     scrolls: 2,
     coins: 0,
     listings: [],
-    buyers: [],
+    buyers: generate(seed),
+    displaced: [],
     nextShop: now + interval,
     contract: 0,
     refresh: now + term,
     claimed: false,
     history: [],
   };
-  for (const first of ["Briar", "Reed", "Sable", "Ash", "Flint", "Moss"]) {
-    for (const [i, last] of ["thorn", "veil", "ward"].entries()) {
-      w.buyers.push({
-        name: first + last,
-        skill: ["Cleave", "Starfall", "Shield bash"][i],
-        level: 1 + Math.floor(random(w) * 3),
-        coins: 18 + Math.floor(random(w) * 32),
-        gear: [],
-      });
-    }
-  }
+  return w;
+}
+export function restoreWorld(w: World) {
+  w.stock ??= {};
+  w.displaced ??= [];
+  if (!w.buyers[0]?.links) w.buyers = generate(w.seed, w.buyers);
   return w;
 }
 export function available(w: World, index: number) {
@@ -65,24 +60,6 @@ export function available(w: World, index: number) {
 export function vendor(item: Item) {
   return 10 + item.mods.reduce((sum, m) => sum + m.value, 0);
 }
-function power(b: Buyer, item: Item) {
-  const base = catalogue[item.base];
-  const index = ["blade", "wand", "shield"].indexOf(base.slot);
-  const build = ["Cleave", "Starfall", "Shield bash"].indexOf(b.skill);
-  if (index !== 2 && index !== build) return 0;
-  const weights = [
-    [3, 0, 1, 2, 0, 1, 1, 1, 2],
-    [0, 3, 1, 1, 2, 1, 2, 1, 1],
-    [1, 0, 2, 1, 0, 3, 1, 2, 1],
-  ][build];
-  const values = stats.map(
-    (s) => item.mods.find((m) => m.stat === s)?.value ?? 0,
-  );
-  const synergy = (values[build] * values[build + 3]) / 5;
-  return (
-    values.reduce((v, n, i) => v + n * weights[i], base.power - 3) + synergy
-  );
-}
 function note(w: World, message: string) {
   w.history = [message, ...w.history.slice(0, 19)];
 }
@@ -93,30 +70,38 @@ export function advance(w: World, now: number) {
     w.refresh += term * steps;
     w.claimed = false;
   }
-  // Fixed prototype buyers have no income. One full pass without a sale
-  // proves no further matches are possible, even after a long absence.
+  // A complete pass with no sales proves that skipped passes cannot
+  // change the market until a buyer's stats, gear or funds change.
+  const group = 25;
+  const rounds = Math.ceil(w.buyers.length / group);
   let idle = 0;
-  while (w.listings.length && w.nextShop <= now && idle < w.buyers.length) {
-    const b = w.buyers[Math.floor(w.nextShop / interval) % w.buyers.length];
+  while (w.listings.length && w.nextShop <= now && idle < rounds) {
+    const first = (Math.floor(w.nextShop / interval) % rounds) * group;
     w.nextShop += interval;
     idle++;
-    for (const [i, { item, price }] of w.listings.entries()) {
-      if (required(item) > b.level) continue;
-      const old = b.gear.find(
-        (g) => catalogue[g.base].slot === catalogue[item.base].slot,
-      );
-      const gain = power(b, item) - (old ? power(b, old) : 0);
-      if (gain <= 0 || price > b.coins || price > 12 + gain * 2) continue;
+    for (const b of w.buyers.slice(first, first + group)) {
+      if (!w.listings.length) break;
+      let choice:
+        | { index: number; gear: Item[]; old: Item | undefined; value: number }
+        | undefined;
+      for (const [index, { item, price }] of w.listings.entries()) {
+        const result = upgrade(b, item, price);
+        if (!result) continue;
+        const value = result.gain / price;
+        if (!choice || value > choice.value)
+          choice = { index, gear: result.gear, old: result.old, value };
+      }
+      if (!choice) continue;
+      const [{ item, price }] = w.listings.splice(choice.index, 1);
       b.coins -= price;
-      b.gear = b.gear.filter((g) => g !== old).concat(item);
+      b.gear = choice.gear;
+      if (choice.old) w.displaced.push({ owner: b.name, item: choice.old });
       w.coins += price;
-      w.listings.splice(i, 1);
       note(
         w,
         b.name + " bought your " + item.base + " for " + price + " coins.",
       );
       idle = 0;
-      break;
     }
   }
   if (now >= w.nextShop)

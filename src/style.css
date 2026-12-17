@@ -208,3 +208,65 @@ nav [aria-pressed="true"] {
 article p {
   margin: 6px 0;
 }
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.filters label {
+  font-size: 13px;
+  color: #e8c489;
+  min-width: 0;
+}
+select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  min-height: 44px;
+  color: #f6ead2;
+  font: 16px system-ui;
+  background: #1d302c;
+  border: 1px solid #5b685d;
+  border-radius: 6px;
+}
+details {
+  border-bottom: 1px solid #4e594d;
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+  font: 19px Georgia;
+  min-height: 48px;
+}
+.links {
+  margin: 12px 0;
+  background: #172525;
+  padding: 12px;
+  border-radius: 8px;
+}
+.socket {
+  display: block;
+  font-size: 14px;
+  padding: 4px;
+}
+.socket i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  margin-right: 9px;
+}
+.red {
+  color: #f19a88;
+}
+.green {
+  color: #93dbac;
+}
+.blue {
+  color: #98cfff;
+}
+.piece {
+  margin: 12px 0;
+}

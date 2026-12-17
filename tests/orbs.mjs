@@ -8,6 +8,7 @@ function fresh(seed = 12, base = 0) {
   const w = start(0, seed);
   w.scrolls = 0;
   w.coins = 1000;
+  w.buyers = w.buyers.slice(0, 1);
   w.buyers[0].level = 3;
   act(w, "buy", base);
   return w;
@@ -60,7 +61,7 @@ test("upgrade preserves rolls, rare removal preserves status, no magic contract 
   act(w, "return");
   assert.deepEqual(w.item, before.item);
 });
-test("rare rolls replay across six bases and stay within family, tier and slot limits", () => {
+test("rare rolls replay across all bases and stay within family, tier and slot limits", () => {
   const counts = new Set();
   for (let j = 0; j < 360; j++) {
     const w = fresh(j, j % bases.length);

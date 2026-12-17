@@ -7,6 +7,13 @@ export const bases = [
   "Bronze edge",
   "Willow rod",
   "Oak shield",
+  "Iron coif",
+  "Quilted coat",
+  "Hide gloves",
+  "Trail boots",
+  "Braided belt",
+  "Copper ring",
+  "Glass pendant",
 ] as const;
 export type Base = (typeof bases)[number];
 export const stats = [
@@ -22,7 +29,17 @@ export const stats = [
 ] as const;
 type Stat = (typeof stats)[number];
 type Side = "Prefix" | "Suffix";
-type Slot = "blade" | "wand" | "shield";
+type Slot =
+  | "amulet"
+  | "ring"
+  | "belt"
+  | "boots"
+  | "gloves"
+  | "body"
+  | "helm"
+  | "blade"
+  | "wand"
+  | "shield";
 export type Mod = { stat: Stat; value: number; tier?: number };
 export type Item = {
   base: Base;
@@ -41,10 +58,17 @@ export const catalogue: Record<
   "Bronze edge": { slot: "blade", level: 3, cost: 11, power: 6 },
   "Willow rod": { slot: "wand", level: 3, cost: 11, power: 6 },
   "Oak shield": { slot: "shield", level: 3, cost: 11, power: 6 },
+  "Iron coif": { slot: "helm", level: 1, cost: 5, power: 3 },
+  "Quilted coat": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Hide gloves": { slot: "gloves", level: 1, cost: 5, power: 3 },
+  "Trail boots": { slot: "boots", level: 1, cost: 5, power: 3 },
+  "Braided belt": { slot: "belt", level: 1, cost: 5, power: 3 },
+  "Copper ring": { slot: "ring", level: 1, cost: 5, power: 3 },
+  "Glass pendant": { slot: "amulet", level: 1, cost: 5, power: 3 },
 };
 export const families: Record<
   Stat,
-  { side: Side; weights: Record<Slot, number> }
+  { side: Side; weights: Record<"blade" | "wand" | "shield", number> }
 > = {
   Might: { side: "Prefix", weights: { blade: 5, wand: 1, shield: 2 } },
   Focus: { side: "Prefix", weights: { blade: 1, wand: 5, shield: 2 } },
@@ -79,15 +103,25 @@ export function pool(item: Item, rarity: "magic" | "rare" = "magic") {
     throw Error("Invalid item level");
   return stats.flatMap((stat) => {
     const { side, weights } = families[stat];
-    if (!weights[base.slot] || item.mods.some((m) => m.stat === stat))
-      return [];
+    const group =
+      base.slot === "blade" || base.slot === "wand" || base.slot === "shield"
+        ? base.slot
+        : null;
+    const affinity = group
+      ? weights[group]
+      : ["ring", "amulet"].includes(base.slot)
+        ? 3
+        : ["gloves", "boots"].includes(base.slot)
+          ? weights.blade
+          : weights.shield;
+    if (!affinity || item.mods.some((m) => m.stat === stat)) return [];
     const count = item.mods.filter(
       (m) => families[m.stat].side === side,
     ).length;
     if (count >= (rarity === "magic" ? 1 : 3)) return [];
     return bands
       .filter((b) => b.level <= level)
-      .map((b) => ({ ...b, stat, weight: b.weight * weights[base.slot] }));
+      .map((b) => ({ ...b, stat, weight: b.weight * affinity }));
   });
 }
 export function draw(
