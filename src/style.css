@@ -498,3 +498,19 @@ dialog h2 {
   border-color: #ab644e;
   background: #382421;
 }
+
+.impressions blockquote {
+  margin: 12px 0;
+  border-left: 2px solid #c59c60;
+  padding: 4px 0 4px 12px;
+  font: 17px/1.35 Georgia;
+}
+.impressions footer {
+  margin-top: 6px;
+  color: #b9c9c6;
+  font: 13px/1.5 system-ui;
+}
+#apply-price:enabled {
+  background: #e0bd7e;
+  color: #1b2825;
+}

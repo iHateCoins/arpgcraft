@@ -21,3 +21,11 @@
 ## Equipment language
 
 Use familiar RPG stat names and actual units for every player-facing modifier, including contract thresholds, filters, tier ranges and history. Keep the existing save keys stable. Each stored speed point represents 5% increased attack and cast speed before support bonuses. Critical Strike Rating contributes to average damage and does not represent a literal chance to crit.
+
+## Storefront feedback
+
+Before listing, show personal costs and up to three of the player's actual storefront sales of the same base and rarity, with their rolls. Never calculate a recommended price. Show the profit or loss at the player's own asking price, counting the coin equivalent of consumed supplies, all listing fees and sale tax.
+
+Sample comments from real visits only. A shopper who would buy given sufficient funds may watch. Someone who would decline even with sufficient funds can distinguish price from lack of improvement. Incompatible weapon users and underlevel shoppers stay silent. Comments quote the observed price. Sampling uses item identity and shopper name independently of the crafting and expedition random streams.
+
+A price edit costs the same nonrefundable fee as a fresh listing. It keeps item history, listing age and recent comments, and starts fresh view and watch counts. Withdrawal never refunds earlier fees. Only completed sales incur sales tax. The initial tuning keeps five comments per listing, spaces them at least 45 seconds apart and samples about one in forty first visits before eligibility checks.

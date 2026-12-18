@@ -1,10 +1,12 @@
+import { quote, comparisons, impressions, receipts } from "./storeView.ts";
+import { feesPaid, reprice } from "./store.ts";
+import type { Listing } from "./trade.ts";
 import { affixes, bonus, rollRange } from "./affixes.ts";
 import { icon, orbIcon } from "./art.ts";
 import {
   trace,
   remaining,
   fee,
-  tax,
   capacity,
   expansion,
   qualification,
@@ -43,7 +45,12 @@ const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
 let tab = 0;
 const tabs = ["Forge", "Storefront", "Contracts", "Adventurers", "Exchange"];
-function button(label: string, action: Action, n = 0, disabled = false) {
+function button(
+  label: string,
+  action: Action | "edit",
+  n = 0,
+  disabled = false,
+) {
   return (
     '<button data-action="' +
     action +
@@ -58,9 +65,7 @@ function button(label: string, action: Action, n = 0, disabled = false) {
 }
 function describe(item: NonNullable<World["item"]>) {
   return item.mods.length
-    ? rarity(item) +
-        " · " +
-        item.mods.map(bonus).join(" · ")
+    ? rarity(item) + " · " + item.mods.map(bonus).join(" · ")
     : "Unenchanted";
 }
 function supplies(it: NonNullable<World["item"]>) {
@@ -232,8 +237,17 @@ function forge() {
     trace(it) +
     (enchanted
       ? '<details data-owner="effects"><summary>What do these bonuses do?</summary>' +
-        it.mods.map(({ stat }) => "<p><b>" + affixes[stat].name + "</b><br>" +
-          affixes[stat].effect + "</p>").join("") + "</details>"
+        it.mods
+          .map(
+            ({ stat }) =>
+              "<p><b>" +
+              affixes[stat].name +
+              "</b><br>" +
+              affixes[stat].effect +
+              "</p>",
+          )
+          .join("") +
+        "</details>"
       : "") +
     (it.unique ? "" : supplies(it)) +
     (!remaining(it)
@@ -253,6 +267,7 @@ function forge() {
               )
             : "") +
           button("Sell to merchant · " + vendor(it) + " coins", "sell") +
+          comparisons(it, w.market.receipts) +
           (w.listings.length >= capacity[w.market.stage]
             ? "<p>Storefront full</p>"
             : '<div class="pair"><input type="text" inputmode="numeric" maxlength="8" placeholder="Ask in coins" aria-label="Asking price">' +
@@ -391,19 +406,17 @@ function page() {
         : "") +
       w.listings
         .map(
-          ({ item, price, seen, watch }, i) =>
+          ({ item, price }, i) =>
             "<section>" +
             item.base +
             " · " +
             price +
             " coins<p>" +
             describe(item) +
-            "</p><p>" +
-            (seen?.length ?? 0) +
-            " viewers · " +
-            (watch?.length ?? 0) +
-            " watchlisted</p>" +
+            "</p>" +
+            impressions(w.listings[i], w.market.now) +
             trace(item) +
+            button("Change price", "edit", i) +
             button(
               w.item ? "Clear forge to reclaim" : "Reclaim",
               "return",
@@ -413,6 +426,7 @@ function page() {
             "</section>",
         )
         .join("") +
+      receipts(w.market.receipts) +
       "<h2>Ledger</h2><p>Crafting · " +
       w.market.craftCost +
       " coins<br>Listing fees · " +
@@ -420,11 +434,13 @@ function page() {
       " coins<br>Sales taxes · " +
       w.market.taxes +
       " coins</p>" +
+      '<details data-owner="ledger"><summary>All transactions</summary>' +
       w.market.sales
         .slice()
         .reverse()
         .map((x) => "<p>" + x + "</p>")
-        .join("")
+        .join("") +
+      "</details>"
     );
   }
   if (tab === 2)
@@ -498,8 +514,7 @@ nav.onclick = (e) => {
     window.scrollTo(0, 0);
   }
 };
-function price() {
-  const value = main.querySelector("input")?.value ?? "";
+function price(value = main.querySelector("input")?.value ?? "") {
   return /^[1-9]\d{0,7}$/.test(value) ? Number(value) : 0;
 }
 main.onchange = (e) => {
@@ -514,13 +529,41 @@ main.oninput = () => {
   main.querySelector<HTMLButtonElement>("[data-action=list]")!.disabled =
     !price() || w.coins < fee(price());
   const f = main.querySelector("#fees");
-  if (f)
-    f.textContent =
-      "Fee now · " +
-      fee(price()) +
-      " coins. After tax · " +
-      (price() - tax(price())) +
-      " coins.";
+  if (f && w.item)
+    f.innerHTML = price()
+      ? quote(w.item, price())
+      : "Enter a whole number of coins.";
+};
+const pricing = document.querySelector<HTMLDialogElement>("#pricing")!;
+const amount = pricing.querySelector("input")!;
+const apply = pricing.querySelector<HTMLButtonElement>("#apply-price")!;
+const preview = pricing.querySelector("#preview")!;
+let editing: Listing | undefined;
+function checkPrice() {
+  const l = editing;
+  if (!l) return;
+  const n = price(amount.value);
+  const error = !w.listings.includes(l)
+    ? "Already sold. No fee charged."
+    : !n
+      ? "Enter a whole number of coins."
+      : n === l.price
+        ? "Enter a different price."
+        : w.coins < fee(n)
+          ? "Not enough coins to pay the listing fee."
+          : "";
+  apply.disabled = !!error;
+  preview.innerHTML = error || quote(l.item, n);
+}
+amount.oninput = checkPrice;
+pricing.onclose = () => {
+  editing = undefined;
+};
+apply.onclick = () => {
+  advance(w, Date.now());
+  if (editing && reprice(w, editing, price(amount.value))) pricing.close();
+  else checkPrice();
+  render();
 };
 main.onclick = (e) => {
   const b = (e.target as Element).closest("button");
@@ -529,6 +572,21 @@ main.onclick = (e) => {
     turn(Number(b.dataset.page));
     main.innerHTML = directory(w.buyers);
     window.scrollTo(0, 0);
+    return;
+  }
+  if (b.dataset.action === "edit") {
+    editing = w.listings[Number(b.dataset.n)];
+    if (!editing) return;
+    pricing.querySelector("#current-price")!.textContent =
+      editing.item.base +
+      " · " +
+      editing.price +
+      " coins. Previous fees · " +
+      feesPaid(editing.item) +
+      ". Each change costs a new listing fee. Views and watches restart. Comments stay.";
+    amount.value = "";
+    checkPrice();
+    pricing.showModal();
     return;
   }
   const action = b.dataset.action as Action;
@@ -577,6 +635,7 @@ function tick() {
     lots = w.adventure.estates.length,
     shopping = w.nextShop;
   advance(w, Date.now());
+  if (pricing.open) checkPrice();
   if (
     (tab === 1 && shopping !== w.nextShop) ||
     w.listings.length !== before ||
@@ -602,8 +661,12 @@ document.addEventListener("visibilitychange", tick);
 
 const menu = document.querySelector<HTMLDialogElement>("#game")!;
 const warning = document.querySelector<HTMLDialogElement>("#warning")!;
-document.querySelector("#menu")!.addEventListener("click", () => menu.showModal());
-document.querySelector("#reload")!.addEventListener("click", () => location.reload());
+document
+  .querySelector("#menu")!
+  .addEventListener("click", () => menu.showModal());
+document
+  .querySelector("#reload")!
+  .addEventListener("click", () => location.reload());
 document.querySelector("#reset")!.addEventListener("click", () => {
   menu.close();
   warning.showModal();
@@ -617,5 +680,7 @@ document.querySelector("#erase")!.addEventListener("click", () => {
   render();
   window.scrollTo(0, 0);
   if (!persistent)
-    alert("Storage unavailable. The new town is temporary. Reloading may restore your previous save.");
+    alert(
+      "Storage unavailable. The new town is temporary. Reloading may restore your previous save.",
+    );
 });

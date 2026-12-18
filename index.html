@@ -30,6 +30,14 @@
       <form method="dialog"><button autofocus>Cancel</button></form>
       <button id="erase">Erase progress and restart</button>
     </dialog>
+    <dialog id="pricing" aria-labelledby="price-title">
+      <h2 id="price-title">Change price</h2>
+      <p id="current-price"></p>
+      <label>New price in coins<input inputmode="numeric" maxlength="8" /></label>
+      <p id="preview" aria-live="polite"></p>
+      <button id="apply-price" disabled>Change price</button>
+      <form method="dialog"><button>Cancel</button></form>
+    </dialog>
     <main></main>
     <nav aria-label="Workshop"></nav>
     <script type="module" src="/src/main.ts"></script>

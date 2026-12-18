@@ -19,3 +19,7 @@ The historical [week-four calibration](reference/COVERAGE.md) sets relative orb 
 Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a ring, then filter by Copper ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
 
 Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). Equipment art and orb marks live in src/art.ts. The forge seal responds to a successful orb use once, respects reduced motion and has no idle animation.
+
+### M7.3 storefront
+
+Enter an asking price to preview proceeds and profit after all fees. Compare up to three recent personal sales of that base and rarity. In Storefront, read shoppers' comments at the prices they saw. Change price charges another listing fee. Open Recent sales to see the buyer, equipment replaced and profit breakdown. Earlier saves retain their ledger, with detailed receipts starting at M7.3.

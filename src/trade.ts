@@ -1,3 +1,4 @@
+import type { Impression, Receipt } from "./store.ts";
 import { historyText } from "./affixes.ts";
 import type { World } from "./game.ts";
 import { upgrade, skills, evaluate, type Buyer } from "./characters.ts";
@@ -9,6 +10,7 @@ export type RecordBook = {
   id: number;
   owner: string;
   left: number;
+  fees?: number;
   events: [number, string][];
 };
 export type Lot = {
@@ -20,6 +22,8 @@ export type Lot = {
 export type Listing = {
   item: Item;
   price: number;
+  since?: number;
+  comments?: Impression[];
   seen?: string[];
   watch?: string[];
 };
@@ -39,6 +43,7 @@ export function market(now: number) {
     self: 0,
     found: 0,
     expired: 0,
+    receipts: [] as Receipt[],
     sales: [] as string[],
     samples: [] as { time: number; counts: number[]; prices: number[] }[],
     purchases: [] as string[],
@@ -94,7 +99,12 @@ export function trace(it: Item) {
     "</summary>" +
     b.events
       .map(
-        ([t, e]) => "<p>" + new Date(t).toLocaleString() + " · " + historyText(e) + "</p>",
+        ([t, e]) =>
+          "<p>" +
+          new Date(t).toLocaleString() +
+          " · " +
+          historyText(e) +
+          "</p>",
       )
       .join("") +
     "</details>"

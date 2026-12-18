@@ -1,3 +1,4 @@
+import { observe, chargeListing, receipt } from "./store.ts";
 import { bonus } from "./affixes.ts";
 import {
   market,
@@ -109,6 +110,7 @@ export function restoreWorld(w: World) {
     orderFor(w);
     sample(w, t);
   }
+  w.market.receipts ??= [];
   return w;
 }
 export function available(w: World, index: number) {
@@ -194,22 +196,9 @@ function shop(w: World, now: number) {
         if (!remaining(l.item)) continue;
         const npc = "expires" in l;
         if (npc && l.item.book?.owner === b.name) continue;
-        if (!npc) {
-          l.seen ??= [];
-          if (!l.seen.includes(b.name)) l.seen.push(b.name);
-        }
         const change = upgrade(b, l.item, l.price);
-        if (!change) {
-          if (
-            !npc &&
-            l.price > b.coins &&
-            upgrade({ ...b, coins: l.price }, l.item, l.price)
-          ) {
-            l.watch ??= [];
-            if (!l.watch.includes(b.name)) l.watch.push(b.name);
-          }
-          continue;
-        }
+        if (!npc) observe(l, b, time, !!change);
+        if (!change) continue;
         const value = change.gain / l.price;
         if (!best || value > best.value) best = { lot: l, change, value };
       }
@@ -226,6 +215,7 @@ function shop(w: World, now: number) {
           time,
           "Store sale · " + price + " coins",
         );
+        w.market.receipts.push(receipt(lot, b, time, change.old));
         const net = price - tax(price);
         w.market.taxes += tax(price);
         w.coins += net;
@@ -471,9 +461,7 @@ export function act(w: World, action: Action, n = 0) {
         " · " +
         orb.cost +
         " · " +
-        next.mods
-          .map((m) => bonus(m) + " T" + m.tier)
-          .join(", "),
+        next.mods.map((m) => bonus(m) + " T" + m.tier).join(", "),
     );
     return;
   }
@@ -485,10 +473,8 @@ export function act(w: World, action: Action, n = 0) {
     w.listings.length < capacity[w.market.stage] &&
     w.coins >= fee(n)
   ) {
-    w.coins -= fee(n);
-    w.market.fees += fee(n);
-    logItem(it, t, "Listed · " + n + " coins · fee " + fee(n));
-    w.listings.push({ item: it, price: n });
+    chargeListing(w, it, n);
+    w.listings.push({ item: it, price: n, since: t });
   } else if (action === "sell") {
     const amount = vendor(it);
     w.coins += amount;
