@@ -856,3 +856,60 @@ nav:not([hidden]) {
 .stock .gear {
   width: min(15vw, 68px);
 }
+
+.craft .depleted .gem {
+  filter: grayscale(1) brightness(0.68);
+}
+.craft [data-ui="orb"]:has(.depleted) {
+  color: #b1aaa3;
+}
+.craft .depleted em {
+  color: #ded9d4;
+  border-color: #89827b;
+}
+.room-left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #efca90;
+  font-size: 16px;
+  margin-top: 8px;
+}
+.room-left button {
+  width: auto;
+  padding: 7px 14px;
+  margin: 0;
+}
+.quantity {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px 56px;
+  align-items: center;
+  gap: 6px;
+}
+.quantity input {
+  min-width: 0;
+  text-align: center;
+  padding: 6px;
+  min-height: 44px;
+}
+[data-ui="orderOrbs"],
+[data-ui="browse"] {
+  background: linear-gradient(#80501e, #47250d);
+  color: #ffebbc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: arrival 0.25s ease-out;
+  }
+  @keyframes arrival {
+    from {
+      opacity: 0.15;
+      transform: translate(-50%, -8px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+}

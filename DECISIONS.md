@@ -46,4 +46,12 @@ The right edge compares every legal combination of three prefixes and three suff
 
 Town Stock carries the ten Worn bases at item level 1. Worn is the presentation of the starter tier. Preserve underlying base keys and past records for save compatibility. The guild accepts the corresponding field base under the same contract conditions.
 
-Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Forge, Town Stock and Field Finds each open directly from the workshop. Market contains Storefront and Exchange. Buying places the base on the anvil. The Exchange still handles orbs and secondhand equipment.
+Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Forge, Town Stock and Field Finds each open directly from the workshop. Market contains Storefront and Exchange. The Exchange still handles orbs and secondhand equipment.
+
+## M10.1 inventory-driven crafting
+
+Equipment purchases go to the selected stash tab, falling back to the first tab with room. Show capacity and purchase feedback without leaving the shop. Full equipment storage blocks purchases of gear only. Secondhand purchases follow the same rule, including binding on the last transfer.
+
+Currency is separate. Allow manual quantity selection from the Exchange and Currency tab. Check the whole order before spending, pay each supplying adventurer for their units and use merchant fallback for introductory orbs. The opening scrolls can buy the base and Awakening in either order.
+
+The forge shows compatible orbs in color when owned and grayscale when depleted. Tap to spend one owned orb, hold for details. No purchases on the forge screen. After selling, listing or storing, the player explicitly browses the stash to select another piece.

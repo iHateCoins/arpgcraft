@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { advance, act, start, interval, restoreWorld } from "../src/game.ts";
@@ -91,14 +92,15 @@ test("NPC supplies are consumed once and proceeds reach the seller", () => {
   w.scrolls = 0;
   b.finds = { base: { base: bases[0], level: 6 }, orbs: {} };
   act(w, "source", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   assert.equal(b.coins, 11);
   assert.equal(b.finds.base, undefined);
   assert.ok(pool(w.item).some((o) => o.tier === 8));
-  act(w, "purchase", 4);
+  act(w, "exchange", 4);
   assert.equal(w.coins, 39);
   b.finds.orbs.ignite = 1;
-  act(w, "purchase", 4);
-  act(w, "purchase", 4);
+  act(w, "exchange", 4);
+  act(w, "exchange", 4);
   assert.equal(w.stock.ignite, 1);
   assert.equal(b.finds.orbs.ignite, 0);
   assert.equal(w.coins + b.coins, 50);
@@ -127,7 +129,7 @@ test("retirement disposes each equipped and displaced piece exactly once, includ
   const lot = a.estates[0];
   act(w, "salvage");
   assert.equal(w.coins, 50 - lot.price);
-  assert.equal(w.item.spent, lot.price);
+  assert.equal(w.stash[0].items[0].spent, lot.price);
   assert.equal(a.estates.length, a.liquidated - 1);
   advance(w, day + expedition);
   assert.equal(a.estates.length, 0);

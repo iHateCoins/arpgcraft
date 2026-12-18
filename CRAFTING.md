@@ -14,7 +14,7 @@ Starter contracts still rotate among the first three bases. The town temporarily
 
 ## M3 consumables
 
-The merchant temporarily sells compatible orbs at fixed prices to exercise crafting before adventurer supply arrives. Buy adds to a persistent pouch. Use consumes one orb and assigns its coin-equivalent cost to the item. A rejected use leaves inventory, coins, rolls and RNG unchanged. Existing saves start with an empty pouch. Rarity survives removal and resale. A magic contract accepts only magic gear.
+Buy crafting orbs in the Exchange or stash Currency tab. Adventurers supply them at fixed prices, with merchant fallback for the first three. Bulk purchases enter the same persistent stock as single purchases. Use consumes one orb and assigns its coin-equivalent cost to the item. A rejected use leaves inventory, coins, rolls and RNG unchanged. Existing saves start with an empty pouch. Rarity survives removal and resale. A magic contract accepts only magic gear.
 
 | Orb | Eligible item | Effect |
 | --- | --- | --- |

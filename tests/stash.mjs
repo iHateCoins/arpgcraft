@@ -7,14 +7,13 @@ import { pack, unpack } from "../src/backup.ts";
 test("storing the starting base reserves Awakening and cannot farm scrolls", () => {
   const w = start(0, 47);
   act(w, "buy");
-  const id = w.item.book.id;
-  assert.ok(store(w, 0));
+  const id = w.stash[0].items[0].book.id;
   assert.equal(available(w, 0), false);
   act(w, "buy");
   assert.equal(w.item, undefined);
   assert.equal(w.scrolls, 1);
   assert.ok(retrieve(w, 0, id));
-  act(w, "purchase");
+  act(w, "exchange");
   act(w, "use");
   assert.ok(w.item.mods.length);
   assert.ok(store(w, 0));
@@ -29,11 +28,9 @@ test("full chests swap without losing gear, provenance or lock status", () => {
   const w = start(0, 47);
   w.scrolls = 0;
   w.coins = 2000;
-  for (let i = 0; i < 20; i++) {
-    act(w, "buy");
-    assert.ok(store(w, 0));
-  }
   act(w, "buy");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  for (let i = 0; i < 20; i++) act(w, "buy");
   const original = w.item;
   assert.equal(store(w, 0), false);
   const first = w.stash[0].items[0];
@@ -59,7 +56,8 @@ test("full chests swap without losing gear, provenance or lock status", () => {
 test("locks prevent crafting, listing, destruction and sale", () => {
   const w = start(0, 47);
   act(w, "buy");
-  act(w, "purchase");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange");
   w.item.locked = true;
   act(w, "use");
   assert.equal(w.stock.awaken, 1);
@@ -78,6 +76,7 @@ test("locks prevent crafting, listing, destruction and sale", () => {
 test("M8 saves gain an empty chest without replacing the forge", () => {
   const w = start(0, 47);
   act(w, "buy");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   delete w.stash;
   const loaded = unpack(pack(w));
   assert.deepEqual(loaded.item, w.item);

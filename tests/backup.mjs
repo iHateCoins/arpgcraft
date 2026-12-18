@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start, advance, act } from "../src/game.ts";
@@ -7,14 +8,16 @@ test("M7.3 migration and portable backups preserve gear and deterministic offlin
   const w = start(0, 444);
   for (const action of [
     "buy",
-    "purchase",
+    "exchange",
     "use",
     "sell",
     "buy",
-    "purchase",
+    "exchange",
     "use",
-  ])
+  ]) {
     act(w, action);
+    if (action === "buy") retrieve(w, 0, w.stash[0].items[0].book.id);
+  }
   act(w, "list", 999);
   advance(w, 300000);
   const copy = unpack(pack(decode(JSON.stringify(w))));

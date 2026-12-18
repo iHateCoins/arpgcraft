@@ -1,5 +1,14 @@
 import { bestMedian, estimatedMedian } from "./appraisal.ts";
-import { slots, store, retrieve, rename, move, tabCost } from "./stash.ts";
+import {
+  spaceLeft,
+  destination,
+  slots,
+  store,
+  retrieve,
+  rename,
+  move,
+  tabCost,
+} from "./stash.ts";
 import type { Item } from "./items.ts";
 import "./style.css";
 import "./workshop.css";
@@ -31,7 +40,7 @@ import {
   families,
   required,
 } from "./items.ts";
-import { available, canPurchase } from "./game.ts";
+import { available, purchaseLimit, buyOrbs, needsStarter } from "./game.ts";
 
 import {
   act,
@@ -197,7 +206,7 @@ function tray(i: number) {
   const o = orbs[i];
   return ui(
     "orb",
-    '<span class="token">' +
+    (w.stock[o.id] ? '<span class="token">' : '<span class="token depleted">') +
       orbIcon(o.id) +
       "<em>" +
       (w.stock[o.id] ?? 0) +
@@ -283,23 +292,24 @@ function inventory() {
     "</div></div>"
   );
 }
+function capacityBar() {
+  const free = spaceLeft(w);
+  return `<div class="room-left"><span>${free ? free + " / " + w.stash.length * slots + " slots free" : "Stash full"}</span>${ui("browse", "Browse Stash")}</div>`;
+}
 function shopIntro(field: boolean) {
-  const title = field ? "Field Finds" : "Town Stock";
-  const text = w.item
-    ? "The forge holds " +
-      itemName(w.item) +
-      ". Stash it before buying another base."
-    : field && w.scrolls
-      ? "Spend your starting scrolls in town before buying with coins."
-      : w.scrolls === 1 && !available(w, 0)
-        ? "Retrieve your base from the stash. Save your last scroll for Awakening."
-        : !field && w.scrolls
-          ? "Spend one scroll on a base. Save one for Awakening."
+  const text = !spaceLeft(w)
+    ? "Make room in your stash to buy equipment."
+    : w.scrolls === 1 && !w.stock.awaken && !w.stock.ignite
+      ? "Buy Awakening in Stash → Currency."
+      : field && w.scrolls
+        ? "Spend your starting scrolls before buying with coins."
+        : w.scrolls
+          ? "1 scroll per base · Sent to stash"
           : w.stock.awaken || w.stock.ignite
-            ? "Purchases go straight to the forge."
+            ? "Purchases go to your stash."
             : "Keep 5 coins for Awakening.";
-  return `<div class="merchant-art"><h1>${title}</h1></div>
- <div class="shopintro"><p>${text}</p>${w.item ? go("Return to Forge", 0) : w.scrolls === 1 && !available(w, 0) ? go("Open Stash", 6) : ""}</div>`;
+  return `<div class="merchant-art"><h1>${field ? "Field Finds" : "Town Stock"}</h1></div>
+ <div class="shopintro">${capacityBar()}<p>${text}</p></div>`;
 }
 function town() {
   return (
@@ -316,7 +326,7 @@ function town() {
             "</small>",
           "buy",
           i,
-          !!w.item || !available(w, i),
+          !available(w, i),
         );
       })
       .join("") +
@@ -347,7 +357,7 @@ function discoveries() {
                 `<span>${baseName(o)} · Lv ${o.level}<small>${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
               "source",
               o.index,
-              !!w.item || !!w.scrolls || w.coins < o.cost + reserve,
+              !spaceLeft(w) || !!w.scrolls || w.coins < o.cost + reserve,
             ),
           )
           .join("")
@@ -409,15 +419,14 @@ function forge() {
       ? "Bring an item from your stash to the anvil."
       : !w.scrolls && !available(w, 0)
         ? "Reclaim a listing from the Market to return it to the anvil."
-        : "Choose Town Stock or Field Finds in the workshop. Your purchase will appear here.";
+        : "Choose Town Stock or Field Finds in the workshop. New gear goes to your stash.";
     return (
       '<div class="station">' +
       scene() +
       '<div class="panel empty"><h1>Forge</h1><h3>Empty anvil</h3><p>' +
       hint +
       '</p><div class="row">' +
-      go("Workshop", 5) +
-      (stored ? go("Open Stash", 6) : "") +
+      ui("browse", "Browse Stash") +
       "</div></div></div>"
     );
   }
@@ -449,7 +458,7 @@ function forge() {
         ? ""
         : '<h3>Crafting Orbs</h3><div class="tray">' +
           orbs.map((o, i) => (accepts(it, o) ? tray(i) : "")).join("") +
-          "</div><p>Tap to use or buy · Hold for details</p>") +
+          "</div><p>Tap to use · Hold for details</p>") +
     (qualification(w, it) && !it.locked
       ? button("Deliver · " + w.order!.reward + " coins", "deliver")
       : "") +
@@ -489,7 +498,7 @@ function requestText() {
 function exchange() {
   const lots = w.adventure.estates;
   return (
-    "<h1>Exchange</h1><p>Manual purchases · fixed rates. The town covers shortages of the first three orbs.</p>" +
+    "<h1>Exchange</h1><p>Orbs go to Stash → Currency. The town covers shortages of the first three orbs.</p>" +
     orbs
       .map((o, i) => {
         const count = w.buyers.reduce(
@@ -514,27 +523,23 @@ function exchange() {
           orbIcon(o.id) +
           o.name +
           " · " +
-          o.cost +
-          " coins<small>" +
+          (i === 0 && w.scrolls ? "1 scroll" : o.cost + " coins") +
+          "<small>" +
           count +
           " found · " +
           (w.stock[o.id] ?? 0) +
           " owned</small></summary><p>" +
           o.effect +
           "</p>" +
-          button(
-            "Buy one · " + o.cost + " coins",
-            "exchange",
-            i,
-            !!w.scrolls || !canPurchase(w, i),
-          ) +
+          ui("shopOrb", "Buy " + o.name, i) +
           "<p>Recent supply and price samples</p><p>" +
           history.join("<br>") +
           "</p></details>"
         );
       })
       .join("") +
-    "<h2>Secondhand equipment</h2><p>Listings expire after 24 hours. Purchases use one transfer. Clear the forge before buying.</p>" +
+    "<h2>Secondhand equipment</h2><p>Listings expire after 24 hours. Purchases use one transfer. Equipment goes to your stash.</p>" +
+    capacityBar() +
     (lots
       .map((lot, i) => {
         const bind = remaining(lot.item) === 1;
@@ -555,7 +560,9 @@ function exchange() {
             bind ? "Buy and bind · no resale" : "Buy · one transfer left",
             bind ? "bind" : "salvage",
             i,
-            !!w.item || !!w.scrolls || w.coins < lot.price,
+            !spaceLeft(w) ||
+              !!w.scrolls ||
+              w.coins < lot.price + (needsStarter(w) ? 5 : 0),
           ) +
           "</section>"
         );
@@ -712,31 +719,84 @@ function notice(text: string) {
 }
 function showOrb(i: number) {
   const o = orbs[i],
-    stock = w.buyers.reduce((n, b) => n + (b.finds?.orbs[o.id] ?? 0), 0);
-  const cost =
-    w.scrolls && i === 0 && tab === 0 ? "1 scroll" : o.cost + " coins";
-  modal(
+    owned = w.stock[o.id] ?? 0;
+  const head =
     "<h2>" +
-      orbIcon(o.id) +
-      o.name +
-      "</h2><p>" +
-      o.effect +
-      "</p><p>" +
-      (w.stock[o.id] ?? 0) +
-      " owned · " +
-      (stock
-        ? stock + " found"
-        : i < 3
-          ? "Town supply"
-          : "Found from Lv " + drops[o.id][0]) +
-      "</p>" +
-      button(
-        "Buy one · " + cost,
-        tab === 0 ? "purchase" : "exchange",
-        i,
-        !canPurchase(w, i) || (tab === 6 && !!w.scrolls),
-      ),
+    orbIcon(o.id) +
+    o.name +
+    "</h2><p>" +
+    o.effect +
+    "</p><p>" +
+    owned +
+    " owned</p>";
+  if (tab === 0)
+    return modal(
+      head +
+        (!owned
+          ? "<p>Restock in Stash → Currency or Market → Exchange.</p>"
+          : ""),
+    );
+  const max = purchaseLimit(w, i);
+  const supply = w.buyers.reduce(
+    (sum, b) => sum + (b.finds?.orbs[o.id] ?? 0),
+    0,
   );
+  const cost = w.scrolls && i === 0 ? "1 scroll" : o.cost + " coins each";
+  const info =
+    "<p>" +
+    cost +
+    " · " +
+    (i < 3
+      ? "Town supply"
+      : supply
+        ? supply + " available"
+        : "Found from Lv " + drops[o.id][0]) +
+    "</p>";
+  if (!max)
+    return modal(
+      head +
+        info +
+        "<p>" +
+        (w.scrolls
+          ? "Use your starting scrolls on a Worn base and Awakening."
+          : i >= 3 && !supply
+            ? "Sold out. Check after the next expedition."
+            : "Not enough coins. Reserve 5 for Awakening if you have a blank base.") +
+        "</p>",
+    );
+  modal(
+    head +
+      info +
+      `<div class="quantity" data-orb="${i}" data-max="${max}" data-scroll="${w.scrolls > 0}">
+ ${ui("step", "−", -1)}
+ <input aria-label="Quantity" id="qty" inputmode="numeric" maxlength="8" value="1">
+ ${ui("step", "+", 1)}${ui("max", "Max")}
+ </div><p id="subtotal" aria-live="polite"></p>` +
+      ui("orderOrbs", "Buy", i),
+  );
+  quoteOrder();
+}
+function quoteOrder() {
+  const row = sheet.querySelector<HTMLElement>(".quantity")!;
+  const i = Number(row.dataset.orb),
+    max = Number(row.dataset.max);
+  const qty = price(sheet.querySelector<HTMLInputElement>("#qty")!.value);
+  const valid = qty > 0 && qty <= max;
+  const confirm = sheet.querySelector<HTMLButtonElement>(
+    "[data-ui=orderOrbs]",
+  )!;
+  confirm.disabled = !valid;
+  confirm.textContent = valid
+    ? "Buy " +
+      qty +
+      " · " +
+      (row.dataset.scroll === "true"
+        ? "1 scroll"
+        : (qty * orbs[i].cost).toLocaleString() + " coins")
+    : "Buy";
+  sheet.querySelector("#subtotal")!.textContent = valid
+    ? "After purchase · " + ((w.stock[orbs[i].id] ?? 0) + qty) + " owned"
+    : "Choose 1 to " + max;
 }
 let timer = 0,
   held = false;
@@ -760,6 +820,46 @@ function interact(b: HTMLButtonElement) {
   const n = Number(b.dataset.n),
     it = tab === 6 ? chosen() : w.item;
   switch (b.dataset.ui) {
+    case "browse":
+      currency = false;
+      filter = "";
+      if (!w.stash[chest].items.length)
+        chest = Math.max(
+          0,
+          w.stash.findIndex((c) => c.items.length > 0),
+        );
+      return navigate(6);
+    case "shopOrb":
+      return showOrb(n);
+    case "step":
+    case "max": {
+      const input = sheet.querySelector<HTMLInputElement>("#qty")!;
+      const max = Number(input.parentElement!.dataset.max);
+      input.value = String(
+        b.dataset.ui === "max"
+          ? max
+          : Math.max(1, Math.min(max, price(input.value) + n)),
+      );
+      return quoteOrder();
+    }
+    case "orderOrbs": {
+      const input = sheet.querySelector<HTMLInputElement>("#qty")!;
+      const qty = price(input.value);
+      advance(w, Date.now());
+      if (
+        (input.parentElement!.dataset.scroll === "true") !== w.scrolls > 0 ||
+        !buyOrbs(w, n, qty)
+      ) {
+        render();
+        return showOrb(n);
+      }
+      sheet.close();
+      render();
+      notice(
+        "+" + qty + " " + orbs[n].name + " · " + w.stock[orbs[n].id] + " owned",
+      );
+      return;
+    }
     case "go":
       return navigate(n);
     case "close":
@@ -811,10 +911,7 @@ function interact(b: HTMLButtonElement) {
       );
       return;
     case "store": {
-      const index =
-        w.stash[chest].items.length < slots
-          ? chest
-          : w.stash.findIndex((c) => c.items.length < slots);
+      const index = destination(w, chest);
       if (index < 0) return modal("<h2>Stash full</h2>" + go("Open stash", 6));
       if (it && store(w, index)) {
         chest = index;
@@ -936,6 +1033,7 @@ main.onchange = (e) => {
   }
 };
 sheet.oninput = () => {
+  if (sheet.querySelector("#qty")) return quoteOrder();
   const p = price(sheet.querySelector("input")?.value);
   sheet.querySelector<HTMLButtonElement>("[data-action=list]")!.disabled =
     !p || w.coins < fee(p);
@@ -1047,36 +1145,35 @@ function handle(e: MouseEvent) {
     render();
     return;
   }
-  const count = orbs[n] ? (w.stock[orbs[n].id] ?? 0) : 0;
+  const shopping = ["buy", "source", "salvage", "bind"].includes(action);
+  const target = destination(w, chest),
+    before = spaceLeft(w);
   if (action === "salvage" || action === "bind")
-    act(w, action, w.adventure.estates.indexOf(estate));
+    act(w, action, w.adventure.estates.indexOf(estate), chest);
   else if (action !== "source" || find === w.buyers[n]?.finds?.base)
-    act(w, action, n);
-  if (action === "purchase" || action === "exchange")
-    notice(
-      (w.stock[orbs[n].id] ?? 0) <= count
-        ? "Supply unavailable"
-        : "Purchased " +
-            orbs[n].name +
-            " · " +
-            (w.stock[orbs[n].id] ?? 0) +
-            " owned",
-    );
+    act(w, action, n, chest);
+  if (shopping) {
+    if (spaceLeft(w) < before) {
+      chest = target;
+      const item = w.stash[target].items.at(-1)!;
+      selected = item.book!.id;
+      filter = "";
+      currency = false;
+      notice("+ " + itemName(item) + " · " + spaceLeft(w) + " slots free");
+    } else notice("Offer unavailable");
+    render();
+    return;
+  }
   if (action === "sell" && priorItem && !w.item)
     notice("Sold · +" + vendor(priorItem) + " coins");
   if (action === "deliver" && priorItem && !w.item)
     notice("Delivered · +" + order!.reward + " coins");
-  if (action === "buy" || action === "source") {
-    if (w.item && !priorItem) tab = 0;
-    else notice("Offer unavailable");
-  }
-  if (action === "list" && !w.item) tab = 1;
-  if ((action === "bind" || action === "salvage") && w.item) tab = 0;
+  if (action === "list" && !w.item) notice("Listed · " + n + " coins");
   if (action === "return") tab = 0;
   render();
   if (action === "use" && priorItem !== w.item)
     main.querySelector(".scene")?.classList.add("strike");
-  if (action !== "purchase" && action !== "exchange") window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 main.onclick = sheet.onclick = nav.onclick = handle;
 function tick() {

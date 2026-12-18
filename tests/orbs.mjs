@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, start, advance } from "../src/game.ts";
@@ -15,12 +16,13 @@ function fresh(seed = 12, base = 0) {
     w.buyers[0].finds.base = { base: bases[base], level: 3 };
     act(w, "source", 0);
   } else act(w, "buy", base);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   return w;
 }
 function craft(w, id) {
   const i = orbs.findIndex((o) => o.id === id);
   const before = structuredClone(w);
-  act(w, "purchase", i);
+  act(w, "exchange", i);
   assert.equal(w.stock[id], (before.stock[id] ?? 0) + 1);
   assert.equal(w.coins, before.coins - orbs[i].cost);
   assert.deepEqual(w.item, before.item);
@@ -33,11 +35,11 @@ test("purchases persist independently and incompatible or empty actions are free
   const w = fresh();
   const before = structuredClone(w);
   act(w, "use", 0);
-  act(w, "purchase", 3);
-  act(w, "purchase", -1);
+  act(w, "use", 3);
+  act(w, "exchange", -1);
   assert.deepEqual(w, before);
-  act(w, "purchase", 0);
-  act(w, "purchase", 0);
+  act(w, "exchange", 0);
+  act(w, "exchange", 0);
   const loaded = JSON.parse(JSON.stringify(w));
   act(loaded, "use", 0);
   assert.equal(loaded.stock.awaken, 1);
@@ -59,7 +61,7 @@ test("upgrade preserves rolls, rare removal preserves status, no magic contract 
   assert.equal(rarity(w.item), "Rare");
   const before = structuredClone(w);
   act(w, "deliver");
-  act(w, "purchase", 7);
+  act(w, "use", 7);
   assert.deepEqual(w, before);
   act(w, "list", 100);
   act(w, "return");
@@ -78,7 +80,7 @@ test("rare rolls replay across all bases and stay within family, tier and slot l
       assert.ok([4, 5, 6].includes(x.item.mods.length));
       while (x.item.mods.length < 6) craft(x, "extend");
       const previous = structuredClone(x);
-      act(x, "purchase", 6);
+      act(x, "use", 6);
       assert.deepEqual(x, previous);
       craft(x, "polish");
       const mods = x.item.mods;
@@ -111,6 +113,7 @@ test("spare orbs cover the next craft without leaking a scroll or blocking the f
     advance(w, 100);
     assert.equal(w.scrolls, coins ? 0 : 1);
     act(w, "buy");
+    retrieve(w, 0, w.stash[0].items[0].book.id);
     act(w, "use", 4);
     assert.equal(w.scrolls, 0);
     assert.equal(rarity(w.item), "Rare");

@@ -1,4 +1,10 @@
-import { type Chest, newChest, tabCost, hasReserves } from "./stash.ts";
+import {
+  destination,
+  type Chest,
+  newChest,
+  tabCost,
+  hasReserves,
+} from "./stash.ts";
 import { observe, chargeListing, receipt } from "./store.ts";
 import { bonus } from "./affixes.ts";
 import {
@@ -119,7 +125,7 @@ export function restoreWorld(w: World) {
 }
 export function available(w: World, index: number) {
   const def = catalogue[bases[index]];
-  if (!def || def.level !== 1) return false;
+  if (!def || def.level !== 1 || destination(w) < 0) return false;
   if (w.scrolls) return w.scrolls > 1 || hasStarter(w);
   return w.coins >= def.cost + (hasStarter(w) ? 0 : 5);
 }
@@ -284,10 +290,6 @@ function recover(w: World) {
 function hasStarter(w: World) {
   return !!(w.stock.awaken || w.stock.ignite);
 }
-export function seller(w: World, index: number) {
-  const orb = orbs[index];
-  return w.buyers.find((b) => b.finds?.orbs[orb.id]);
-}
 export function sources(w: World) {
   const best = new Map<number, Buyer>();
   for (const b of w.buyers) {
@@ -302,22 +304,74 @@ export function sources(w: World) {
   }
   return best;
 }
-export function canPurchase(w: World, index: number) {
-  const orb = orbs[index];
-  if (!orb) return false;
-  if (w.scrolls) return !!w.item && orb.id === "awaken" && !w.stock.awaken;
+export function needsStarter(w: World) {
   return (
-    w.coins >=
-      orb.cost +
-        (w.item &&
-        !w.item.mods.length &&
-        !hasStarter(w) &&
-        index !== 0 &&
-        index !== 4
-          ? 5
-          : 0) &&
-    (index < 3 || !!seller(w, index))
+    !hasStarter(w) &&
+    ((w.item && !w.item.mods.length) ||
+      w.stash.some((c) => c.items.some((i) => !i.mods.length)))
   );
+}
+export function purchaseLimit(w: World, index: number) {
+  const orb = orbs[index];
+  if (!orb) return 0;
+  if (w.scrolls)
+    return orb.id === "awaken" &&
+      !w.stock.awaken &&
+      (w.scrolls > 1 || needsStarter(w))
+      ? 1
+      : 0;
+  const reserve =
+    orb.id !== "awaken" && orb.id !== "ignite" && needsStarter(w) ? 5 : 0;
+  const funds = Math.min(
+    99999999,
+    Math.max(0, Math.floor((w.coins - reserve) / orb.cost)),
+  );
+  return index < 3
+    ? funds
+    : Math.min(
+        funds,
+        w.buyers.reduce((n, b) => n + (b.finds?.orbs[orb.id] ?? 0), 0),
+      );
+}
+
+// Validate the entire order before paying any seller. Only the introductory
+// orbs have a merchant fallback after adventurer supply runs out.
+export function buyOrbs(w: World, index: number, quantity: number) {
+  if (
+    !Number.isSafeInteger(quantity) ||
+    quantity < 1 ||
+    quantity > purchaseLimit(w, index)
+  )
+    return false;
+  const orb = orbs[index],
+    cost = quantity * orb.cost;
+  const scroll = w.scrolls > 0;
+  if (scroll) w.scrolls--;
+  else {
+    let left = quantity;
+    for (const b of w.buyers) {
+      const bag = b.finds?.orbs;
+      if (!bag?.[orb.id]) continue;
+      const take = Math.min(left, bag[orb.id]!);
+      b.coins += take * orb.cost;
+      bag[orb.id] = bag[orb.id]! - take;
+      left -= take;
+      if (!left) break;
+    }
+    w.coins -= cost;
+  }
+  w.stock[orb.id] = (w.stock[orb.id] ?? 0) + quantity;
+  w.market.purchases.push(
+    new Date(w.market.now).toISOString() +
+      " · " +
+      (quantity > 1 ? quantity + " × " : "") +
+      orb.name +
+      " · " +
+      (scroll ? "1 scroll" : cost + " coins"),
+  );
+  sample(w, w.market.now);
+  recover(w);
+  return true;
 }
 export type Action =
   | "expand"
@@ -328,22 +382,17 @@ export type Action =
   | "salvage"
   | "source"
   | "buy"
-  | "purchase"
   | "use"
   | "sell"
   | "list"
   | "return"
   | "deliver";
-export function act(w: World, action: Action, n = 0) {
+export function act(w: World, action: Action, n = 0, preferred = 0) {
   const it = w.item;
   const t = w.market.now;
   if (action === "expand" || action === "addTab") {
     const cost = action === "addTab" ? tabCost(w) : expansion[w.market.stage];
-    if (
-      cost &&
-      w.coins >= cost &&
-      (!it || it.mods.length || hasStarter(w) || w.coins - cost >= 5)
-    ) {
+    if (cost && w.coins >= cost && (!needsStarter(w) || w.coins - cost >= 5)) {
       w.coins -= cost;
       if (action === "addTab")
         w.stash.push(newChest("Chest " + (w.stash.length + 1)));
@@ -352,77 +401,91 @@ export function act(w: World, action: Action, n = 0) {
     }
     return;
   }
-  if (!it && (action === "salvage" || action === "bind")) {
-    const lot = w.adventure.estates[n];
-    if (!lot || w.coins < lot.price || w.scrolls) return;
-    if (
-      !remaining(lot.item) ||
-      lot.expires <= t ||
-      (remaining(lot.item) === 1) !== (action === "bind")
-    )
+  if (
+    action === "buy" ||
+    action === "source" ||
+    action === "salvage" ||
+    action === "bind"
+  ) {
+    const target = destination(w, preferred);
+    if (target < 0) return;
+    const items = w.stash[target].items;
+    if (action === "salvage" || action === "bind") {
+      const lot = w.adventure.estates[n];
+      if (!lot || w.coins < lot.price + (needsStarter(w) ? 5 : 0) || w.scrolls)
+        return;
+      if (
+        !remaining(lot.item) ||
+        lot.expires <= t ||
+        (remaining(lot.item) === 1) !== (action === "bind")
+      )
+        return;
+      const owner = w.buyers.find((b) => b.name === lot.seller);
+      if (lot.seller && !owner) return;
+      if (owner) owner.coins += lot.price;
+      transfer(
+        lot.item,
+        lot.item.book!.owner,
+        player,
+        t,
+        "Secondhand · " + lot.price + " coins",
+      );
+      w.coins -= lot.price;
+      items.push({ ...lot.item, spent: lot.price });
+      w.adventure.estates.splice(n, 1);
       return;
-    const owner = w.buyers.find((b) => b.name === lot.seller);
-    if (lot.seller && !owner) return;
-    if (owner) owner.coins += lot.price;
-    transfer(
-      lot.item,
-      lot.item.book!.owner,
-      player,
-      t,
-      "Secondhand · " + lot.price + " coins",
-    );
-    w.coins -= lot.price;
-    w.item = { ...lot.item, spent: lot.price };
-    w.adventure.estates.splice(n, 1);
-    return;
-  }
-  if (!it && action === "source") {
-    const owner = w.buyers[n],
-      find = owner?.finds?.base;
-    if (
-      !find ||
-      w.scrolls ||
-      find.level <= 1 ||
-      find.level < catalogue[find.base].level
-    )
+    }
+    if (action === "source") {
+      const owner = w.buyers[n],
+        find = owner?.finds?.base;
+      if (
+        !find ||
+        w.scrolls ||
+        find.level <= 1 ||
+        find.level < catalogue[find.base].level
+      )
+        return;
+      const cost = catalogue[find.base].cost + find.level;
+      if (w.coins < cost + (hasStarter(w) ? 0 : 5)) return;
+      w.coins -= cost;
+      owner.coins += cost;
+      const purchased = register(
+        w,
+        {
+          base: find.base,
+          level: find.level,
+          mods: [],
+          spent: cost,
+          book: find.book,
+        },
+        owner.name,
+        t,
+      );
+      transfer(
+        purchased,
+        owner.name,
+        player,
+        t,
+        "Base purchase · " + cost + " coins",
+      );
+      items.push(purchased);
+      delete owner.finds!.base;
       return;
-    const cost = catalogue[find.base].cost + find.level;
-    if (w.coins < cost + (hasStarter(w) ? 0 : 5)) return;
-    w.coins -= cost;
-    owner.coins += cost;
-    w.item = register(
-      w,
-      {
-        base: find.base,
-        level: find.level,
-        mods: [],
-        spent: cost,
-        book: find.book,
-      },
-      owner.name,
-      t,
-    );
-    transfer(
-      w.item,
-      owner.name,
-      player,
-      t,
-      "Base purchase · " + cost + " coins",
-    );
-    delete owner.finds!.base;
-    return;
-  }
-  if (action === "buy" && !it && available(w, n)) {
-    const { level, cost } = catalogue[bases[n]];
-    if (w.scrolls) w.scrolls--;
-    else w.coins -= cost;
-    w.item = register(
-      w,
-      { base: bases[n], level, spent: cost, mods: [] },
-      player,
-      t,
-      "Town base · " + cost + " coins",
-    );
+    }
+    if (action === "buy" && available(w, n)) {
+      const { level, cost } = catalogue[bases[n]];
+      if (w.scrolls) w.scrolls--;
+      else w.coins -= cost;
+      items.push(
+        register(
+          w,
+          { base: bases[n], level, spent: cost, mods: [] },
+          player,
+          t,
+          "Town base · " + cost + " coins",
+        ),
+      );
+    }
     return;
   }
   if (action === "return" && !it && w.listings[n]) {
@@ -430,33 +493,8 @@ export function act(w: World, action: Action, n = 0) {
     logItem(w.item, t, "Withdrawn");
     return;
   }
-  if (
-    ((action === "exchange" && !w.scrolls) ||
-      (action === "purchase" && it && orbs[n] && accepts(it, orbs[n]))) &&
-    canPurchase(w, n)
-  ) {
-    const orb = orbs[n];
-    if (w.scrolls) w.scrolls--;
-    else {
-      const owner = seller(w, n);
-      if (owner) {
-        owner.coins += orb.cost;
-        const bag = owner.finds!.orbs;
-        bag[orb.id] = bag[orb.id]! - 1;
-      }
-      w.coins -= orb.cost;
-    }
-    w.stock[orb.id] = (w.stock[orb.id] ?? 0) + 1;
-    w.market.purchases.push(
-      new Date(t).toISOString() +
-        " · " +
-        orb.name +
-        " · " +
-        orb.cost +
-        " equivalent",
-    );
-    sample(w, t);
-    recover(w);
+  if (action === "exchange") {
+    buyOrbs(w, n, 1);
     return;
   }
   if (!it || it.locked || it.book?.owner !== player) return;

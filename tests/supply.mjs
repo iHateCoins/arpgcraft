@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start, act, fieldOffers, available } from "../src/game.ts";
@@ -13,9 +14,10 @@ test("only Worn level one bases can be bought in town", () => {
     assert.equal(available(w, i), starters.includes(base));
     act(w, "buy", i);
     if (!starters.includes(base)) {
-      assert.equal(w.item, undefined);
+      assert.equal(w.stash[0].items.length, 0);
       continue;
     }
+    retrieve(w, 0, w.stash[0].items[0].book.id);
     assert.equal(w.item.level, 1);
     assert.match(baseName(w.item), /^Worn /);
     assert.match(equipmentIcon(w.item), /salvage/);
@@ -49,6 +51,7 @@ test("field offers retain lower priced levels, group duplicates and pay the name
     coins = seller.coins;
   const id = seller.finds.base.book.id;
   act(w, "source", offer.index);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   assert.equal(w.item.book.id, id);
   assert.equal(remaining(w.item), 1);
   assert.equal(w.coins, 100 - offer.cost);
@@ -56,13 +59,15 @@ test("field offers retain lower priced levels, group duplicates and pay the name
   assert.equal(seller.finds.base, undefined);
   assert.equal(fieldOffers(w)[1].index, 2);
   act(w, "source", 2);
+  assert.equal(w.stash[0].items.length, 1);
   assert.equal(w.item.book.id, id);
   assert.equal(baseName(w.item), "Cinder blade");
 });
 test("saved starter equipment retains its key, history, and transfer count", () => {
   const w = start(0, 19);
   act(w, "buy", 2);
-  act(w, "purchase");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange");
   act(w, "use");
   const copy = unpack(pack(w));
   assert.deepEqual(copy.item, w.item);

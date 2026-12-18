@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, advance, start, restoreWorld } from "../src/game.ts";
@@ -39,11 +40,12 @@ test("a found base survives crafting, relisting and one final paid transfer", ()
     b = w.buyers[1];
   a.finds = { base: { base: bases[0], level: 3 }, orbs: {} };
   act(w, "source", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   const id = w.item.book.id;
   assert.equal(remaining(w.item), 1);
-  act(w, "purchase", 0);
+  act(w, "exchange", 0);
   act(w, "use", 0);
-  act(w, "purchase", 3); // no NPC stock
+  act(w, "exchange", 3); // no NPC stock
   assert.equal(w.stock.elevate, undefined);
   act(w, "list", 12);
   act(w, "return");
@@ -83,6 +85,7 @@ test("two paid sales, real revenue, no duplicate or free item", () => {
   act(w, "salvage");
   assert.equal(w.item, undefined);
   act(w, "bind");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   assert.equal(b.coins, 48);
   assert.equal(w.coins, 510);
   assert.equal(remaining(w.item), 0);
@@ -209,7 +212,8 @@ test("a real contract delivery on a field base binds the result without charging
   const b = w.buyers[0];
   b.finds = { base: { base: bases[0], level: 2 }, orbs: {} };
   act(w, "source", 0);
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   w.item.mods = [{ tier: 10, stat: "Might", value: 5 }];
   const budget = b.coins;
@@ -227,6 +231,7 @@ test("manual exchange cannot strand a normal base or overdraw its seller", () =>
   const w = town();
   w.coins = 22;
   act(w, "buy");
+  retrieve(w, 0, w.stash[0].items[0].book.id);
   act(w, "exchange", 1);
   assert.equal(w.coins, 17);
   act(w, "exchange", 0);

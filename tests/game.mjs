@@ -1,10 +1,12 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start, act, advance, interval } from "../src/game.ts";
 function opening(seed = 5) {
   const w = start(0, seed);
   act(w, "buy", 0);
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   return w;
 }
@@ -16,7 +18,8 @@ test("two scrolls always fund another attempt after vendor sale", () => {
     act(w, "sell");
     assert.ok(w.coins >= 10);
     act(w, "buy", 1);
-    act(w, "purchase", 0);
+    retrieve(w, 0, w.stash[0].items[0].book.id);
+    act(w, "exchange", 0);
     act(w, "use", 0);
     assert.equal(w.item.mods.length, 1);
   }
@@ -39,7 +42,8 @@ test("contract pays once, then rotates", () => {
   assert.equal(w.coins, reward);
   assert.equal(w.buyers[0].gear.length, 1);
   act(w, "buy");
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   act(w, "deliver");
   assert.equal(w.coins, reward - 10);
@@ -71,7 +75,8 @@ test("offline replay equals active play and transfers gold once", () => {
     1,
   );
   act(w, "buy");
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   w.item.mods = [{ stat: "Mana", value: 5 }];
   act(w, "list", 1);
@@ -81,7 +86,7 @@ test("offline replay equals active play and transfers gold once", () => {
 test("seeded additions use opposite slots and reroll replaces both", () => {
   const w = opening();
   w.coins = 60;
-  act(w, "purchase", 1);
+  act(w, "exchange", 1);
   act(w, "use", 1);
   assert.equal(w.item.mods.length, 2);
   assert.equal(
@@ -90,10 +95,9 @@ test("seeded additions use opposite slots and reroll replaces both", () => {
     ).length,
     1,
   );
-  act(w, "purchase", 1);
   act(w, "use", 1);
   assert.equal(w.coins, 43);
-  act(w, "purchase", 2);
+  act(w, "exchange", 2);
   act(w, "use", 2);
   assert.equal(w.item.mods.length, 1);
   assert.equal(w.coins, 10);

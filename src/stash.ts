@@ -53,3 +53,12 @@ export function hasReserves(w: World) {
     ),
   );
 }
+
+export function spaceLeft(w: World) {
+  return w.stash.reduce((n, c) => n + slots - c.items.length, 0);
+}
+export function destination(w: World, preferred = 0) {
+  return w.stash[preferred]?.items.length < slots
+    ? preferred
+    : w.stash.findIndex((c) => c.items.length < slots);
+}

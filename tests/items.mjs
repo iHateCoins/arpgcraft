@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pool, required, draw, bases, families, band } from "../src/items.ts";
@@ -35,17 +36,18 @@ test("higher bases require capital and an eligible buyer level", () => {
   w.coins = 100;
   w.scrolls = 0;
   act(w, "buy", 3);
-  assert.ok(!w.item);
+  assert.equal(w.stash[0].items.length, 0);
   w.buyers[0].level = 3;
   w.buyers[0].finds = { orbs: {}, base: { base: bases[3], level: 3 } };
   w.coins = 18;
   act(w, "buy", 3);
-  assert.ok(!w.item);
+  assert.equal(w.stash[0].items.length, 0);
   act(w, "source", 0);
-  assert.ok(!w.item);
+  assert.equal(w.stash[0].items.length, 0);
   w.coins = 20;
   act(w, "source", 0);
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   assert.equal(w.item.level, 3);
   assert.equal(w.coins, 1);
@@ -62,7 +64,8 @@ test("higher bases require capital and an eligible buyer level", () => {
   assert.equal(w.coins, 1);
   assert.equal(w.scrolls, 2);
   act(w, "buy");
-  act(w, "purchase", 0);
+  retrieve(w, 0, w.stash[0].items[0].book.id);
+  act(w, "exchange", 0);
   act(w, "use", 0);
   assert.equal(w.item.mods.length, 1);
 });

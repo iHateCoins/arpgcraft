@@ -1,3 +1,4 @@
+import { retrieve } from "../src/stash.ts";
 // A scripted shopper can use only public actions and their own inventory.
 import { start, advance, act, bases, sources } from "../src/game.ts";
 import { catalogue } from "../src/items.ts";
@@ -28,14 +29,15 @@ export function trial(seed, style, days = 7) {
       if (style === "field" && w.coins >= 60) {
         const owner = sources(w).get(index);
         if (owner) act(w, "source", w.buyers.indexOf(owner));
-        if (w.item) found++;
+        if (w.stash[0].items.length) found++;
       }
-      if (!w.item) act(w, "buy", index);
+      if (!w.stash[0].items.length) act(w, "buy", index);
+      if (w.stash[0].items.length) retrieve(w, 0, w.stash[0].items[0].book.id);
       if (!w.item) break;
       if ((style === "sunfire" || style === "field") && w.coins >= 26)
-        act(w, "purchase", 4);
+        act(w, "exchange", 4);
       const orb = w.stock.ignite ? 4 : 0;
-      if (!w.stock[orbs[orb].id]) act(w, "purchase", orb);
+      if (!w.stock[orbs[orb].id]) act(w, "exchange", orb);
       act(w, "use", orb);
       assert(w.item.mods.length);
       made++;
