@@ -4,7 +4,7 @@
 - Independent skill sockets keep replacing equipment manageable.
 - Itemized random crafting lets progression unlock materials without bench recipes.
 - Observation, storefront listings and contracts replace direct gifting and negotiation by the human player.
-- Market research comes from inspecting actual equipment. No price guidance or visible odds.
+- Market research comes from inspecting actual equipment. The forge shows an aggregate median estimate. Keep modifier odds hidden.
 - Exceptional gear can outlast its usual level band. Continued production drives the world.
 - Week-four softcore trade prices guide scarcity. Numerical examples, clocks, buyer counts and coefficients remain tuning experiments.
 
@@ -16,7 +16,7 @@
 - Player listings persist until withdrawal or sale. Charge a listing fee and sales tax. Offer permanent capacity purchases.
 - Buyers choose the largest eligible improvement per coin and shop more often when stalled. Contracts come from a real equipment deficiency and require an equippable improvement. The guild creates the reward on delivery. Do not reserve the slot or NPC coins. Cancel on slot acquisition. Any matching item qualifies immediately.
 - Use manual purchases and fixed prices from the reference dataset. Keep introductory supplies available. Higher bases require NPC discoveries. Allow market consequences, preserving bankruptcy recovery.
-- Expose personal sales, expenditure, transfer and craft records, views, watchlists, currency price and supply history, levels, skills and gear use. Keep demand, pricing advice, wallets and private valuations hidden.
+- Expose personal sales, expenditure, transfer and craft records, views, watchlists, currency price and supply history, levels, skills and gear use. Keep exact demand, wallets and individual valuations hidden.
 
 ## Equipment language
 
@@ -24,7 +24,7 @@ Use familiar RPG stat names and actual units for every player-facing modifier, i
 
 ## Storefront feedback
 
-Before listing, show personal costs and up to three of the player's actual storefront sales of the same base and rarity, with their rolls. Never calculate a recommended price. Show the profit or loss at the player's own asking price, counting the coin equivalent of consumed supplies, all listing fees and sale tax.
+Before listing, show personal costs and up to three of the player's actual storefront sales of the same base and rarity, with their rolls. Let the player choose the asking price using the M9.1 appraisal. Show the profit or loss at the player's own asking price, counting the coin equivalent of consumed supplies, all listing fees and sale tax.
 
 Sample comments from real visits only. A shopper who would buy given sufficient funds may watch. Someone who would decline even with sufficient funds can distinguish price from lack of improvement. Incompatible weapon users and underlevel shoppers stay silent. Comments quote the observed price. Sampling uses item identity and shopper name independently of the crafting and expedition random streams.
 
@@ -35,3 +35,9 @@ A price edit costs the same nonrefundable fee as a fresh listing. It keeps item 
 - The workshop opens the forge, market, guild contracts, stash and adventurer directory. Orbs act directly on the forge item.
 - Each stash tab holds twenty items in a four-column grid. Currency is separate. Reorganizing or swapping player gear preserves ownership, history and transfers. Locks prevent crafting, sale, delivery and destruction.
 - Prototype tuning sets the next tab price at 250 coins per existing equipment tab. Stored gear counts toward bankruptcy recovery. Reserve the last starting scroll for Awakening when the blank base is in storage.
+
+## M9.1 forge appraisal
+
+The gold marker shows the rounded median of affordable whole-coin offers from adventurers who could equip the item and benefit from it. Blank gear and rolls with no paying buyers show zero. Bound items have no scale. Pricing remains manual.
+
+The right edge compares every legal combination of three prefixes and three suffixes at their highest available tier and value for this base and item level, regardless of current rarity. Take the largest median across those combinations. For this theoretical comparison assume sufficient funds and level, retaining builds, equipment and spending preferences. A niche roll can attract a different audience and exceed that benchmark. In that case pin the marker at the right edge and keep the actual estimate visible.

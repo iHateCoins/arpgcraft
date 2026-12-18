@@ -13,6 +13,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M7 Balance | Compared five strategies across five seeds, including a 30-day pause and restart. See SIMULATION.md. |
 | M8 Save reliability | IndexedDB migration, paged history, backup import and export, checkpoint recovery and large save tests complete in Chromium. |
 | M9 Interface | Illustrated workshop, forge and stash tested in mobile Chromium at 320 and 390 px. Physical iPhone verification remains open. |
+| M9.1 Pricing | Forge, listing and price changes share a median estimate and perfect-roll benchmark. |
 | M10 Inventory | Search, locks, tabs and swaps shipped with M9. Review repeat crafting and stash costs in playtesting. Offline install verification remains open. |
 | M11 Advanced | Test each advanced material against eligible content |
 | M12 Content | Review build coverage and economy outliers |

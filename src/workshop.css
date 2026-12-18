@@ -591,3 +591,85 @@ dialog {
 .station:has([data-action="deliver"]) .scene .gear {
   max-height: 122%;
 }
+
+.appraisal {
+  margin: 8px 8px 3px;
+  color: #ebd5ae;
+  font:
+    16px/1.2 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.reading,
+.ends {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.reading strong {
+  font-weight: normal;
+  font-size: 19px;
+  color: #ffdc83;
+}
+.ends {
+  font-size: 13px;
+  color: #d3b78e;
+}
+.gauge {
+  position: relative;
+  height: 7px;
+  background: linear-gradient(
+    90deg,
+    #925321,
+    #ffcc6e var(--mark),
+    #241910 var(--mark)
+  );
+  border: 1px solid #957345;
+  box-shadow:
+    inset 0 1px 2px #000a,
+    0 1px 2px #000;
+  margin: 7px 0;
+  border-radius: 4px;
+}
+.gauge span {
+  position: absolute;
+  left: var(--mark);
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg, #fffad0, #ffc052 45%, #a84d0b);
+  border: 1px solid #fff3b5;
+  box-shadow:
+    0 0 0 2px #49270c,
+    0 0 9px #ffaa4188;
+}
+.craft:has(.appraisal) h3 {
+  margin-top: 6px;
+}
+.station:has(.appraisal) .scene {
+  height: clamp(100px, calc(var(--space) - 515px), 34dvh);
+}
+.station:has(.appraisal) .scene :is(.g0, .g1, .g3, .g4) {
+  max-height: 128%;
+  top: 49%;
+}
+.station:has(.appraisal):has(.rolls br:nth-of-type(3)) .scene,
+.station:has(.appraisal):has([data-action="deliver"]) .scene {
+  height: clamp(88px, calc(var(--space) - 592px), 29dvh);
+}
+@media (max-height: 740px) {
+  .craft:has(.appraisal) .token {
+    max-width: 8dvh;
+  }
+  .craft:has(.appraisal) .rolls {
+    padding-top: 4px;
+    line-height: 1.15;
+  }
+  .craft:has(.appraisal) .actions {
+    margin: 2px 0;
+  }
+  .craft:has(.appraisal) .appraisal {
+    margin: 3px 7px;
+  }
+}

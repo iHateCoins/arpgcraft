@@ -181,6 +181,10 @@ export function evaluate(b: Buyer, gear = b.gear) {
   return { offense, defense, sustain, score };
 }
 
+export function priceLimit(b: Buyer, gain: number) {
+  return Math.min(b.coins, (12 + gain * 2) * b.thrift);
+}
+
 export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
   if (price > b.coins || (!gift && price < 1) || required(item) > b.level)
     return null;
@@ -195,11 +199,7 @@ export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
     const next = evaluate(b, gear);
     if (!next) continue;
     const gain = next.score - before;
-    if (
-      gain > 0 &&
-      price <= (12 + gain * 2) * b.thrift &&
-      (!best || gain > best.gain)
-    )
+    if (gain > 0 && price <= priceLimit(b, gain) && (!best || gain > best.gain))
       best = { gear, old, gain };
   }
   return best;

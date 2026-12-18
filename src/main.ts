@@ -1,3 +1,4 @@
+import { bestMedian, estimatedMedian } from "./appraisal.ts";
 import { slots, store, retrieve, rename, move, tabCost } from "./stash.ts";
 import type { Item } from "./items.ts";
 import "./style.css";
@@ -297,6 +298,51 @@ function discoveries() {
     "</details>"
   );
 }
+// Reuse the perfect-roll search across rerolls. Gear arrays change on
+// equip, and expeditions can change levels or replace retiring buyers.
+let reference:
+  | {
+      base: Item["base"];
+      level?: number;
+      town: World;
+      next: number;
+      gear: Item[][];
+      maximum: number;
+    }
+  | undefined;
+function scale(it: Item, explain = false) {
+  if (!remaining(it)) return "";
+  if (
+    !reference ||
+    reference.town !== w ||
+    reference.base !== it.base ||
+    reference.level !== it.level ||
+    reference.next !== w.adventure.next ||
+    w.buyers.some((b, i) => reference!.gear[i] !== b.gear)
+  ) {
+    reference = {
+      base: it.base,
+      level: it.level,
+      town: w,
+      next: w.adventure.next,
+      gear: w.buyers.map((b) => b.gear),
+      maximum: bestMedian(it, w.buyers),
+    };
+  }
+  const { maximum } = reference;
+  const value = estimatedMedian(it, w.buyers);
+  const percent =
+    value === 0 ? 0 : maximum ? Math.min(100, (value * 100) / maximum) : 100;
+  const help = !value
+    ? "No current buyer would pay for this roll. Check the merchant offer."
+    : "Before fees. A lower ask may sell faster. A higher ask may take longer or go unsold.";
+  return `<div class="appraisal" aria-live="polite">
+    <div class="reading"><span>Estimated median</span><strong>${value.toLocaleString()} coins</strong></div>
+    <div class="gauge" style="--mark:${percent}%"><span aria-hidden="true"></span></div>
+    <div class="ends"><span>0</span><span>Perfect roll · ${maximum.toLocaleString()}</span></div>
+    ${explain ? `<p>${help}</p>` : ""}
+  </div>`;
+}
 function forge() {
   const it = w.item;
   if (!it) {
@@ -365,6 +411,7 @@ function forge() {
     " coins" +
     (bound ? " · Bound" : "") +
     "</i>" +
+    scale(it) +
     (it.locked
       ? ui("lock", "Unlock equipment")
       : it.unique
@@ -691,7 +738,13 @@ function interact(b: HTMLButtonElement) {
       main.querySelector(".scene")?.classList.add("strike");
       return;
     case "inspect":
-      if (it) modal(details(it));
+      if (it)
+        modal(
+          details(it) +
+            (tab === 0 && remaining(it)
+              ? "<p>The median estimates what buyers who would upgrade can pay before fees. Perfect roll compares every legal combination of six top-tier modifiers on this base at this item level, assuming buyers have enough coins and levels.</p>"
+              : ""),
+        );
       return;
     case "merchant":
       if (it)
@@ -710,6 +763,7 @@ function interact(b: HTMLButtonElement) {
           "</h2><p>Merchant · " +
           vendor(it) +
           " coins</p>" +
+          scale(it, true) +
           comparisons(it, w.market.receipts) +
           (w.listings.length >= capacity[w.market.stage]
             ? "<p>Storefront full</p>"
@@ -911,6 +965,10 @@ function handle(e: MouseEvent) {
       " coins. Previous fees · " +
       feesPaid(editing.item) +
       ". Each change costs a new listing fee. Views and watches restart. Comments stay.";
+    pricing.querySelector("#price-guide")!.innerHTML = scale(
+      editing.item,
+      true,
+    );
     amount.value = "";
     checkPrice();
     pricing.showModal();

@@ -2,11 +2,13 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M9 prototype
+## M9.1 prototype
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 
 Tap the anvil in the workshop. Buy a starter base with one scroll. Tap Awakening to buy it with your second scroll, then tap the orb again to craft. Hold an orb for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee. Check the Exchange for orbs and secondhand gear. Purchases require a free forge slot for equipment. Open the item history to check remaining transfers.
+
+Read the gold diamond on the forge scale for the current estimated median before fees. A blank base starts at zero. Perfect roll shows the highest theoretical median for this base at its item level. Ask less for a quicker sale or try a higher price if you can wait. The listing and repricing dialogs show the same guide.
 
 Use Stash at the forge to put an item away. Tap the chest in the workshop to retrieve or swap it. Tap the selected item for details. The + button manages tabs. Currency takes no equipment space.
 
