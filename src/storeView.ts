@@ -1,5 +1,5 @@
 import { bonus } from "./affixes.ts";
-import type { Item } from "./items.ts";
+import { baseName, type Item } from "./items.ts";
 import { rarity } from "./orbs.ts";
 import { feesPaid, type Receipt } from "./store.ts";
 import { fee, tax, type Listing } from "./trade.ts";
@@ -24,7 +24,13 @@ export function quote(item: Item, price: number) {
 }
 export function comparisons(item: Item, sales: Receipt[]) {
   const past = sales
-    .filter((s) => s.base === item.base && s.rarity === rarity(item))
+    .filter(
+      (s) =>
+        s.base === item.base &&
+        (!s.itemLevel ||
+          baseName({ base: s.base, level: s.itemLevel }) === baseName(item)) &&
+        s.rarity === rarity(item),
+    )
     .slice(-3)
     .reverse();
   const prior = feesPaid(item);
@@ -34,7 +40,7 @@ export function comparisons(item: Item, sales: Receipt[]) {
       ? '<details data-owner="comparisons"><summary>Your recent sales · ' +
         rarity(item) +
         " " +
-        item.base +
+        baseName(item) +
         "</summary>" +
         past
           .map(
@@ -110,7 +116,9 @@ export function receipts(sales: Receipt[]) {
           '<details data-owner="sale' +
           s.id +
           '"><summary>' +
-          s.base +
+          (s.itemLevel
+            ? baseName({ base: s.base, level: s.itemLevel })
+            : s.base) +
           " · " +
           s.price +
           " coins<br><b>" +

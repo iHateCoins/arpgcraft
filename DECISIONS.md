@@ -41,3 +41,9 @@ A price edit costs the same nonrefundable fee as a fresh listing. It keeps item 
 The gold marker shows the rounded median of affordable whole-coin offers from adventurers who could equip the item and benefit from it. Blank gear and rolls with no paying buyers show zero. Bound items have no scale. Pricing remains manual.
 
 The right edge compares every legal combination of three prefixes and three suffixes at their highest available tier and value for this base and item level, regardless of current rarity. Take the largest median across those combinations. For this theoretical comparison assume sufficient funds and level, retaining builds, equipment and spending preferences. A niche roll can attract a different audience and exceed that benchmark. In that case pin the marker at the right edge and keep the actual estimate visible.
+
+## M9.2 base supply
+
+Town Stock carries the ten Worn bases at item level 1. Worn is the presentation of the starter tier. Preserve underlying base keys and past records for save compatibility. The guild accepts the corresponding field base under the same contract conditions.
+
+Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Both shops are reachable from Market and the empty forge. Buying places the base on the anvil. The Exchange still handles orbs and secondhand equipment.

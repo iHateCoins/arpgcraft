@@ -7,7 +7,7 @@ import { quote, comparisons, impressions, receipts } from "./storeView.ts";
 import { feesPaid, reprice } from "./store.ts";
 import type { Listing } from "./trade.ts";
 import { affixes, bonus, rollRange } from "./affixes.ts";
-import { icon, orbIcon } from "./art.ts";
+import { icon, orbIcon, equipmentIcon, salvage } from "./art.ts";
 import {
   trace,
   remaining,
@@ -17,12 +17,20 @@ import {
   qualification,
 } from "./trade.ts";
 import { drops } from "./adventure.ts";
-import { sources } from "./game.ts";
+import { fieldOffers } from "./game.ts";
 import { directory, filterBy, turn } from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
-import { catalogue, band, families, required } from "./items.ts";
+import {
+  baseName,
+  itemName,
+  starters,
+  catalogue,
+  band,
+  families,
+  required,
+} from "./items.ts";
 import { available, canPurchase } from "./game.ts";
 
 import {
@@ -126,8 +134,7 @@ let chest = 0,
   selected = 0,
   currency = false,
   filter = "",
-  sort = "Stored",
-  lastBase = -1;
+  sort = "Stored";
 const sheet = document.querySelector<HTMLDialogElement>("#sheet")!;
 const ui = (name: string, label: string, n = 0, disabled = false) =>
   `<button data-ui="${name}" data-n="${n}" ${disabled ? "disabled" : ""}>${label}</button>`;
@@ -145,14 +152,12 @@ function home() {
   );
 }
 function scene(it?: Item) {
-  return (
-    '<div class="scene">' + (it ? icon(bases.indexOf(it.base)) : "") + "</div>"
-  );
+  return '<div class="scene">' + (it ? equipmentIcon(it) : "") + "</div>";
 }
 function details(it: Item) {
   return (
     "<h2>" +
-    (it.unique ?? it.base) +
+    itemName(it) +
     "</h2><p>" +
     rarity(it) +
     " · Item level " +
@@ -198,13 +203,14 @@ function visible() {
   const items = w.stash[chest].items.filter(
     (it) =>
       !filter ||
-      [it.base, it.unique, rarity(it), ...it.mods.map(bonus)]
+      [baseName(it), it.unique, rarity(it), ...it.mods.map(bonus)]
         .join(" ")
         .toLowerCase()
         .includes(filter.toLowerCase()),
   );
   if (sort === "Level") items.sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
-  if (sort === "Name") items.sort((a, b) => a.base.localeCompare(b.base));
+  if (sort === "Name")
+    items.sort((a, b) => itemName(a).localeCompare(itemName(b)));
   if (sort === "Rarity")
     items.sort(
       (a, b) =>
@@ -243,7 +249,7 @@ function inventory() {
         Array.from({ length: slots }, (_, i) => {
           const x = items[i];
           return x
-            ? `<button class="${rarity(x)}" aria-label="${x.base}${x.locked ? " locked" : ""}" aria-pressed="${it === x}" data-ui="select" data-n="${x.book!.id}">${icon(bases.indexOf(x.base))}${x.locked ? icon(15) : ""}</button>`
+            ? `<button class="${rarity(x)}" aria-label="${itemName(x)}${x.locked ? " locked" : ""}" aria-pressed="${it === x}" data-ui="select" data-n="${x.book!.id}">${equipmentIcon(x)}${x.locked ? icon(15) : ""}</button>`
             : "<span></span>";
         }).join("") +
         "</div>" +
@@ -251,7 +257,7 @@ function inventory() {
           ? '<div class="identity">' +
             ui("inspect", "ⓘ") +
             "<h2>" +
-            (it.unique ?? it.base) +
+            itemName(it) +
             "</h2>" +
             rarity(it) +
             " · Item Level " +
@@ -270,32 +276,77 @@ function inventory() {
     "</div></div>"
   );
 }
-function discoveries() {
-  if (w.scrolls) return "";
-  const finds = Array.from(sources(w)).sort(([a], [b]) => a - b);
-  const reserve = w.stock.awaken || w.stock.ignite ? 0 : 5;
+function shopIntro(field: boolean) {
+  const title = field ? "Field Finds" : "Town Stock";
+  const text = w.item
+    ? "The forge holds " +
+      itemName(w.item) +
+      ". Stash it before buying another base."
+    : field && w.scrolls
+      ? "Spend your starting scrolls in town before buying with coins."
+      : w.scrolls === 1 && !available(w, 0)
+        ? "Retrieve your base from the stash. Save your last scroll for Awakening."
+        : !field && w.scrolls
+          ? "Spend one scroll on a base. Save one for Awakening."
+          : w.stock.awaken || w.stock.ignite
+            ? "Purchases go straight to the forge."
+            : "Keep 5 coins for Awakening.";
+  return `<div class="merchant-art"><h1>${title}</h1></div>
+ <div class="shopintro"><p>${text}</p>${w.item ? go("Return to Forge", 0) : w.scrolls === 1 && !available(w, 0) ? go("Open Stash", 6) : ""}</div>`;
+}
+function town() {
   return (
-    '<details data-owner="finds"><summary>Field finds · ' +
-    finds.length +
-    " bases</summary><p>Adventurers bring back bases every five minutes. Higher item levels open stronger tiers.</p>" +
-    finds
-      .map(([, b]) => {
-        const f = b.finds!.base!;
-        const cost = catalogue[f.base].cost + f.level;
+    shopIntro(false) +
+    '<h2 class="shopline">Worn set · Item level 1</h2><div class="stock">' +
+    starters
+      .map((base) => {
+        const i = bases.indexOf(base);
         return button(
-          f.base +
-            " · Item level " +
-            f.level +
-            " · " +
-            cost +
-            " coins<small>One transfer after purchase</small>",
-          "source",
-          w.buyers.indexOf(b),
-          w.coins < cost + reserve,
+          equipmentIcon({ base }) +
+            baseName({ base }) +
+            "<small>" +
+            (w.scrolls ? "1 scroll" : catalogue[base].cost + " coins") +
+            "</small>",
+          "buy",
+          i,
+          !!w.item || !available(w, i),
         );
       })
       .join("") +
-    "</details>"
+    "</div>"
+  );
+}
+let fieldBase = "",
+  cheapest = false;
+function discoveries() {
+  const all = fieldOffers(w);
+  const types = [...new Set(all.map((o) => o.base))].sort();
+  if (!types.some((b) => b === fieldBase)) fieldBase = "";
+  const offers = all.filter((o) => !fieldBase || o.base === fieldBase);
+  if (cheapest) offers.sort((a, b) => a.cost - b.cost);
+  const filters = `<div class="supply-tools"><select aria-label="Filter by base" id="field-base"><option value="">All bases</option>${types.map((b) => `<option ${b === fieldBase ? "selected" : ""}>${b}</option>`).join("")}</select><select id="field-order" aria-label="Sort offers"><option value="level">Highest level</option><option value="price" ${cheapest ? "selected" : ""}>Lowest price</option></select></div>`;
+
+  const reserve = w.stock.awaken || w.stock.ignite ? 0 : 5;
+  return (
+    shopIntro(true) +
+    '<h2 class="shopline" id="expedition"></h2>' +
+    (offers.length
+      ? '<p class="offer-hint">One transfer left after purchase. Higher item levels unlock stronger rolls.</p>' +
+        filters +
+        offers
+          .map((o) =>
+            button(
+              equipmentIcon(o) +
+                `<span>${baseName(o)} · Lv ${o.level}<small>${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
+              "source",
+              o.index,
+              !!w.item || !!w.scrolls || w.coins < o.cost + reserve,
+            ),
+          )
+          .join("")
+      : '<div class="waiting">' +
+        salvage(10) +
+        "<h2>No finds for sale</h2><p>Adventurers bring back loot from expeditions every five minutes.</p></div>")
   );
 }
 // Reuse the perfect-roll search across rerolls. Gear arrays change on
@@ -346,48 +397,32 @@ function scale(it: Item, explain = false) {
 function forge() {
   const it = w.item;
   if (!it) {
-    const availableFirst = lastBase < 0 ? [] : [lastBase];
     return (
-      '<div class="shop">' +
+      '<div class="station">' +
       scene() +
-      '<div class="panel"><h1>Choose a base</h1><div class="row">' +
+      '<div class="panel empty"><h1>Forge</h1><p>Choose a base to place on the anvil.</p>' +
+      ui(
+        "go",
+        salvage(11) +
+          "<span>Town Stock<small>Worn gear · Level 1</small></span>",
+        7,
+      ) +
+      ui(
+        "go",
+        salvage(10) +
+          "<span>Field Finds<small>Adventurer loot · Level 2+</small></span>",
+        8,
+      ) +
+      '<div class="row">' +
       go("Stash", 6) +
       go("Contracts", 2) +
-      "</div><p>" +
+      "</div>" +
       (w.scrolls === 1 && !available(w, 0)
-        ? "Retrieve your base from the stash to spend your last scroll on Awakening."
-        : w.scrolls
-          ? "Spend one scroll on a base and one on Awakening."
-          : w.coins < 10
-            ? "Check your stash or reclaim a listing to sell."
-            : "Keep 5 coins for Awakening if you need it.") +
-      '</p><p id="expedition"></p>' +
-      discoveries() +
-      '<h2>Town stock</h2><div class="stock">' +
-      [
-        ...availableFirst,
-        ...bases.map((_, i) => i).filter((i) => i !== lastBase),
-      ]
-        .map((i) =>
-          catalogue[bases[i]].level !== 1
-            ? ""
-            : button(
-                icon(i) +
-                  bases[i] +
-                  "<small>" +
-                  (w.scrolls
-                    ? "1 scroll"
-                    : catalogue[bases[i]].cost + " coins") +
-                  "</small>",
-                "buy",
-                i,
-                !available(w, i),
-              ),
-        )
-        .join("") +
-      "</div><aside>" +
-      requestText() +
-      "</aside></div></div>"
+        ? "<p>Your first base is in the stash. Bring it back to use your last scroll.</p>"
+        : !w.scrolls && !available(w, 0)
+          ? "<p>Check your stash or reclaim a listing to sell.</p>"
+          : "") +
+      "</div></div>"
     );
   }
   const bound = !remaining(it);
@@ -399,7 +434,7 @@ function forge() {
     '<h1 class="' +
     rarity(it) +
     '">' +
-    (it.unique ?? it.base) +
+    itemName(it) +
     "</h1>" +
     rarity(it) +
     " · Item Level " +
@@ -444,6 +479,8 @@ function requestText() {
         b.level +
         "</small>" +
         (o.rare ? "Rare " : "Magic ") +
+        baseName({ base: bases[w.contract] }) +
+        " or " +
         bases[w.contract] +
         " · Minimum bonus · " +
         bonus({ stat: o.stat, value: o.minimum }) +
@@ -507,7 +544,7 @@ function exchange() {
         const bind = remaining(lot.item) === 1;
         return (
           "<section>" +
-          (lot.item.unique ?? lot.item.base) +
+          itemName(lot.item) +
           " · " +
           lot.price +
           " coins<p>" +
@@ -534,6 +571,8 @@ function exchange() {
   );
 }
 function page() {
+  if (tab === 7) return town();
+  if (tab === 8) return discoveries();
   if (tab === 5) return home();
   if (tab === 6) return inventory();
   if (!tab) return forge();
@@ -562,7 +601,7 @@ function page() {
         .map(
           ({ item, price }, i) =>
             "<section>" +
-            item.base +
+            itemName(item) +
             " · " +
             price +
             " coins<p>" +
@@ -628,12 +667,20 @@ function render(save = true) {
     "market",
     "home",
     "stash",
+    "town",
+    "field",
   ][tab];
   document.querySelector("#wallet")!.innerHTML =
     icon(13) + w.coins.toLocaleString() + icon(14) + w.scrolls;
-  nav.hidden = tab !== 1 && tab !== 4;
-  nav.innerHTML = go("Storefront", 1) + go("Exchange", 4);
-  nav.children[tab === 4 ? 1 : 0].setAttribute("aria-pressed", "true");
+  const marketTabs = [1, 4, 7, 8];
+  nav.hidden = !marketTabs.includes(tab);
+  nav.innerHTML =
+    go("Storefront", 1) +
+    go("Exchange", 4) +
+    go("Town Stock", 7) +
+    go("Field Finds", 8);
+  if (!nav.hidden)
+    nav.children[marketTabs.indexOf(tab)].setAttribute("aria-pressed", "true");
   const opened = Array.from(main.querySelectorAll("details[open]")).map((x) =>
     x.getAttribute("data-owner"),
   );
@@ -759,7 +806,7 @@ function interact(b: HTMLButtonElement) {
       if (!it) return;
       modal(
         "<h2>List " +
-          it.base +
+          itemName(it) +
           "</h2><p>Merchant · " +
           vendor(it) +
           " coins</p>" +
@@ -885,6 +932,12 @@ function price(value = "") {
 }
 main.onchange = (e) => {
   const select = e.target;
+  if (select instanceof HTMLSelectElement && tab === 8) {
+    if (select.id === "field-base") fieldBase = select.value;
+    if (select.id === "field-order") cheapest = select.value === "price";
+    render(false);
+    return;
+  }
   if (select instanceof HTMLSelectElement && select.dataset.filter) {
     filterBy(select.dataset.filter, select.value);
     main.innerHTML = directory(w.buyers);
@@ -959,7 +1012,7 @@ function handle(e: MouseEvent) {
     editing = w.listings[Number(b.dataset.n)];
     if (!editing) return;
     pricing.querySelector("#current-price")!.textContent =
-      editing.item.base +
+      itemName(editing.item) +
       " · " +
       editing.price +
       " coins. Previous fees · " +
@@ -1021,7 +1074,10 @@ function handle(e: MouseEvent) {
     notice("Sold · +" + vendor(priorItem) + " coins");
   if (action === "deliver" && priorItem && !w.item)
     notice("Delivered · +" + order!.reward + " coins");
-  if (action === "buy") lastBase = n;
+  if (action === "buy" || action === "source") {
+    if (w.item && !priorItem) tab = 0;
+    else notice("Offer unavailable");
+  }
   if (action === "list" && !w.item) tab = 1;
   if ((action === "bind" || action === "salvage") && w.item) tab = 0;
   if (action === "return") tab = 0;
@@ -1090,7 +1146,9 @@ async function replaceTown(next: World, mode: "import" | "reset" | "recover") {
     chest = 0;
     filter = "";
     sort = "Stored";
-    lastBase = -1;
+
+    fieldBase = "";
+    cheapest = false;
     pageIndex.purchases = pageIndex.sales = 0;
     main.replaceChildren();
     status();

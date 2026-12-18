@@ -1,5 +1,5 @@
 import { skills, upgrade, type Buyer } from "./characters.ts";
-import { catalogue, required, type Item } from "./items.ts";
+import { itemName, catalogue, required, type Item } from "./items.ts";
 import { rarity } from "./orbs.ts";
 import { fee, tax, logItem, type Listing } from "./trade.ts";
 import type { World } from "./game.ts";
@@ -142,13 +142,14 @@ export function receipt(l: Listing, b: Buyer, time: number, old?: Item) {
     time,
     id: item.book!.id,
     base: item.base,
+    itemLevel: item.level ?? catalogue[item.base].level,
     rarity: rarity(item),
     mods: item.mods.map((m) => ({ ...m })),
     buyer: b.name,
     skill: b.skill,
     level: b.level,
     archetype: skills[b.skill].archetype,
-    replaced: old?.unique ?? old?.base,
+    replaced: old ? itemName(old) : undefined,
     price,
     fees,
     tax: tax(price),

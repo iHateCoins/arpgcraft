@@ -8,14 +8,22 @@ import {
   supports,
   type Buyer,
 } from "./characters.ts";
-import { bases, stats, catalogue, band, required } from "./items.ts";
+import {
+  baseName,
+  starters,
+  bases,
+  stats,
+  catalogue,
+  band,
+  required,
+} from "./items.ts";
 import { rarity } from "./orbs.ts";
 
 const options = {
   Skill: skillNames,
   Support: Object.keys(supports),
   Level: Array.from({ length: 100 }, (_, i) => String(i + 1)),
-  Base: bases,
+  Base: [...starters.map((base) => baseName({ base })), ...bases],
   Modifier: stats.map((stat) => affixes[stat].name),
   Rarity: ["Magic", "Rare", "Unique"],
 };
@@ -57,11 +65,9 @@ function profile(b: Buyer) {
         " · Requires " +
         required(it) +
         "</small>" +
-        it.base +
+        baseName(it) +
         "<p>" +
-        it.mods
-          .map((m) => bonus(m) + " (T" + band(m).tier + ")")
-          .join(" · ") +
+        it.mods.map((m) => bonus(m) + " (T" + band(m).tier + ")").join(" · ") +
         "</p>" +
         trace(it) +
         "</div>",
@@ -104,7 +110,7 @@ export function directory(buyers: Buyer[]) {
     "</p><p>" +
     hist(buyers.map((b) => b.skill)) +
     "</p><p>" +
-    hist(buyers.flatMap((b) => b.gear.map((g) => g.base))) +
+    hist(buyers.flatMap((b) => b.gear.map(baseName))) +
     "</p></details>";
   const f = filters;
   const results = buyers.filter(
@@ -115,9 +121,10 @@ export function directory(buyers: Buyer[]) {
       ((!f.Base && !f.Modifier && !f.Rarity) ||
         b.gear.some(
           (it) =>
-            (!f.Base || it.base === f.Base) &&
+            (!f.Base || baseName(it) === f.Base) &&
             (!f.Rarity || rarity(it) === f.Rarity) &&
-            (!f.Modifier || it.mods.some((m) => affixes[m.stat].name === f.Modifier)),
+            (!f.Modifier ||
+              it.mods.some((m) => affixes[m.stat].name === f.Modifier)),
         )),
   );
   const last = Math.max(0, Math.ceil(results.length / perPage) - 1);

@@ -22,7 +22,7 @@ import {
 import { stateOf } from "./adventure.ts";
 import { campaign, runExpedition, expedition } from "./adventure.ts";
 import { orbs, accepts, applyOrb, rarity, type Stock } from "./orbs.ts";
-import { bases, catalogue, type Item } from "./items.ts";
+import { type Base, itemName, bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
 import { generate, upgrade, type Buyer } from "./characters.ts";
 export type World = {
@@ -230,7 +230,7 @@ function shop(w: World, now: number) {
           " bought #" +
           item.book!.id +
           " " +
-          item.base +
+          itemName(item) +
           " · " +
           price +
           " gross · " +
@@ -379,7 +379,13 @@ export function act(w: World, action: Action, n = 0) {
   if (!it && action === "source") {
     const owner = w.buyers[n],
       find = owner?.finds?.base;
-    if (!find || w.scrolls) return;
+    if (
+      !find ||
+      w.scrolls ||
+      find.level <= 1 ||
+      find.level < catalogue[find.base].level
+    )
+      return;
     const cost = catalogue[find.base].cost + find.level;
     if (w.coins < cost + (hasStarter(w) ? 0 : 5)) return;
     w.coins -= cost;
@@ -492,7 +498,13 @@ export function act(w: World, action: Action, n = 0) {
     const amount = vendor(it);
     w.coins += amount;
     const msg =
-      "Merchant · #" + it.book.id + " " + it.base + " · +" + amount + " coins";
+      "Merchant · #" +
+      it.book.id +
+      " " +
+      itemName(it) +
+      " · +" +
+      amount +
+      " coins";
     note(w, msg);
     w.market.sales.push(new Date(t).toISOString() + " · " + msg);
   } else if (action === "deliver") {
@@ -507,7 +519,7 @@ export function act(w: World, action: Action, n = 0) {
       "Contract · #" +
       it.book.id +
       " " +
-      it.base +
+      itemName(it) +
       " · +" +
       o.reward +
       " coins";
@@ -516,4 +528,32 @@ export function act(w: World, action: Action, n = 0) {
   } else return;
   delete w.item;
   recover(w);
+}
+
+// Identically priced bases share a row. A purchase always targets a real
+// seller, and the next seller takes their place only after that sale.
+export function fieldOffers(w: World) {
+  const groups = new Map<
+    string,
+    { index: number; base: Base; level: number; count: number; cost: number }
+  >();
+  w.buyers.forEach((buyer, index) => {
+    const f = buyer.finds?.base;
+    if (!f || f.level <= 1 || f.level < catalogue[f.base].level) return;
+    const key = f.base + "/" + f.level;
+    const row = groups.get(key);
+    if (row) row.count++;
+    else
+      groups.set(key, {
+        index,
+        base: f.base,
+        level: f.level,
+        cost: catalogue[f.base].cost + f.level,
+        count: 1,
+      });
+  });
+  return [...groups.values()].sort(
+    (a, b) =>
+      b.level - a.level || a.cost - b.cost || a.base.localeCompare(b.base),
+  );
 }

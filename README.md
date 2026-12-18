@@ -2,11 +2,11 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M9.1 prototype
+## M9.2 prototype
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 
-Tap the anvil in the workshop. Buy a starter base with one scroll. Tap Awakening to buy it with your second scroll, then tap the orb again to craft. Hold an orb for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee. Check the Exchange for orbs and secondhand gear. Purchases require a free forge slot for equipment. Open the item history to check remaining transfers.
+Open Town Stock from Market or the empty forge. Buy a Worn base with one scroll to put it on the anvil. Tap Awakening to buy it with your second scroll, then tap the orb again to craft. Hold an orb for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee. Check the Exchange for orbs and secondhand gear. Purchases require a free forge slot for equipment. Open the item history to check remaining transfers.
 
 Read the gold diamond on the forge scale for the current estimated median before fees. A blank base starts at zero. Perfect roll shows the highest theoretical median for this base at its item level. Ask less for a quicker sale or try a higher price if you can wait. The listing and repricing dialogs show the same guide.
 
@@ -16,11 +16,11 @@ This slice uses provisional gameplay values, 13 bases, one work slot, 500 genera
 
 See [design](GAME_DESIGN.md), [crafting](CRAFTING.md), [economy](ECONOMY.md), [simulation](SIMULATION.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [milestones](ROADMAP.md).
 
-Only introductory bases are unlimited. For higher levels, look under Field finds. Reserve 5 more coins if you have no starting orb. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter orbs.
+Only introductory bases are unlimited. Look under Field Finds for bases above item level 1. Filter by base or sort by lowest price. Each row groups identical offers and names the adventurer who receives the coins. Reserve 5 more coins if you have no starting orb. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter orbs.
 
 The historical [week-four calibration](reference/COVERAGE.md) sets relative orb weights and fixed unit prices. The prototype does not fetch prices or expose hidden odds.
 
-Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a ring, then filter by Copper ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
+Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a Worn Ring, then filter by Worn Ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field Finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
 
 Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). The artwork lives in src/images with sprite positions in src/art.ts. The anvil responds to a successful orb use once, respects reduced motion and has no idle animation.
 

@@ -673,3 +673,158 @@ dialog {
     margin: 3px 7px;
   }
 }
+
+.gear.salvage {
+  background-image: url("./images/worn.webp");
+  background-size: 400% 300%;
+  filter: drop-shadow(0 3px 4px #000b);
+}
+.scene .gear.salvage {
+  filter: drop-shadow(0 7px 5px #000c);
+}
+.scene .gear.salvage:is(.g0, .g1) {
+  max-height: 101%;
+  height: min(67vw, 32dvh);
+  top: 48%;
+}
+[data-screen="stash"] .scene .gear.salvage:is(.g0, .g1) {
+  top: 53%;
+  max-height: 124%;
+}
+nav:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 7px 12px;
+}
+nav button:nth-child(4) {
+  width: 100%;
+}
+.merchant-art {
+  margin: 0 -14px;
+  aspect-ratio: 3;
+  background:
+    linear-gradient(transparent 49%, #090603df),
+    url("./images/merchants.webp") center top/100% 200.6%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  border-block: 1px solid #87582e;
+}
+[data-screen="field"] .merchant-art {
+  background-position: center bottom;
+}
+.merchant-art h1 {
+  margin: 0 0 7px;
+  color: #ffe1a8;
+  text-shadow: 0 2px 5px #000;
+  font-size: 30px;
+}
+.shopintro,
+.offer-hint,
+.waiting {
+  text-align: center;
+}
+.shopintro p,
+.offer-hint {
+  font-size: 14px;
+  line-height: 1.3;
+  margin: 9px 0;
+}
+.shopline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 18px;
+  color: #eac389;
+  margin: 12px 0;
+}
+.shopline:before,
+.shopline:after {
+  content: "";
+  height: 1px;
+  background: #795733;
+  flex: 1;
+}
+.stock button[data-action="buy"] {
+  background: radial-gradient(ellipse at 50% 20%, #483421, #1c140f 80%);
+  font-size: clamp(13px, 3.8vw, 17px);
+}
+.stock .gear {
+  width: min(16vw, 72px);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.empty > button,
+[data-action="source"] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  margin: 5px 0;
+}
+.empty > button {
+  font-size: 23px;
+  padding: 10px 12px;
+  gap: 16px;
+}
+.empty > button .gear {
+  width: clamp(51px, 9dvh, 87px);
+}
+.empty small,
+[data-action="source"] small {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  margin: 4px 0 0;
+}
+.empty .row {
+  margin-top: 8px;
+}
+.empty .row button {
+  min-height: 49px;
+}
+.waiting .gear {
+  width: 95px;
+  margin-top: 26px;
+}
+[data-action="source"] {
+  background: linear-gradient(120deg, #30261e, #14100d);
+  font-size: clamp(15px, 4vw, 19px);
+  padding: 7px 10px;
+}
+[data-action="source"] .gear {
+  width: min(14vw, 63px);
+}
+[data-action="source"] strong {
+  font-weight: 400;
+  color: #ffd286;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.supply-tools {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+.supply-tools select {
+  min-width: 0;
+  width: 50%;
+  font: 16px Georgia;
+  min-height: 44px;
+  padding: 5px;
+  background-color: #241910;
+}
+[data-screen="town"] main {
+  padding-bottom: 6px;
+}
+.stock button[data-action="buy"] {
+  padding-block: 5px;
+}
+.stock .gear {
+  width: min(15vw, 68px);
+}

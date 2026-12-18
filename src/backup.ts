@@ -86,6 +86,14 @@ export function decode(text: string): World {
     );
   if (w.order) check(Object.hasOwn(families, w.order.stat));
   for (const b of w.buyers) {
+    const find = b.finds?.base;
+    if (find)
+      check(
+        Object.hasOwn(catalogue, find.base) &&
+          natural(find.level) &&
+          find.level >= catalogue[find.base].level &&
+          find.level <= 100,
+      );
     check(
       Object.hasOwn(skills, b.skill) &&
         Array.isArray(b.gear) &&

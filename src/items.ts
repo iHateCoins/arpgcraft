@@ -152,3 +152,29 @@ export function draw(
   }
   throw Error("No eligible modifier");
 }
+
+// Keep existing base keys for save files, recipe pools and contracts.
+// Only introductory item-level 1 gear belongs to the Worn set.
+const worn: Partial<Record<Base, string>> = {
+  "Cinder blade": "Worn Blade",
+  "Yew wand": "Worn Wand",
+  "Ash buckler": "Worn Buckler",
+  "Iron coif": "Worn Helm",
+  "Quilted coat": "Worn Coat",
+  "Hide gloves": "Worn Gloves",
+  "Trail boots": "Worn Boots",
+  "Braided belt": "Worn Belt",
+  "Copper ring": "Worn Ring",
+  "Glass pendant": "Worn Pendant",
+};
+export const starters = bases.filter((base) => catalogue[base].level === 1);
+type Identity = Pick<Item, "base" | "level">;
+export function isWorn(it: Identity) {
+  return (it.level ?? catalogue[it.base].level) === 1 && !!worn[it.base];
+}
+export function baseName(it: Identity) {
+  return isWorn(it) ? worn[it.base]! : it.base;
+}
+export function itemName(it: Identity & Pick<Item, "unique">) {
+  return it.unique ?? baseName(it);
+}
