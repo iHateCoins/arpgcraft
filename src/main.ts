@@ -14,7 +14,8 @@ import {
 import { drops } from "./adventure.ts";
 import { sources } from "./game.ts";
 import { directory, filterBy, turn } from "./directory.ts";
-import { restoreWorld } from "./game.ts";
+import { Saves } from "./storage.ts";
+import { pack, unpack } from "./backup.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
 import { catalogue, band, families, required } from "./items.ts";
 import { available, canPurchase } from "./game.ts";
@@ -29,18 +30,66 @@ import {
   type World,
 } from "./game.ts";
 
-const key = "artificer.alpha.1";
-let persistent = true;
-function restore(): World {
-  try {
-    const data = localStorage.getItem(key);
-    if (data) return restoreWorld(JSON.parse(data));
-  } catch {
-    persistent = false;
-  }
-  return start(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+const saves = new Saves();
+let w: World;
+let busy = false,
+  loaded = false,
+  failed = false;
+const fresh = () =>
+  start(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
+const errorBox = document.querySelector<HTMLElement>("#save-error")!;
+const menuButton = document.querySelector<HTMLButtonElement>("#menu")!;
+const recover = document.querySelector<HTMLButtonElement>("#recover")!;
+const pageIndex = { sales: 0, purchases: 0 };
+function ledger(key: keyof typeof pageIndex) {
+  const list = w.market[key],
+    size = 25;
+  const last = Math.max(0, Math.ceil(list.length / size) - 1);
+  const page = (pageIndex[key] = Math.min(last, Math.max(0, pageIndex[key])));
+  const end = list.length - page * size;
+  return (
+    (last
+      ? '<div class="pair"><button data-ledger="' +
+        key +
+        '" data-step="-1" ' +
+        (page ? "" : "disabled") +
+        '>Newer</button><button data-ledger="' +
+        key +
+        '" data-step="1" ' +
+        (page === last ? "disabled" : "") +
+        ">Older</button></div><p>Page " +
+        (page + 1) +
+        " of " +
+        (last + 1) +
+        "</p>"
+      : "") +
+    list
+      .slice(Math.max(0, end - size), end)
+      .reverse()
+      .map((x) => "<p>" + x + "</p>")
+      .join("")
+  );
 }
-let w = restore();
+function status(message = "") {
+  failed = !!message;
+  errorBox.textContent = message;
+  errorBox.hidden = !failed;
+  recover.disabled = !saves.backup;
+  document.querySelector("#checkpoint")!.textContent = saves.checkpoint
+    ? "Checkpoint · " + new Date(saves.checkpoint).toLocaleString()
+    : "No checkpoint available.";
+}
+function persist() {
+  if (!loaded || busy) return;
+
+  saves.save(w).then(
+    () => status(),
+    (e) =>
+      status(
+        "Unsaved. " + e.message + " Export a backup from Menu before leaving.",
+      ),
+  );
+}
 const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
 let tab = 0;
@@ -373,11 +422,7 @@ function exchange() {
       })
       .join("") || "<p>No equipment listed.</p>") +
     '<details data-owner="purchases"><summary>Orb purchases</summary>' +
-    w.market.purchases
-      .slice()
-      .reverse()
-      .map((x) => "<p>" + x + "</p>")
-      .join("") +
+    ledger("purchases") +
     "</details>"
   );
 }
@@ -435,11 +480,7 @@ function page() {
       w.market.taxes +
       " coins</p>" +
       '<details data-owner="ledger"><summary>All transactions</summary>' +
-      w.market.sales
-        .slice()
-        .reverse()
-        .map((x) => "<p>" + x + "</p>")
-        .join("") +
+      ledger("sales") +
       "</details>"
     );
   }
@@ -467,21 +508,15 @@ function clock() {
     t.textContent =
       Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
-function render() {
-  if (persistent)
-    try {
-      localStorage.setItem(key, JSON.stringify(w));
-    } catch {
-      persistent = false;
-    }
+function render(save = true) {
+  if (save) persist();
   document.querySelector("#wallet")!.textContent =
     w.scrolls +
     " scrolls   /   " +
     w.coins +
     " coins   /   " +
     Object.values(w.stock).reduce((total, n) => total + n, 0) +
-    " orbs" +
-    (persistent ? "" : " · Unsaved");
+    " orbs";
   nav.innerHTML = tabs
     .map(
       (label, i) =>
@@ -568,6 +603,17 @@ apply.onclick = () => {
 main.onclick = (e) => {
   const b = (e.target as Element).closest("button");
   if (!b || b.disabled) return;
+  if (b.dataset.ledger) {
+    const key = b.dataset.ledger as keyof typeof pageIndex;
+    pageIndex[key] += Number(b.dataset.step);
+    render(false);
+    main
+      .querySelector(
+        '[data-owner="' + (key === "sales" ? "ledger" : "purchases") + '"]',
+      )
+      ?.scrollIntoView();
+    return;
+  }
   if (b.dataset.page) {
     turn(Number(b.dataset.page));
     main.innerHTML = directory(w.buyers);
@@ -629,6 +675,7 @@ main.onclick = (e) => {
   if (action !== "purchase" && action !== "exchange") window.scrollTo(0, 0);
 };
 function tick() {
+  if (!loaded || busy) return;
   const before = w.listings.length,
     expiry = w.refresh,
     trip = w.adventure.next,
@@ -654,33 +701,112 @@ function tick() {
     }
   } else clock();
 }
-advance(w, Date.now());
-render();
-setInterval(tick, 1000);
-document.addEventListener("visibilitychange", tick);
-
 const menu = document.querySelector<HTMLDialogElement>("#game")!;
 const warning = document.querySelector<HTMLDialogElement>("#warning")!;
 document
   .querySelector("#menu")!
   .addEventListener("click", () => menu.showModal());
-document
-  .querySelector("#reload")!
-  .addEventListener("click", () => location.reload());
+document.querySelector("#reload")!.addEventListener("click", async () => {
+  await saves.flush();
+  if (!failed || confirm("Unsaved progress will be lost. Reload anyway?"))
+    location.reload();
+});
 document.querySelector("#reset")!.addEventListener("click", () => {
   menu.close();
   warning.showModal();
 });
-document.querySelector("#erase")!.addEventListener("click", () => {
+async function replaceTown(next: World, mode: "import" | "reset" | "recover") {
+  if (busy) return;
+  busy = true;
+  menu.close();
   warning.close();
-  w = start(Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
-  tab = 0;
-  persistent = true;
-  main.replaceChildren();
-  render();
-  window.scrollTo(0, 0);
-  if (!persistent)
+  menuButton.disabled = main.inert = nav.inert = true;
+  try {
+    advance(next, Date.now());
+    await saves.save(next, mode, mode !== "reset" && loaded ? w : undefined);
+    w = next;
+    document.querySelector<HTMLButtonElement>("#export")!.disabled = false;
+    loaded = true;
+    tab = pageIndex.purchases = pageIndex.sales = 0;
+    main.replaceChildren();
+    status();
+    render(false);
+    window.scrollTo(0, 0);
+  } catch {
     alert(
-      "Storage unavailable. The new town is temporary. Reloading may restore your previous save.",
+      "Could not save the replacement. Your current save was not replaced.",
     );
+  } finally {
+    busy = false;
+    menuButton.disabled = main.inert = nav.inert = false;
+  }
+}
+document
+  .querySelector("#erase")!
+  .addEventListener("click", () => replaceTown(fresh(), "reset"));
+document.querySelector("#export")!.addEventListener("click", () => {
+  const url = URL.createObjectURL(
+    new Blob([pack(w)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Last-Artificer-" + Date.now() + ".json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
+const file = document.querySelector<HTMLInputElement>("#file")!;
+document
+  .querySelector("#import")!
+  .addEventListener("click", () => file.click());
+file.onchange = async () => {
+  const selected = file.files?.[0];
+  file.value = "";
+  if (!selected) return;
+  try {
+    const next = unpack(await selected.text());
+    if (
+      confirm(
+        "Replace the current town with your backup from " +
+          new Date(next.market.now).toLocaleString() +
+          " (" +
+          next.coins +
+          " coins)?",
+      )
+    )
+      await replaceTown(next, "import");
+  } catch {
+    alert("Invalid or damaged backup. Your town is unchanged.");
+  }
+};
+recover.onclick = () => {
+  if (!confirm("Replace your town with the saved checkpoint?")) return;
+  try {
+    void replaceTown(saves.recover(), "recover");
+  } catch {
+    alert("The checkpoint could not be read.");
+  }
+};
+async function boot() {
+  try {
+    w = (await saves.open()) ?? fresh();
+    advance(w, Date.now());
+    loaded = true;
+    status();
+    render();
+  } catch {
+    loaded = false;
+    status(
+      "Unable to open your town. Saving is paused. Use Menu to reload, restore a checkpoint or import a backup.",
+    );
+    main.replaceChildren();
+    nav.replaceChildren();
+    document.querySelector("#wallet")!.textContent = "Save unavailable";
+    document.querySelector<HTMLButtonElement>("#export")!.disabled = true;
+  }
+  menuButton.disabled = false;
+  setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", tick);
+}
+void boot();

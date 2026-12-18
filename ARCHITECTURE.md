@@ -15,3 +15,11 @@ src/trade.ts owns identity, transfers, discovery, disposal, listing expiration a
 M5 did not retain enough data to reconstruct ownership. Migration initializes a labeled legacy event. Give player items, active listings, displaced items and estates one remaining transfer. Mark equipped legacy NPC gear bound. Preserve old displaced pieces as time-limited offers. Previously recorded sales messages remain visible. No reconstructed crafting events.
 
 M6 still persists one localStorage snapshot. Per-item history lasts for the lifetime of that item. Long crafting sessions and accumulated receipts need IndexedDB testing in M10. NPC offers must expire before purchases at tied times. Do not skip expeditions with active NPC offers.
+
+## M8 storage
+
+src/storage.ts serializes writes. Each transaction checks the revision, updates the current world and appends history in pages of 128 entries. Sales, purchases and receipts must remain append-only except during a full replacement. Startup reads them in the same transaction as the world. All history is still loaded into memory. Transaction and purchase lists display 25 entries per page. Live item provenance remains attached to the item.
+
+src/backup.ts checks the format, checksum and basic world structure before import. The checksum detects accidental corruption. A successful replacement saves the previous town as a checkpoint unless explicitly resetting. The old localStorage key is removed only after a successful IndexedDB commit. Failed reads pause gameplay and writes until recovery. Failed writes leave the previous transaction intact and offer export through Menu.
+
+M8 Chromium checks used 320 and 390 pixel touch viewports. A 140-day field simulation produced 7,512 sales records. The old localStorage write exceeded quota. IndexedDB import, reload and re-export retained matching purchases, sales and receipts. Additional checks covered failed writes, corrupted active snapshots, stale tabs and M7.3 migration. Native Safari, browser eviction and offline installation still need device testing.

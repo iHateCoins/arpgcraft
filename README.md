@@ -2,7 +2,7 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M7 prototype
+## M8 prototype
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 
@@ -23,3 +23,14 @@ Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and p
 ### M7.3 storefront
 
 Enter an asking price to preview proceeds and profit after all fees. Compare up to three recent personal sales of that base and rarity. In Storefront, read shoppers' comments at the prices they saw. Change price charges another listing fee. Open Recent sales to see the buyer, equipment replaced and profit breakdown. Earlier saves retain their ledger, with detailed receipts starting at M7.3.
+
+### Saves and recovery
+
+M8 uses IndexedDB. When first launched in the same browser profile and origin, it migrates an accessible M7.3 save automatically. Different downloaded file paths may have isolated storage. Use a consistent hosted URL when possible.
+
+- Menu → Export backup downloads your current town and history as JSON. Keep a copy outside the browser.
+- Import backup asks before replacing your town. Restore checkpoint can reverse the import until the next checkpoint.
+- The game keeps one local checkpoint at startup of a new town and refreshes it on the next save after 15 minutes. A confirmed reset clears the previous town and its checkpoint.
+- If you see Unsaved, export before leaving. A stale tab cannot overwrite a newer save. Reload the stale tab to resume from the saved copy.
+
+Browser storage remains finite and can be cleared. A checkpoint shares the same browser storage as the town.

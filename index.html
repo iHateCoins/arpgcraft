@@ -13,14 +13,20 @@
     <header>
       <div class="masthead">
         <small>✦ &nbsp; THE LAST ARTIFICER</small>
-        <button id="menu" aria-haspopup="dialog">Menu</button>
+        <button id="menu" disabled aria-haspopup="dialog">Menu</button>
       </div>
-      <div id="wallet"></div>
+      <div id="wallet">Opening town…</div>
+      <div id="save-error" role="alert" hidden></div>
     </header>
     <dialog id="game" aria-labelledby="menu-title">
       <h2 id="menu-title">Game menu</h2>
       <p>Progress saves in this browser. Reload keeps your current town.</p>
       <button id="reload">Reload saved game</button>
+      <button id="export">Export backup</button>
+      <button id="import">Import backup…</button>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+      <button id="recover" disabled>Restore checkpoint…</button>
+      <p id="checkpoint"></p>
       <button id="reset">Start fresh…</button>
       <form method="dialog"><button autofocus>Resume</button></form>
     </dialog>

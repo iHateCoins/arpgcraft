@@ -514,3 +514,19 @@ dialog h2 {
   background: #e0bd7e;
   color: #1b2825;
 }
+
+[hidden] {
+  display: none !important;
+}
+#save-error {
+  background: #522722;
+  border: 1px solid #e7967e;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 6px;
+  font: 15px/1.4 system-ui;
+}
+#game {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
