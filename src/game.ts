@@ -1,3 +1,4 @@
+import { type Chest, newChest, tabCost, hasReserves } from "./stash.ts";
 import { observe, chargeListing, receipt } from "./store.ts";
 import { bonus } from "./affixes.ts";
 import {
@@ -25,6 +26,7 @@ import { bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
 import { generate, upgrade, type Buyer } from "./characters.ts";
 export type World = {
+  stash: Chest[];
   adventure: ReturnType<typeof campaign>;
   stock: Stock;
   seed: number;
@@ -63,6 +65,7 @@ export function start(now: number, seed: number): World {
   const w: World = {
     seed,
     market: market(now),
+    stash: [newChest()],
     adventure: campaign(seed, now + expedition),
     stock: {},
     scrolls: 2,
@@ -83,6 +86,7 @@ export function start(now: number, seed: number): World {
 export function restoreWorld(w: World) {
   w.adventure ??= campaign(w.seed, w.nextShop + expedition - interval);
   w.stock ??= {};
+  w.stash ??= [newChest()];
   w.displaced ??= [];
   if (!w.buyers[0]?.links) w.buyers = generate(w.seed, w.buyers);
   if (!w.market) {
@@ -116,7 +120,8 @@ export function restoreWorld(w: World) {
 export function available(w: World, index: number) {
   const def = catalogue[bases[index]];
   if (!def || def.level !== 1) return false;
-  return w.scrolls > 0 || w.coins >= def.cost + (hasStarter(w) ? 0 : 5);
+  if (w.scrolls) return w.scrolls > 1 || hasStarter(w);
+  return w.coins >= def.cost + (hasStarter(w) ? 0 : 5);
 }
 export function vendor(item: Item) {
   return 10 + item.mods.reduce((sum, m) => sum + m.value, 0);
@@ -264,10 +269,15 @@ function recover(w: World) {
   if (
     !w.item &&
     !w.listings.length &&
+    !hasReserves(w) &&
     w.coins < (hasStarter(w) ? 5 : 10) &&
     !w.scrolls
   ) {
-    w.scrolls = hasStarter(w) ? 1 : 2;
+    w.scrolls =
+      hasStarter(w) ||
+      w.stash.some((c) => c.items.some((i) => remaining(i) > 0))
+        ? 1
+        : 2;
     note(w, "The merchant supplied recovery scrolls.");
   }
 }
@@ -311,6 +321,7 @@ export function canPurchase(w: World, index: number) {
 }
 export type Action =
   | "expand"
+  | "addTab"
   | "discard"
   | "bind"
   | "exchange"
@@ -326,15 +337,17 @@ export type Action =
 export function act(w: World, action: Action, n = 0) {
   const it = w.item;
   const t = w.market.now;
-  if (action === "expand") {
-    const cost = expansion[w.market.stage];
+  if (action === "expand" || action === "addTab") {
+    const cost = action === "addTab" ? tabCost(w) : expansion[w.market.stage];
     if (
       cost &&
       w.coins >= cost &&
       (!it || it.mods.length || hasStarter(w) || w.coins - cost >= 5)
     ) {
       w.coins -= cost;
-      w.market.stage++;
+      if (action === "addTab")
+        w.stash.push(newChest("Chest " + (w.stash.length + 1)));
+      else w.market.stage++;
       recover(w);
     }
     return;
@@ -440,7 +453,7 @@ export function act(w: World, action: Action, n = 0) {
     recover(w);
     return;
   }
-  if (!it || it.book?.owner !== player) return;
+  if (!it || it.locked || it.book?.owner !== player) return;
   if (action === "discard" && !remaining(it)) {
     delete w.item;
     w.adventure.destroyed++;

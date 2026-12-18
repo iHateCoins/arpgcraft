@@ -1,3 +1,7 @@
+import { slots, store, retrieve, rename, move, tabCost } from "./stash.ts";
+import type { Item } from "./items.ts";
+import "./style.css";
+import "./workshop.css";
 import { quote, comparisons, impressions, receipts } from "./storeView.ts";
 import { feesPaid, reprice } from "./store.ts";
 import type { Listing } from "./trade.ts";
@@ -19,7 +23,7 @@ import { pack, unpack } from "./backup.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
 import { catalogue, band, families, required } from "./items.ts";
 import { available, canPurchase } from "./game.ts";
-import "./style.css";
+
 import {
   act,
   advance,
@@ -92,8 +96,8 @@ function persist() {
 }
 const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
-let tab = 0;
-const tabs = ["Forge", "Storefront", "Contracts", "Adventurers", "Exchange"];
+let tab = 5;
+
 function button(
   label: string,
   action: Action | "edit",
@@ -117,43 +121,152 @@ function describe(item: NonNullable<World["item"]>) {
     ? rarity(item) + " · " + item.mods.map(bonus).join(" · ")
     : "Unenchanted";
 }
-function supplies(it: NonNullable<World["item"]>) {
+let chest = 0,
+  selected = 0,
+  currency = false,
+  filter = "",
+  sort = "Stored",
+  lastBase = -1;
+const sheet = document.querySelector<HTMLDialogElement>("#sheet")!;
+const ui = (name: string, label: string, n = 0, disabled = false) =>
+  `<button data-ui="${name}" data-n="${n}" ${disabled ? "disabled" : ""}>${label}</button>`;
+const go = (label: string, n: number) => ui("go", label, n);
+function home() {
   return (
-    "<h2>Crafting orbs</h2>" +
-    orbs
-      .map((orb, i) => {
-        if (!accepts(it, orb)) return "";
-        const count = w.stock[orb.id] ?? 0;
-        const stock = w.buyers.reduce(
-          (n, b) => n + (b.finds?.orbs[orb.id] ?? 0),
-          0,
-        );
-        const price =
-          w.scrolls && i === 0
-            ? "1 scroll"
-            : !stock && i >= 3
-              ? "Sold out"
-              : orb.cost + " coins";
-        const origin = stock
-          ? stock + " found"
-          : i < 3
-            ? "Town supply"
-            : "Found from Lv " + drops[orb.id][0];
+    '<div class="room">' +
+    ["Forge", "Market", "Contracts", "Adventurers", "Stash"]
+      .map(
+        (label, i) =>
+          `<button aria-label="${label}" data-ui="go" data-n="${[0, 1, 2, 3, 6][i]}" class="place p${i}">${i === 3 ? "<span>Adventurers</span>" : ""}</button>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function scene(it?: Item) {
+  return (
+    '<div class="scene">' + (it ? icon(bases.indexOf(it.base)) : "") + "</div>"
+  );
+}
+function details(it: Item) {
+  return (
+    "<h2>" +
+    (it.unique ?? it.base) +
+    "</h2><p>" +
+    rarity(it) +
+    " · Item level " +
+    (it.level ?? 1) +
+    " · Requires level " +
+    required(it) +
+    "</p>" +
+    it.mods
+      .map((m) => {
+        const b = band(m);
         return (
-          '<div class="orb"><div><b>' +
-          orbIcon(orb.id) +
-          orb.name +
-          "</b><p>" +
-          orb.effect +
-          "<br>" +
-          origin +
-          "</p></div>" +
-          button("Buy<br>" + price, "purchase", i, !canPurchase(w, i)) +
-          button("Use<br>× " + count, "use", i, !count) +
-          "</div>"
+          "<b>" +
+          bonus(m) +
+          "</b><small>" +
+          families[m.stat].side +
+          " · T" +
+          b.tier +
+          " · " +
+          rollRange(m.stat, b.min, b.max) +
+          "</small><p>" +
+          affixes[m.stat].effect +
+          "</p>"
         );
       })
-      .join("")
+      .join("") +
+    trace(it)
+  );
+}
+function tray(i: number) {
+  const o = orbs[i];
+  return ui(
+    "orb",
+    '<span class="token">' +
+      orbIcon(o.id) +
+      "<em>" +
+      (w.stock[o.id] ?? 0) +
+      "</em></span>" +
+      o.name,
+    i,
+  );
+}
+function visible() {
+  const items = w.stash[chest].items.filter(
+    (it) =>
+      !filter ||
+      [it.base, it.unique, rarity(it), ...it.mods.map(bonus)]
+        .join(" ")
+        .toLowerCase()
+        .includes(filter.toLowerCase()),
+  );
+  if (sort === "Level") items.sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
+  if (sort === "Name") items.sort((a, b) => a.base.localeCompare(b.base));
+  if (sort === "Rarity")
+    items.sort(
+      (a, b) =>
+        ["Unique", "Rare", "Magic", "Normal"].indexOf(rarity(a)) -
+        ["Unique", "Rare", "Magic", "Normal"].indexOf(rarity(b)),
+    );
+  return items;
+}
+function chosen() {
+  return w.stash[chest].items.find((i) => i.book!.id === selected);
+}
+function inventory() {
+  const c = w.stash[chest],
+    items = visible();
+  if (!items.some((it) => it.book!.id === selected))
+    selected = items[0]?.book!.id ?? 0;
+  const it = currency ? undefined : chosen();
+  return (
+    '<div class="station">' +
+    scene(it) +
+    '<div class="panel chest"><h1>Stash<span>' +
+    (currency ? "" : c.items.length + " / " + slots) +
+    '</span></h1><div class="row">' +
+    ui("equipment", c.name + (w.stash.length > 1 ? " ▾" : "")) +
+    ui("currency", "Currency") +
+    ui("tabs", "+") +
+    "</div>" +
+    (currency
+      ? '<div class="currencies">' +
+        orbs.map((_, i) => tray(i)).join("") +
+        "</div><p>Tap an orb to inspect or buy.</p>"
+      : '<div class="row tools">' +
+        ui("sort", "Sort · " + sort + " ▾") +
+        ui("filter", filter ? "Clear filter" : "Filter") +
+        '</div><div class="grid">' +
+        Array.from({ length: slots }, (_, i) => {
+          const x = items[i];
+          return x
+            ? `<button class="${rarity(x)}" aria-label="${x.base}${x.locked ? " locked" : ""}" aria-pressed="${it === x}" data-ui="select" data-n="${x.book!.id}">${icon(bases.indexOf(x.base))}${x.locked ? icon(15) : ""}</button>`
+            : "<span></span>";
+        }).join("") +
+        "</div>" +
+        (it
+          ? '<div class="identity">' +
+            ui("inspect", "ⓘ") +
+            "<h2>" +
+            (it.unique ?? it.base) +
+            "</h2>" +
+            rarity(it) +
+            " · Item Level " +
+            (it.level ?? 1) +
+            '</div><div class="row">' +
+            ui("lock", it.locked ? "Unlock" : "Lock") +
+            (w.stash.length > 1 ? ui("move", "Move") : "") +
+            ui("take", w.item ? "Swap at Forge" : "To Forge") +
+            "</div>"
+          : "<p>" +
+            (filter
+              ? "No matching equipment."
+              : "Store equipment from the forge.") +
+            "</p>" +
+            go("To Forge", 0))) +
+    "</div></div>"
   );
 }
 function discoveries() {
@@ -186,142 +299,89 @@ function discoveries() {
 }
 function forge() {
   const it = w.item;
-  if (!it)
+  if (!it) {
+    const availableFirst = lastBase < 0 ? [] : [lastBase];
     return (
-      "<h1>Choose a base</h1><p>" +
-      (w.scrolls === 1
-        ? "Spend your scroll on a base and use a stored orb."
+      '<div class="shop">' +
+      scene() +
+      '<div class="panel"><h1>Choose a base</h1><div class="row">' +
+      go("Stash", 6) +
+      go("Contracts", 2) +
+      "</div><p>" +
+      (w.scrolls === 1 && !available(w, 0)
+        ? "Retrieve your base from the stash to spend your last scroll on Awakening."
         : w.scrolls
-          ? "Spend one scroll on a base. Keep the other for an Awakening orb."
-          : w.stock.awaken || w.stock.ignite
-            ? "You have an orb ready for a normal base."
-            : w.coins < 10
-              ? "Reclaim a listing in Storefront to sell it to the merchant."
-              : "Keep 5 coins for an Awakening orb after buying a base.") +
-      "</p>" +
+          ? "Spend one scroll on a base and one on Awakening."
+          : w.coins < 10
+            ? "Check your stash or reclaim a listing to sell."
+            : "Keep 5 coins for Awakening if you need it.") +
+      '</p><p id="expedition"></p>' +
       discoveries() +
-      "<h2>Town stock</h2>" +
-      bases
-        .map((b, i) =>
-          catalogue[b].level !== 1
+      '<h2>Town stock</h2><div class="stock">' +
+      [
+        ...availableFirst,
+        ...bases.map((_, i) => i).filter((i) => i !== lastBase),
+      ]
+        .map((i) =>
+          catalogue[bases[i]].level !== 1
             ? ""
             : button(
                 icon(i) +
-                  "<span>" +
-                  b +
+                  bases[i] +
                   "<small>" +
-                  "Lv " +
-                  catalogue[b].level +
-                  " · " +
-                  catalogue[b].slot +
-                  "</small></span><b>" +
-                  (w.scrolls && catalogue[b].level === 1
+                  (w.scrolls
                     ? "1 scroll"
-                    : catalogue[b].cost + " coins") +
-                  "</b>",
+                    : catalogue[bases[i]].cost + " coins") +
+                  "</small>",
                 "buy",
                 i,
                 !available(w, i),
               ),
         )
         .join("") +
-      "<aside>" +
+      "</div><aside>" +
       requestText() +
-      "</aside>"
+      "</aside></div></div>"
     );
-  const enchanted = it.mods.length > 0;
-  const cap = it.rare ? 3 : 1;
-  const prefixes = it.mods.filter(
-    (m) => families[m.stat].side === "Prefix",
-  ).length;
+  }
+  const bound = !remaining(it);
   return (
-    '<article data-rarity="' +
-    rarity(it) +
-    '"><div class="seal">' +
-    icon(bases.indexOf(it.base)) +
-    "</div>" +
-    "<small>" +
-    rarity(it) +
-    " · Item level " +
-    (it.level ?? 1) +
-    " · Requires " +
-    required(it) +
-    "</small><h1>" +
-    (it.unique ?? it.base) +
-    '</h1><strong class="' +
+    '<div class="station">' +
+    scene(it) +
+    '<div class="panel craft"><div class="identity">' +
+    ui("inspect", "ⓘ") +
+    '<h1 class="' +
     rarity(it) +
     '">' +
-    (it.mods.length
-      ? it.mods
-          .map((m) => {
-            const b = band(m);
-            return (
-              bonus(m) +
-              "<small>" +
-              families[m.stat].side +
-              " · T" +
-              b.tier +
-              " · " +
-              rollRange(m.stat, b.min, b.max) +
-              "</small>"
-            );
-          })
-          .join("")
-      : "Unenchanted") +
-    "</strong>" +
-    (enchanted
-      ? "<p>Prefixes " +
-        prefixes +
-        "/" +
-        cap +
-        " · Suffixes " +
-        (it.mods.length - prefixes) +
-        "/" +
-        cap +
-        "</p>"
-      : "") +
-    "<p>Invested · " +
+    (it.unique ?? it.base) +
+    "</h1>" +
+    rarity(it) +
+    " · Item Level " +
+    (it.level ?? 1) +
+    '</div><div class="rolls">' +
+    (it.mods.map(bonus).join("<br>") || "Unenchanted") +
+    "</div><i>Invested · " +
     it.spent +
-    " coin equivalent</p></article>" +
-    trace(it) +
-    (enchanted
-      ? '<details data-owner="effects"><summary>What do these bonuses do?</summary>' +
-        it.mods
-          .map(
-            ({ stat }) =>
-              "<p><b>" +
-              affixes[stat].name +
-              "</b><br>" +
-              affixes[stat].effect +
-              "</p>",
-          )
-          .join("") +
-        "</details>"
-      : "") +
-    (it.unique ? "" : supplies(it)) +
-    (!remaining(it)
-      ? "<p>Bound equipment cannot change hands again.</p>" +
-        button("Destroy bound item", "discard")
-      : !enchanted
+    " coins" +
+    (bound ? " · Bound" : "") +
+    "</i>" +
+    (it.locked
+      ? ui("lock", "Unlock equipment")
+      : it.unique
         ? ""
-        : "<h2>Trade</h2>" +
-          (qualification(w, it)
-            ? button(
-                "Deliver to " +
-                  w.order!.name +
-                  " · " +
-                  w.order!.reward +
-                  " coins",
-                "deliver",
-              )
-            : "") +
-          button("Sell to merchant · " + vendor(it) + " coins", "sell") +
-          comparisons(it, w.market.receipts) +
-          (w.listings.length >= capacity[w.market.stage]
-            ? "<p>Storefront full</p>"
-            : '<div class="pair"><input type="text" inputmode="numeric" maxlength="8" placeholder="Ask in coins" aria-label="Asking price">' +
-              button("List for sale", "list", 0, true) +
-              '</div><p id="fees">1% listing fee rounded up · 5% sales tax rounded down</p>'))
+        : '<h3>Crafting Orbs</h3><div class="tray">' +
+          orbs.map((o, i) => (accepts(it, o) ? tray(i) : "")).join("") +
+          "</div><p>Tap to use or buy · Hold for details</p>") +
+    (qualification(w, it) && !it.locked
+      ? button("Deliver · " + w.order!.reward + " coins", "deliver")
+      : "") +
+    '<div class="row actions">' +
+    (bound
+      ? button("Destroy", "discard", 0, !!it.locked)
+      : ui("merchant", "Sell", 0, !it.mods.length || !!it.locked)) +
+    ui("store", "Stash") +
+    ui("list", "List Item", 0, bound || !it.mods.length || !!it.locked) +
+    "</div></div></div>"
   );
 }
 function requestText() {
@@ -427,6 +487,8 @@ function exchange() {
   );
 }
 function page() {
+  if (tab === 5) return home();
+  if (tab === 6) return inventory();
   if (!tab) return forge();
   if (tab === 4) return exchange();
   if (tab === 1) {
@@ -488,7 +550,8 @@ function page() {
     return (
       "<h1>Guild contracts</h1><article>" +
       requestText() +
-      "</article><p>Deliver qualifying gear from the forge. If an adventurer fills the slot first, the request closes.</p>"
+      "</article><p>Deliver qualifying gear from the forge. If an adventurer fills the slot first, the request closes.</p>" +
+      go("To Forge", 0)
     );
   return directory(w.buyers);
 }
@@ -510,46 +573,260 @@ function clock() {
 }
 function render(save = true) {
   if (save) persist();
-  document.querySelector("#wallet")!.textContent =
-    w.scrolls +
-    " scrolls   /   " +
-    w.coins +
-    " coins   /   " +
-    Object.values(w.stock).reduce((total, n) => total + n, 0) +
-    " orbs";
-  nav.innerHTML = tabs
-    .map(
-      (label, i) =>
-        '<button aria-pressed="' + (i === tab) + '">' + label + "</button>",
-    )
-    .join("");
-  const stored = orbs
-    .filter((o) => w.stock[o.id])
-    .map((o) => o.name + " × " + w.stock[o.id]);
+  document.body.dataset.screen = [
+    "forge",
+    "market",
+    "contracts",
+    "people",
+    "market",
+    "home",
+    "stash",
+  ][tab];
+  document.querySelector("#wallet")!.innerHTML =
+    icon(13) + w.coins.toLocaleString() + icon(14) + w.scrolls;
+  nav.hidden = tab !== 1 && tab !== 4;
+  nav.innerHTML = go("Storefront", 1) + go("Exchange", 4);
+  nav.children[tab === 4 ? 1 : 0].setAttribute("aria-pressed", "true");
   const opened = Array.from(main.querySelectorAll("details[open]")).map((x) =>
     x.getAttribute("data-owner"),
   );
-  main.innerHTML =
-    (tab === 0 ? '<small id="expedition"></small>' : "") +
-    page() +
-    (!tab && stored.length
-      ? "<aside>Orb pouch<p>" + stored.join(" · ") + "</p></aside>"
-      : "");
+  main.innerHTML = page();
+  if (tab === 6)
+    main
+      .querySelector(currency ? "[data-ui=currency]" : "[data-ui=equipment]")
+      ?.setAttribute("aria-pressed", "true");
   main.querySelectorAll("details").forEach((d) => {
     if (opened.includes(d.getAttribute("data-owner"))) d.open = true;
   });
   clock();
 }
-nav.onclick = (e) => {
-  const index = Array.from(nav.children).indexOf(e.target as Element);
-  if (index >= 0) {
-    tab = index;
-    advance(w, Date.now());
-    render();
-    window.scrollTo(0, 0);
-  }
+function navigate(n: number) {
+  if (!loaded || busy) return;
+  document.querySelector(".notice")?.remove();
+  sheet.close();
+  tab = n;
+  advance(w, Date.now());
+  render();
+  main.querySelector(".scene")?.classList.add("enter");
+  window.scrollTo(0, 0);
+}
+document.querySelector("#back")!.addEventListener("click", () => navigate(5));
+function modal(content: string) {
+  sheet.innerHTML = content + ui("close", "Close");
+  if (!sheet.open) sheet.showModal();
+}
+function notice(text: string) {
+  const el = document.createElement("div");
+  el.className = "notice";
+  el.role = "status";
+  el.textContent = text;
+  document.querySelector(".notice")?.remove();
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1900);
+}
+function showOrb(i: number) {
+  const o = orbs[i],
+    stock = w.buyers.reduce((n, b) => n + (b.finds?.orbs[o.id] ?? 0), 0);
+  const cost =
+    w.scrolls && i === 0 && tab === 0 ? "1 scroll" : o.cost + " coins";
+  modal(
+    "<h2>" +
+      orbIcon(o.id) +
+      o.name +
+      "</h2><p>" +
+      o.effect +
+      "</p><p>" +
+      (w.stock[o.id] ?? 0) +
+      " owned · " +
+      (stock
+        ? stock + " found"
+        : i < 3
+          ? "Town supply"
+          : "Found from Lv " + drops[o.id][0]) +
+      "</p>" +
+      button(
+        "Buy one · " + cost,
+        tab === 0 ? "purchase" : "exchange",
+        i,
+        !canPurchase(w, i) || (tab === 6 && !!w.scrolls),
+      ),
+  );
+}
+let timer = 0,
+  held = false;
+main.onpointerdown = (e) => {
+  held = false;
+  const b = (e.target as Element).closest<HTMLButtonElement>("[data-ui=orb]");
+  if (b && tab === 0)
+    timer = window.setTimeout(() => {
+      held = true;
+      showOrb(Number(b.dataset.n));
+    }, 480);
 };
-function price(value = main.querySelector("input")?.value ?? "") {
+main.onpointerup =
+  main.onpointercancel =
+  main.onpointerleave =
+    () => clearTimeout(timer);
+main.oncontextmenu = (e) => {
+  if ((e.target as Element).closest("[data-ui=orb]")) e.preventDefault();
+};
+function interact(b: HTMLButtonElement) {
+  const n = Number(b.dataset.n),
+    it = tab === 6 ? chosen() : w.item;
+  switch (b.dataset.ui) {
+    case "go":
+      return navigate(n);
+    case "close":
+      return sheet.close();
+    case "orb":
+      if (held) {
+        held = false;
+        return;
+      }
+      if (tab === 6 || !w.stock[orbs[n].id]) return showOrb(n);
+      document.querySelector(".notice")?.remove();
+      advance(w, Date.now());
+      act(w, "use", n);
+      render();
+      main.querySelector(".scene")?.classList.add("strike");
+      return;
+    case "inspect":
+      if (it) modal(details(it));
+      return;
+    case "merchant":
+      if (it)
+        modal(
+          "<h2>Merchant</h2><p>" +
+            describe(it) +
+            "</p>" +
+            button("Sell · " + vendor(it) + " coins", "sell"),
+        );
+      return;
+    case "list":
+      if (!it) return;
+      modal(
+        "<h2>List " +
+          it.base +
+          "</h2><p>Merchant · " +
+          vendor(it) +
+          " coins</p>" +
+          comparisons(it, w.market.receipts) +
+          (w.listings.length >= capacity[w.market.stage]
+            ? "<p>Storefront full</p>"
+            : '<input inputmode="numeric" maxlength="8" placeholder="Ask in coins" aria-label="Asking price"><p id="fees">1% listing fee · 5% sales tax</p>' +
+              button("List for sale", "list", 0, true)),
+      );
+      return;
+    case "store": {
+      const index =
+        w.stash[chest].items.length < slots
+          ? chest
+          : w.stash.findIndex((c) => c.items.length < slots);
+      if (index < 0) return modal("<h2>Stash full</h2>" + go("Open stash", 6));
+      if (it && store(w, index)) {
+        chest = index;
+        selected = it.book!.id;
+        currency = false;
+        filter = "";
+        notice("Stored in " + w.stash[chest].name);
+      }
+      break;
+    }
+    case "lock":
+      if (it) it.locked = !it.locked;
+      break;
+    case "take":
+      if (retrieve(w, chest, selected)) navigate(0);
+      return;
+    case "currency":
+      currency = true;
+      break;
+    case "equipment":
+      if (currency) {
+        currency = false;
+        break;
+      }
+    case "tabs":
+      modal(
+        "<h2>Stash tabs</h2>" +
+          w.stash
+            .map((c, i) =>
+              ui("choose", c.name + " · " + c.items.length + "/20", i),
+            )
+            .join("") +
+          ui("rename", "Rename " + w.stash[chest].name) +
+          ui(
+            "add",
+            "Add tab · " + tabCost(w) + " coins",
+            0,
+            w.coins < tabCost(w),
+          ),
+      );
+      return;
+    case "rename": {
+      const value = prompt(
+        "Tab name (up to 18 characters)",
+        w.stash[chest].name,
+      );
+      if (value === null) return;
+      if (!rename(w.stash[chest], value))
+        return alert(
+          "Use 1–18 characters without angle brackets, double quotes or ampersands.",
+        );
+      break;
+    }
+    case "add":
+      act(w, "addTab");
+      chest = w.stash.length - 1;
+      currency = false;
+      filter = "";
+      break;
+    case "choose":
+      chest = n;
+      filter = "";
+      currency = false;
+      break;
+    case "move":
+      modal(
+        "<h2>Move to</h2>" +
+          w.stash
+            .map((c, i) =>
+              i === chest
+                ? ""
+                : ui("transfer", c.name, i, c.items.length >= slots),
+            )
+            .join(""),
+      );
+      return;
+    case "transfer":
+      if (move(w, chest, selected, n)) chest = n;
+      break;
+    case "select":
+      if (selected === n && it) return modal(details(it));
+      selected = n;
+      break;
+    case "sort":
+      modal(
+        "<h2>Sort by</h2>" +
+          ["Stored", "Name", "Rarity", "Level"]
+            .map((s, i) => ui("order", s, i))
+            .join(""),
+      );
+      return;
+    case "order":
+      sort = b.textContent!;
+      break;
+    case "filter":
+      filter = filter
+        ? ""
+        : (prompt("Search by item, rarity or modifier")?.trim() ?? "");
+      break;
+  }
+  sheet.close();
+  render();
+  window.scrollTo(0, 0);
+}
+function price(value = "") {
   return /^[1-9]\d{0,7}$/.test(value) ? Number(value) : 0;
 }
 main.onchange = (e) => {
@@ -559,14 +836,14 @@ main.onchange = (e) => {
     main.innerHTML = directory(w.buyers);
   }
 };
-main.oninput = () => {
-  if (tab !== 0) return;
-  main.querySelector<HTMLButtonElement>("[data-action=list]")!.disabled =
-    !price() || w.coins < fee(price());
-  const f = main.querySelector("#fees");
-  if (f && w.item)
-    f.innerHTML = price()
-      ? quote(w.item, price())
+sheet.oninput = () => {
+  const p = price(sheet.querySelector("input")?.value);
+  sheet.querySelector<HTMLButtonElement>("[data-action=list]")!.disabled =
+    !p || w.coins < fee(p);
+  sheet.querySelector("#fees")!.innerHTML =
+    p && w.item
+      ? quote(w.item, p) +
+        (w.coins < fee(p) ? "<br>Not enough coins for the fee." : "")
       : "Enter a whole number of coins.";
 };
 const pricing = document.querySelector<HTMLDialogElement>("#pricing")!;
@@ -600,9 +877,13 @@ apply.onclick = () => {
   else checkPrice();
   render();
 };
-main.onclick = (e) => {
+function handle(e: MouseEvent) {
   const b = (e.target as Element).closest("button");
   if (!b || b.disabled) return;
+  if (b.dataset.ui) {
+    interact(b);
+    return;
+  }
   if (b.dataset.ledger) {
     const key = b.dataset.ledger as keyof typeof pageIndex;
     pageIndex[key] += Number(b.dataset.step);
@@ -654,26 +935,44 @@ main.onclick = (e) => {
   advance(w, Date.now());
   const n =
     action === "list"
-      ? price()
+      ? price(sheet.querySelector("input")?.value)
       : action === "return"
         ? w.listings.indexOf(selection)
         : Number(b.dataset.n);
+  sheet.close();
   if (action === "deliver" && order !== w.order) {
     render();
     return;
   }
+  const count = orbs[n] ? (w.stock[orbs[n].id] ?? 0) : 0;
   if (action === "salvage" || action === "bind")
     act(w, action, w.adventure.estates.indexOf(estate));
   else if (action !== "source" || find === w.buyers[n]?.finds?.base)
     act(w, action, n);
+  if (action === "purchase" || action === "exchange")
+    notice(
+      (w.stock[orbs[n].id] ?? 0) <= count
+        ? "Supply unavailable"
+        : "Purchased " +
+            orbs[n].name +
+            " · " +
+            (w.stock[orbs[n].id] ?? 0) +
+            " owned",
+    );
+  if (action === "sell" && priorItem && !w.item)
+    notice("Sold · +" + vendor(priorItem) + " coins");
+  if (action === "deliver" && priorItem && !w.item)
+    notice("Delivered · +" + order!.reward + " coins");
+  if (action === "buy") lastBase = n;
   if (action === "list" && !w.item) tab = 1;
   if ((action === "bind" || action === "salvage") && w.item) tab = 0;
   if (action === "return") tab = 0;
   render();
   if (action === "use" && priorItem !== w.item)
-    main.querySelector("article")?.classList.add("struck");
+    main.querySelector(".scene")?.classList.add("strike");
   if (action !== "purchase" && action !== "exchange") window.scrollTo(0, 0);
-};
+}
+main.onclick = sheet.onclick = nav.onclick = handle;
 function tick() {
   if (!loaded || busy) return;
   const before = w.listings.length,
@@ -727,7 +1026,14 @@ async function replaceTown(next: World, mode: "import" | "reset" | "recover") {
     w = next;
     document.querySelector<HTMLButtonElement>("#export")!.disabled = false;
     loaded = true;
-    tab = pageIndex.purchases = pageIndex.sales = 0;
+    tab = 5;
+    selected = 0;
+    currency = false;
+    chest = 0;
+    filter = "";
+    sort = "Stored";
+    lastBase = -1;
+    pageIndex.purchases = pageIndex.sales = 0;
     main.replaceChildren();
     status();
     render(false);

@@ -65,7 +65,8 @@ export function rarity(it: Item) {
   return it.rare ? "Rare" : it.mods.length ? "Magic" : "Normal";
 }
 export function accepts(it: Item, orb: Orb) {
-  if (it.unique || (it.book && it.book.owner !== "Artificer")) return false;
+  if (it.locked || it.unique || (it.book && it.book.owner !== "Artificer"))
+    return false;
   const r = rarity(it);
   switch (orb.id) {
     case "ignite":

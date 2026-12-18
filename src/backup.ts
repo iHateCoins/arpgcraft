@@ -1,3 +1,4 @@
+import { slots } from "./stash.ts";
 import { restoreWorld, type World } from "./game.ts";
 import { skills } from "./characters.ts";
 import { catalogue, families, band } from "./items.ts";
@@ -94,7 +95,29 @@ export function decode(text: string): World {
         b.level <= 100,
     );
   }
+  check(Array.isArray(w.stash) && w.stash.length > 0);
+  const ids = new Set([
+    w.item?.book?.id,
+    ...w.listings.map((l) => l.item.book?.id),
+  ]);
+  for (const chest of w.stash) {
+    check(
+      typeof chest.name === "string" &&
+        chest.name.length <= 18 &&
+        Array.isArray(chest.items) &&
+        chest.items.length <= slots,
+    );
+    for (const item of chest.items) {
+      check(
+        item.book?.owner === "Artificer" &&
+          natural(item.book.id) &&
+          !ids.has(item.book.id),
+      );
+      ids.add(item.book.id);
+    }
+  }
   for (const it of [
+    ...w.stash.flatMap((c) => c.items),
     ...w.buyers.flatMap((b) => b.gear),
     ...w.listings.map((l) => l.item),
     ...w.adventure.estates.map((l) => l.item),

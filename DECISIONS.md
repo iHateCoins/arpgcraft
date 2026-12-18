@@ -29,3 +29,9 @@ Before listing, show personal costs and up to three of the player's actual store
 Sample comments from real visits only. A shopper who would buy given sufficient funds may watch. Someone who would decline even with sufficient funds can distinguish price from lack of improvement. Incompatible weapon users and underlevel shoppers stay silent. Comments quote the observed price. Sampling uses item identity and shopper name independently of the crafting and expedition random streams.
 
 A price edit costs the same nonrefundable fee as a fresh listing. It keeps item history, listing age and recent comments, and starts fresh view and watch counts. Withdrawal never refunds earlier fees. Only completed sales incur sales tax. The initial tuning keeps five comments per listing, spaces them at least 45 seconds apart and samples about one in forty first visits before eligibility checks.
+
+## M9 workshop and storage
+
+- The workshop opens the forge, market, guild contracts, stash and adventurer directory. Orbs act directly on the forge item.
+- Each stash tab holds twenty items in a four-column grid. Currency is separate. Reorganizing or swapping player gear preserves ownership, history and transfers. Locks prevent crafting, sale, delivery and destruction.
+- Prototype tuning sets the next tab price at 250 coins per existing equipment tab. Stored gear counts toward bankruptcy recovery. Reserve the last starting scroll for Awakening when the blank base is in storage.
