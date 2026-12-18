@@ -46,4 +46,4 @@ The right edge compares every legal combination of three prefixes and three suff
 
 Town Stock carries the ten Worn bases at item level 1. Worn is the presentation of the starter tier. Preserve underlying base keys and past records for save compatibility. The guild accepts the corresponding field base under the same contract conditions.
 
-Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Both shops are reachable from Market and the empty forge. Buying places the base on the anvil. The Exchange still handles orbs and secondhand equipment.
+Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Forge, Town Stock and Field Finds each open directly from the workshop. Market contains Storefront and Exchange. Buying places the base on the anvil. The Exchange still handles orbs and secondhand equipment.

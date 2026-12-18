@@ -180,7 +180,7 @@ nav button {
   align-items: end;
   justify-items: center;
 }
-.p3 span {
+.place .sign {
   font: clamp(15px, 4vw, 21px) Georgia;
   border: 1px solid #b2884d;
   background: #100d09ed;
@@ -696,9 +696,6 @@ nav:not([hidden]) {
   grid-template-columns: repeat(2, 1fr);
   padding: 7px 12px;
 }
-nav button:nth-child(4) {
-  width: 100%;
-}
 .merchant-art {
   margin: 0 -14px;
   aspect-ratio: 3;
@@ -756,9 +753,49 @@ nav button:nth-child(4) {
 .empty {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
+  justify-content: center;
+  gap: 12px;
 }
-.empty > button,
+.empty p {
+  font-size: 16px;
+  max-width: 32ch;
+  text-wrap: balance;
+}
+.station:has(.empty) .scene {
+  height: min(46dvh, 96vw);
+}
+.p5,
+.p6 {
+  bottom: 1%;
+  width: 45%;
+  height: 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 3px #000b);
+}
+.p5 {
+  left: 3%;
+}
+.p6 {
+  right: 3%;
+}
+.p5 .gear,
+.p6 .gear {
+  width: min(24vw, 11dvh, 110px);
+  position: absolute;
+  bottom: 14%;
+  z-index: -1;
+}
+.p5 .sign,
+.p6 .sign {
+  align-self: flex-end;
+  min-width: 70%;
+  font-size: clamp(16px, 4.4vw, 22px);
+  background: linear-gradient(#392817, #120c07);
+  border-radius: 3px;
+  text-shadow: 0 2px 3px #000;
+}
 [data-action="source"] {
   display: flex;
   align-items: center;
@@ -766,15 +803,6 @@ nav button:nth-child(4) {
   gap: 10px;
   margin: 5px 0;
 }
-.empty > button {
-  font-size: 23px;
-  padding: 10px 12px;
-  gap: 16px;
-}
-.empty > button .gear {
-  width: clamp(51px, 9dvh, 87px);
-}
-.empty small,
 [data-action="source"] small {
   font-size: 12px;
   font-weight: 400;

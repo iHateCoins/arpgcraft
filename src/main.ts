@@ -139,17 +139,24 @@ const sheet = document.querySelector<HTMLDialogElement>("#sheet")!;
 const ui = (name: string, label: string, n = 0, disabled = false) =>
   `<button data-ui="${name}" data-n="${n}" ${disabled ? "disabled" : ""}>${label}</button>`;
 const go = (label: string, n: number) => ui("go", label, n);
+const locations = [
+  ["Forge", 0],
+  ["Market", 1],
+  ["Contracts", 2],
+  ["Adventurers", 3],
+  ["Stash", 6],
+  ["Town Stock", 7],
+  ["Field Finds", 8],
+] as const;
 function home() {
-  return (
-    '<div class="room">' +
-    ["Forge", "Market", "Contracts", "Adventurers", "Stash"]
-      .map(
-        (label, i) =>
-          `<button aria-label="${label}" data-ui="go" data-n="${[0, 1, 2, 3, 6][i]}" class="place p${i}">${i === 3 ? "<span>Adventurers</span>" : ""}</button>`,
-      )
-      .join("") +
-    "</div>"
-  );
+  const places = locations.map(([label, destination], i) => {
+    const prop =
+      destination === 7 ? salvage(11) : destination === 8 ? salvage(10) : "";
+    const sign =
+      prop || destination === 3 ? `<span class="sign">${label}</span>` : "";
+    return `<button aria-label="${label}" data-ui="go" data-n="${destination}" class="place p${i}">${prop}${sign}</button>`;
+  });
+  return '<div class="room">' + places.join("") + "</div>";
 }
 function scene(it?: Item) {
   return '<div class="scene">' + (it ? equipmentIcon(it) : "") + "</div>";
@@ -397,32 +404,21 @@ function scale(it: Item, explain = false) {
 function forge() {
   const it = w.item;
   if (!it) {
+    const stored = w.stash.some((c) => c.items.length);
+    const hint = stored
+      ? "Bring an item from your stash to the anvil."
+      : !w.scrolls && !available(w, 0)
+        ? "Reclaim a listing from the Market to return it to the anvil."
+        : "Choose Town Stock or Field Finds in the workshop. Your purchase will appear here.";
     return (
       '<div class="station">' +
       scene() +
-      '<div class="panel empty"><h1>Forge</h1><p>Choose a base to place on the anvil.</p>' +
-      ui(
-        "go",
-        salvage(11) +
-          "<span>Town Stock<small>Worn gear · Level 1</small></span>",
-        7,
-      ) +
-      ui(
-        "go",
-        salvage(10) +
-          "<span>Field Finds<small>Adventurer loot · Level 2+</small></span>",
-        8,
-      ) +
-      '<div class="row">' +
-      go("Stash", 6) +
-      go("Contracts", 2) +
-      "</div>" +
-      (w.scrolls === 1 && !available(w, 0)
-        ? "<p>Your first base is in the stash. Bring it back to use your last scroll.</p>"
-        : !w.scrolls && !available(w, 0)
-          ? "<p>Check your stash or reclaim a listing to sell.</p>"
-          : "") +
-      "</div></div>"
+      '<div class="panel empty"><h1>Forge</h1><h3>Empty anvil</h3><p>' +
+      hint +
+      '</p><div class="row">' +
+      go("Workshop", 5) +
+      (stored ? go("Open Stash", 6) : "") +
+      "</div></div></div>"
     );
   }
   const bound = !remaining(it);
@@ -672,13 +668,9 @@ function render(save = true) {
   ][tab];
   document.querySelector("#wallet")!.innerHTML =
     icon(13) + w.coins.toLocaleString() + icon(14) + w.scrolls;
-  const marketTabs = [1, 4, 7, 8];
+  const marketTabs = [1, 4];
   nav.hidden = !marketTabs.includes(tab);
-  nav.innerHTML =
-    go("Storefront", 1) +
-    go("Exchange", 4) +
-    go("Town Stock", 7) +
-    go("Field Finds", 8);
+  nav.innerHTML = nav.hidden ? "" : go("Storefront", 1) + go("Exchange", 4);
   if (!nav.hidden)
     nav.children[marketTabs.indexOf(tab)].setAttribute("aria-pressed", "true");
   const opened = Array.from(main.querySelectorAll("details[open]")).map((x) =>

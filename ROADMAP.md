@@ -15,6 +15,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M9 Interface | Illustrated workshop, forge and stash tested in mobile Chromium at 320 and 390 px. Physical iPhone verification remains open. |
 | M9.1 Pricing | Forge, listing and price changes share a median estimate and perfect-roll benchmark. |
 | M9.2 Supply | Separate Town Stock and Field Finds screens, Worn starter art and grouped adventurer offers. |
+| M9.3 Navigation | Forge, Town Stock and Field Finds are peer destinations on the workshop screen. |
 | M10 Inventory | Search, locks, tabs and swaps shipped with M9. Review repeat crafting and stash costs in playtesting. Offline install verification remains open. |
 | M11 Advanced | Test each advanced material against eligible content |
 | M12 Content | Review build coverage and economy outliers |
