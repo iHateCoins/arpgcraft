@@ -28,4 +28,4 @@ The merchant temporarily sells compatible orbs at fixed prices to exercise craft
 | Eclipse | Rare with two or more rolls | Remove one at random |
 | Prism | Magic or rare | Reroll values inside their existing tiers |
 
-All six current bases can fill three prefixes and three suffixes. Ember, Resolve and Precision diversify the pool. Removing the last modifier is disabled until zero-modifier items have dedicated handling. The two starter scrolls fund a base and Awakening. The shop holds advanced stock solely for alpha testing. Replace it with level-dependent discoveries before economic tuning.
+All six current bases can fill three prefixes and three suffixes. Fire Damage, Life Recovery and Critical Strike Rating diversify the pool. Removing the last modifier is disabled until zero-modifier items have dedicated handling. The two starter scrolls fund a base and Awakening. The shop holds advanced stock solely for alpha testing. Replace it with level-dependent discoveries before economic tuning.

@@ -1,3 +1,4 @@
+import { affixes, bonus, rollRange } from "./affixes.ts";
 import { icon, orbIcon } from "./art.ts";
 import {
   trace,
@@ -59,7 +60,7 @@ function describe(item: NonNullable<World["item"]>) {
   return item.mods.length
     ? rarity(item) +
         " · " +
-        item.mods.map((m) => "+" + m.value + " " + m.stat).join(" · ")
+        item.mods.map(bonus).join(" · ")
     : "Unenchanted";
 }
 function supplies(it: NonNullable<World["item"]>) {
@@ -201,18 +202,13 @@ function forge() {
           .map((m) => {
             const b = band(m);
             return (
-              "+" +
-              m.value +
-              " " +
-              m.stat +
+              bonus(m) +
               "<small>" +
               families[m.stat].side +
               " · T" +
               b.tier +
               " · " +
-              b.min +
-              "–" +
-              b.max +
+              rollRange(m.stat, b.min, b.max) +
               "</small>"
             );
           })
@@ -234,6 +230,11 @@ function forge() {
     it.spent +
     " coin equivalent</p></article>" +
     trace(it) +
+    (enchanted
+      ? '<details data-owner="effects"><summary>What do these bonuses do?</summary>' +
+        it.mods.map(({ stat }) => "<p><b>" + affixes[stat].name + "</b><br>" +
+          affixes[stat].effect + "</p>").join("") + "</details>"
+      : "") +
     (it.unique ? "" : supplies(it)) +
     (!remaining(it)
       ? "<p>Bound equipment cannot change hands again.</p>" +
@@ -273,11 +274,9 @@ function requestText() {
         "</small>" +
         (o.rare ? "Rare " : "Magic ") +
         bases[w.contract] +
-        " · +" +
-        o.minimum +
-        " " +
-        o.stat +
-        " or higher<p>Must meet level and attribute requirements and improve overall performance. Guild pays " +
+        " · Minimum bonus · " +
+        bonus({ stat: o.stat, value: o.minimum }) +
+        "<p>Must meet level and attribute requirements and improve overall performance. Guild pays " +
         o.reward +
         " coins.</p>"
       : "No open request") + "<p>Next contract in <time></time></p>"

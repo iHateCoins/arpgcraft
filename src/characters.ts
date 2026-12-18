@@ -1,3 +1,4 @@
+import { speedPercent } from "./affixes.ts";
 import type { Finds } from "./adventure.ts";
 import { catalogue, required, type Item } from "./items.ts";
 export const skills = {
@@ -160,7 +161,7 @@ export function evaluate(b: Buyer, gear = b.gear) {
       has("Cinders") +
       Number(b.skill === "Ash arc" || b.skill === "Coal storm"));
   const primary = caster ? v.Focus : v.Might * (1 + 0.5 * has("Drive"));
-  const speed = 1 + v.Haste * (0.05 + 0.04 * has("Tempo"));
+  const speed = 1 + v.Haste * (speedPercent / 100 + 0.04 * has("Tempo"));
   const critical = 1 + v.Precision * (0.035 + 0.055 * has("Keen"));
   const extra =
     b.skill === "Shield bash"

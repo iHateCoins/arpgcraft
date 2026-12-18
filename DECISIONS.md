@@ -17,3 +17,7 @@
 - Buyers choose the largest eligible improvement per coin and shop more often when stalled. Contracts come from a real equipment deficiency and require an equippable improvement. The guild creates the reward on delivery. Do not reserve the slot or NPC coins. Cancel on slot acquisition. Any matching item qualifies immediately.
 - Use manual purchases and fixed prices from the reference dataset. Keep introductory supplies available. Higher bases require NPC discoveries. Allow market consequences, preserving bankruptcy recovery.
 - Expose personal sales, expenditure, transfer and craft records, views, watchlists, currency price and supply history, levels, skills and gear use. Keep demand, pricing advice, wallets and private valuations hidden.
+
+## Equipment language
+
+Use familiar RPG stat names and actual units for every player-facing modifier, including contract thresholds, filters, tier ranges and history. Keep the existing save keys stable. Each stored speed point represents 5% increased attack and cast speed before support bonuses. Critical Strike Rating contributes to average damage and does not represent a literal chance to crit.

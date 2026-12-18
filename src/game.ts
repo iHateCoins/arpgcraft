@@ -1,3 +1,4 @@
+import { bonus } from "./affixes.ts";
 import {
   market,
   register,
@@ -33,7 +34,7 @@ export type World = {
   market: ReturnType<typeof market>;
   order?: {
     name: string;
-    stat: string;
+    stat: Item["mods"][number]["stat"];
     minimum: number;
     rare: boolean;
     gain: number;
@@ -471,7 +472,7 @@ export function act(w: World, action: Action, n = 0) {
         orb.cost +
         " · " +
         next.mods
-          .map((m) => m.stat + " +" + m.value + " T" + m.tier)
+          .map((m) => bonus(m) + " T" + m.tier)
           .join(", "),
     );
     return;

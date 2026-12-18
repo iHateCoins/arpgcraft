@@ -10,7 +10,7 @@ Resell displaced gear. Allow early quitting and retirement after time at maximum
 
 ## M4 implementation
 
-The seeded roster contains 500 level 1–5 adventurers. Each has one independent two-to-four socket group with an active skill followed by distinct compatible supports. Color follows the socketed skill. Six primary skills determine weapon eligibility. Drive scales Might, Keen scales Precision, Tempo scales Haste, Depth scales Mana, Cinders scales Ember and Bulwark scales Guard.
+The seeded roster contains 500 level 1–5 adventurers. Each has one independent two-to-four socket group with an active skill followed by distinct compatible supports. Color follows the socketed skill. Six primary skills determine weapon eligibility. Drive scales Strength, Keen scales Critical Strike Rating, Tempo scales Attack and Cast Speed, Depth scales Maximum Mana, Cinders scales Fire Damage and Bulwark scales Armour.
 
 A buyer can equip a weapon, shield, helm, body piece, gloves, boots, belt, amulet and two rings. Untouched weapon and shield slots have baseline power. Compare a candidate against the entire loadout, including capped sustain, multiplicative damage and attribute dependencies. A higher base requires five points of its governing attribute from other sources. Never use its own roll to meet its requirement. Try both substitutions for a full pair of rings.
 

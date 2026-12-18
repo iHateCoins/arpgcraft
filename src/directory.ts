@@ -1,3 +1,4 @@
+import { affixes, bonus } from "./affixes.ts";
 import { trace } from "./trade.ts";
 import { stateOf } from "./adventure.ts";
 import {
@@ -15,7 +16,7 @@ const options = {
   Support: Object.keys(supports),
   Level: Array.from({ length: 100 }, (_, i) => String(i + 1)),
   Base: bases,
-  Modifier: stats,
+  Modifier: stats.map((stat) => affixes[stat].name),
   Rarity: ["Magic", "Rare", "Unique"],
 };
 type Filter = keyof typeof options;
@@ -59,7 +60,7 @@ function profile(b: Buyer) {
         it.base +
         "<p>" +
         it.mods
-          .map((m) => "+" + m.value + " " + m.stat + " (T" + band(m).tier + ")")
+          .map((m) => bonus(m) + " (T" + band(m).tier + ")")
           .join(" · ") +
         "</p>" +
         trace(it) +
@@ -116,7 +117,7 @@ export function directory(buyers: Buyer[]) {
           (it) =>
             (!f.Base || it.base === f.Base) &&
             (!f.Rarity || rarity(it) === f.Rarity) &&
-            (!f.Modifier || it.mods.some((m) => m.stat === f.Modifier)),
+            (!f.Modifier || it.mods.some((m) => affixes[m.stat].name === f.Modifier)),
         )),
   );
   const last = Math.max(0, Math.ceil(results.length / perPage) - 1);

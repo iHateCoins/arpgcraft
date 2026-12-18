@@ -1,3 +1,4 @@
+import { historyText } from "./affixes.ts";
 import type { World } from "./game.ts";
 import { upgrade, skills, evaluate, type Buyer } from "./characters.ts";
 import { bases, catalogue, draw, type Item } from "./items.ts";
@@ -93,7 +94,7 @@ export function trace(it: Item) {
     "</summary>" +
     b.events
       .map(
-        ([t, e]) => "<p>" + new Date(t).toLocaleString() + " · " + e + "</p>",
+        ([t, e]) => "<p>" + new Date(t).toLocaleString() + " · " + historyText(e) + "</p>",
       )
       .join("") +
     "</details>"
