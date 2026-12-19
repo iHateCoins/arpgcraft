@@ -2,7 +2,7 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M12.1 prototype
+## M12.2 prototype
 
 Weapons and offhands are class-specific. All classes can wear any body armor at the required level. Select a class in Town Stock or Field Finds to see its percentages, or inspect a piece for the complete breakdown.
 
@@ -14,9 +14,9 @@ M10.1 saves keep existing levels and gear. Each adventurer begins the new campai
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 
-Open Town Stock and buy a Worn base with one scroll. Tap Browse Stash, open Currency and buy Awakening with your second scroll. Switch back to Equipment, select the base and tap To Forge. Tap the colored orb to craft. Hold for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee.
+Open Town Stock and buy a Worn base with one scroll. Tap Browse Stash, open Currency and buy an Enchantment Glyph with your second scroll. Switch back to Equipment, select the base and tap To Forge. Tap the colored glyph to craft. Hold for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee.
 
-Town Stock, Field Finds and secondhand purchases go to the active equipment tab or the first tab with room. The shop stays open. Buy orbs individually or in bulk through Stash → Currency or Market → Exchange. The forge only shows compatible orbs. Gray means out of stock. Selling, listing or storing an item leaves an empty anvil. Tap Browse Stash to choose the next item.
+Town Stock, Field Finds and secondhand purchases go to the active equipment tab or the first tab with room. The shop stays open. Buy glyphs individually or in bulk through Stash → Currency or Market → Exchange. The forge only shows compatible glyphs. Gray means out of stock. Selling, listing or storing an item leaves an empty anvil. Tap Browse Stash to choose the next item.
 
 Read the gold diamond on the forge scale for the current estimated median before fees. A blank base starts at zero. Perfect roll shows the highest theoretical median for this base at its item level. Ask less for a quicker sale or try a higher price if you can wait. The listing and repricing dialogs show the same guide.
 
@@ -26,13 +26,13 @@ This slice uses provisional gameplay values, 32 bases, one work slot, 500 genera
 
 See [design](GAME_DESIGN.md), [crafting](CRAFTING.md), [economy](ECONOMY.md), [simulation](SIMULATION.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [milestones](ROADMAP.md).
 
-Only introductory bases are unlimited. Look under Field Finds for bases above item level 1. Filter by base or sort by lowest price. Each row groups identical offers and names the adventurer who receives the coins. Reserve 5 more coins if you have no starting orb. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter orbs.
+Only introductory bases are unlimited. Look under Field Finds for bases above item level 1. Filter by base or sort by lowest price. Each row groups identical offers and names the adventurer who receives the coins. Reserve 5 more coins if you have no starting glyph. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter glyphs.
 
-The historical [week-four calibration](reference/COVERAGE.md) sets relative orb weights and fixed unit prices. The prototype does not fetch prices or expose hidden odds.
+The historical [week-four calibration](reference/COVERAGE.md) sets relative glyph weights and fixed unit prices. The prototype does not fetch prices or expose hidden odds.
 
 Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a Worn Ring, then filter by Worn Ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field Finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
 
-Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). The artwork lives in src/images with sprite positions in src/art.ts. The anvil responds to a successful orb use once, respects reduced motion and has no idle animation.
+Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). The artwork lives in src/images with sprite positions in src/art.ts. The anvil responds to a successful glyph use once, respects reduced motion and has no idle animation.
 
 ### M7.3 storefront
 

@@ -297,8 +297,7 @@ nav button {
   letter-spacing: 1px;
   font-size: 10px;
 }
-.row,
-.tray {
+.row {
   display: flex;
   gap: 8px;
   justify-content: center;
@@ -496,15 +495,6 @@ nav button {
   background-color: #110c07;
   border-radius: 50%;
 }
-.currencies {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-.currencies button {
-  width: 100%;
-  font-size: 16px;
-}
 .notice {
   position: fixed;
   top: calc(var(--top) + 8px);
@@ -516,7 +506,9 @@ nav button {
   border: 1px solid #ad813e;
   z-index: 6;
   pointer-events: none;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  width: max-content;
   max-width: 98%;
   overflow: hidden;
 }
@@ -1082,4 +1074,34 @@ nav:not([hidden]) {
 }
 .gear.hybrid.h31 {
   filter: url(#ink) hue-rotate(300deg) drop-shadow(0 3px 4px #000b);
+}
+
+.tray,
+.currencies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+:is(.tray, .currencies) [data-ui="orb"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 2px;
+  min-height: 60px;
+  border-bottom: 1px solid #96673450;
+  font: clamp(13px, 3.7vw, 16px)/1.12 Georgia;
+}
+:is(.tray, .currencies) .token {
+  flex: 0 0 min(12vw, 56px);
+  margin: 0;
+}
+.glyph-name {
+  overflow-wrap: anywhere;
+}
+.glyph-price {
+  white-space: nowrap;
+  color: var(--gold);
+  font-size: 16px;
 }

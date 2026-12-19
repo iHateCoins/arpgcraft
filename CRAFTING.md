@@ -12,20 +12,20 @@ The prototype has six bases across three slots. Level 1 and 3 rolls are playable
 
 Starter contracts still rotate among the first three bases. The town temporarily sells higher bases when a character reaches their level. Replace that proxy with adventurer supply in the trade simulation.
 
-## M3 consumables
+## Crafting glyphs
 
-Buy crafting orbs in the Exchange or stash Currency tab. Adventurers supply them at fixed prices, with merchant fallback for the first three. Bulk purchases enter the same persistent stock as single purchases. Use consumes one orb and assigns its coin-equivalent cost to the item. A rejected use leaves inventory, coins, rolls and RNG unchanged. Existing saves start with an empty pouch. Rarity survives removal and resale. A magic contract accepts only magic gear.
+Buy crafting glyphs in the Exchange or stash Currency tab. Adventurers supply them at fixed prices, with merchant fallback for the first three. Bulk purchases enter the same persistent stock as single purchases. Use consumes one glyph and assigns its coin-equivalent cost to the item. A rejected use leaves inventory, coins, rolls and RNG unchanged. Rarity survives removal and resale. A magic contract accepts only magic gear.
 
-| Orb | Eligible item | Effect |
+| Glyph | Eligible item | Effect |
 | --- | --- | --- |
-| Awakening | Normal | One magic roll |
-| Echo | One magic modifier | Fill the opposite side |
-| Flux | Magic | Replace all rolls with one |
-| Ascension | Magic | Preserve existing rolls, add one and promote to rare |
-| Sunfire | Normal | Make rare with four to six rolls |
-| Tempest | Rare | Replace all rolls with four to six |
-| Crown | Rare with space | Add one random eligible modifier |
-| Eclipse | Rare with two or more rolls | Remove one at random |
-| Prism | Magic or rare | Reroll values inside their existing tiers |
+| Enchantment Glyph | Normal | One magic roll |
+| Enhancement Glyph | One magic modifier | Fill the opposite side |
+| Re-enchantment Glyph | Magic | Replace all rolls with one |
+| Silver Enhancement Glyph | Magic | Preserve existing rolls, add one and promote to rare |
+| Golden Enchantment Glyph | Normal | Make rare with four to six rolls |
+| Golden Re-enchantment Glyph | Rare | Replace all rolls with four to six |
+| Golden Enhancement Glyph | Rare with space | Add one random eligible modifier |
+| Nullification Glyph | Rare with two or more rolls | Remove one at random |
+| Prismatic Enchantment Glyph | Magic or rare | Reroll values inside their existing tiers |
 
-All six current bases can fill three prefixes and three suffixes. Fire Damage, Life Recovery and Critical Strike Rating diversify the pool. Removing the last modifier is disabled until zero-modifier items have dedicated handling. The two starter scrolls fund a base and Awakening. The shop holds advanced stock solely for alpha testing. Replace it with level-dependent discoveries before economic tuning.
+All current bases can fill three prefixes and three suffixes. Fire Damage, Life Recovery and Critical Strike Rating diversify the pool. Removing the last modifier is disabled until zero-modifier items have dedicated handling. The two starter scrolls fund a base and an Enchantment Glyph.

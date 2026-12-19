@@ -47,7 +47,7 @@ import {
 } from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
-import { orbs, accepts, rarity } from "./orbs.ts";
+import { glyphHistory, orbs, accepts, rarity } from "./orbs.ts";
 import {
   baseName,
   itemName,
@@ -105,7 +105,12 @@ function ledger(key: keyof typeof pageIndex) {
     list
       .slice(Math.max(0, end - size), end)
       .reverse()
-      .map((x) => "<p>" + x + "</p>")
+      .map(
+        (x) =>
+          "<p>" +
+          (key === "purchases" ? glyphHistory(x, "purchase") : x) +
+          "</p>",
+      )
       .join("")
   );
 }
@@ -235,7 +240,7 @@ function tray(i: number) {
       "<em>" +
       (w.stock[o.id] ?? 0) +
       "</em></span>" +
-      o.name,
+      `<span class="glyph-name">${o.name}</span>`,
     i,
   );
 }
@@ -287,7 +292,7 @@ function inventory() {
     (currency
       ? '<div class="currencies">' +
         orbs.map((_, i) => tray(i)).join("") +
-        "</div><p>Tap an orb to inspect or buy.</p>"
+        "</div><p>Tap a glyph to inspect or buy.</p>"
       : '<div class="row tools">' +
         ui("sort", "Sort · " + sort + " ▾") +
         ui("filter", filter ? "Clear filter" : "Filter") +
@@ -332,14 +337,14 @@ function shopIntro(field: boolean) {
   const text = !spaceLeft(w)
     ? "Make room in your stash to buy equipment."
     : w.scrolls === 1 && !w.stock.awaken && !w.stock.ignite
-      ? "Buy Awakening in Stash → Currency."
+      ? "Buy an Enchantment Glyph in Stash → Currency."
       : field && w.scrolls
         ? "Spend your starting scrolls before buying with coins."
         : w.scrolls
           ? "1 scroll per base · Sent to stash"
           : w.stock.awaken || w.stock.ignite
             ? "Purchases go to your stash."
-            : "Keep 5 coins for Awakening.";
+            : "Keep 5 coins for an Enchantment Glyph.";
   return `<div class="merchant-art"><h1>${field ? "Field Finds" : "Town Stock"}</h1></div>
  <div class="shopintro">${capacityBar()}<p>${text}</p></div>`;
 }
@@ -512,7 +517,7 @@ function forge() {
       ? ui("lock", "Unlock equipment")
       : it.unique
         ? ""
-        : '<h3>Crafting Orbs</h3><div class="tray">' +
+        : '<h3>Crafting Glyphs</h3><div class="tray">' +
           orbs.map((o, i) => (accepts(it, o) ? tray(i) : "")).join("") +
           "</div><p>Tap to use · Hold for details</p>") +
     (qualification(w, it) && !it.locked
@@ -556,7 +561,7 @@ function requestText() {
 function exchange() {
   const lots = w.adventure.estates;
   return (
-    "<h1>Exchange</h1><p>Orbs go to Stash → Currency. The town covers shortages of the first three orbs.</p>" +
+    "<h1>Exchange</h1><p>Glyphs go to Stash → Currency. The town covers shortages of the first three glyphs.</p>" +
     orbs
       .map((o, i) => {
         const count = w.buyers.reduce(
@@ -580,9 +585,9 @@ function exchange() {
           '"><summary>' +
           orbIcon(o.id) +
           o.name +
-          " · " +
+          ' <span class="glyph-price">' +
           (i === 0 && w.scrolls ? "1 scroll" : o.cost + " coins") +
-          "<small>" +
+          "</span><small>" +
           count +
           " found · " +
           (w.stock[o.id] ?? 0) +
@@ -626,7 +631,7 @@ function exchange() {
         );
       })
       .join("") || "<p>No equipment listed.</p>") +
-    '<details data-owner="purchases"><summary>Orb purchases</summary>' +
+    '<details data-owner="purchases"><summary>Glyph purchases</summary>' +
     ledger("purchases") +
     "</details>"
   );
@@ -833,10 +838,10 @@ function showOrb(i: number) {
         info +
         "<p>" +
         (w.scrolls
-          ? "Use your starting scrolls on a Worn base and Awakening."
+          ? "Use your starting scrolls on a Worn base and an Enchantment Glyph."
           : i >= 3 && !supply
             ? "Sold out. Check after the next expedition."
-            : "Not enough coins. Reserve 5 for Awakening if you have a blank base.") +
+            : "Not enough coins. Reserve 5 for an Enchantment Glyph if you have a blank base.") +
         "</p>",
     );
   modal(

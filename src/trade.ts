@@ -20,7 +20,7 @@ import {
   type Base,
   type Item,
 } from "./items.ts";
-import { rarity, orbs } from "./orbs.ts";
+import { glyphHistory,rarity, orbs } from "./orbs.ts";
 
 export const player = "Artificer";
 export type RecordBook = {
@@ -122,7 +122,7 @@ export function trace(it: Item) {
           "<p>" +
           new Date(t).toLocaleString() +
           " · " +
-          historyText(e) +
+          historyText(glyphHistory(e,"craft")) +
           "</p>",
       )
       .join("") +

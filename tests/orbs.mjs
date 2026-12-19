@@ -121,3 +121,37 @@ test("spare orbs cover the next craft without leaking a scroll or blocking the f
     assert.ok(w.coins >= 10);
   }
 });
+
+test("glyph names follow the existing stock IDs and legacy history fields", async () => {
+  const { glyphHistory } = await import("../src/orbs.ts");
+  const expected = {
+    reroll: "Re-enchantment Glyph",
+    add: "Enhancement Glyph",
+    awaken: "Enchantment Glyph",
+    reforge: "Golden Re-enchantment Glyph",
+    polish: "Prismatic Enchantment Glyph",
+    extend: "Golden Enhancement Glyph",
+    elevate: "Silver Enhancement Glyph",
+    ignite: "Golden Enchantment Glyph",
+    remove: "Nullification Glyph",
+  };
+  assert.deepEqual(
+    Object.fromEntries(orbs.map((o) => [o.id, o.name])),
+    expected,
+  );
+  const stamp = new Date(0).toISOString();
+  for (const { name, formerName } of orbs) {
+    const craft = formerName + " · 5 · Life +1 T10";
+    assert.equal(glyphHistory(craft, "craft"), name + " · 5 · Life +1 T10");
+    for (const amount of ["", "3 × "]) {
+      const purchase = stamp + " · " + amount + formerName + " · 5 coins";
+      const result = glyphHistory(purchase, "purchase");
+      assert.equal(result, stamp + " · " + amount + name + " · 5 coins");
+      assert.equal(glyphHistory(result, "purchase"), result);
+    }
+  }
+  assert.equal(
+    glyphHistory("Crown of Storms · 15 · Knight", "craft"),
+    "Crown of Storms · 15 · Knight",
+  );
+});

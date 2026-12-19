@@ -22,4 +22,5 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M11 follow-up · Advanced | Test each advanced material against eligible content |
 | M12 Classes | Six classes, 29 bases, class-specific modifiers, contract checks and six-region reachability tested. Monitor sale rates and hybrid progression during playtesting. |
 | M12.1 Armor | Single and dual attribute body bases, class match percentages, effective stats, scoring and shop guidance. |
+| M12.2 Glyphs | Rename nine crafting materials and preserve stock and transaction history. |
 | M13 Alpha | Complete device, performance and long-save regression |

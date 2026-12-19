@@ -83,3 +83,7 @@ Prototype assumptions include equal class chances, an unarmed encounter damage p
 Weapons and offhands remain class-specific. Body armor checks item level requirements and compares the base attributes to the wearer's primary attributes. All matched gives 100%, one of two gives 66%, none gives 33%. A single-attribute class receives 100% from a dual base containing its attribute. Affixes never change the match. The original rolls remain intact for later owners. The same match scales the piece’s stats, XP strength and marginal gear score.
 
 Runebound mail pairs Strength and Intelligence, Brigand vest pairs Strength and Dexterity, and Mistweave garb pairs Intelligence and Dexterity. The current generic helms, gloves, boots and accessories remain universal. As a tuning choice, each introductory hybrid shares its corresponding single base’s field drop allocation, and a second piece offsets the lone-item boss penalty in proportion to its match.
+
+## M12.2 glyph names
+
+Use the nine names in CRAFTING.md throughout the game. Keep the existing internal identifiers, crafting rules, art, prices, weights and save format. Translate legacy purchase entries and crafting events only for display.

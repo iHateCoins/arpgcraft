@@ -77,8 +77,8 @@ export function worldMap(w: World, selection: number) {
     : w.item
       ? "Finish your item and fill a contract or list it for adventurers. Selling to the merchant only earns coins."
       : w.stash.some((c) => c.items.length)
-        ? "Open Stash, buy Awakening under Currency if needed and send a Worn item to the forge. Fill a contract or list the result."
-        : "Buy a Worn base in Town Stock and Awakening in Stash → Currency. Forge it, then fill a contract or sell through your storefront.";
+        ? "Open Stash, buy an Enchantment Glyph under Currency if needed and send a Worn item to the forge. Fill a contract or list the result."
+        : "Buy a Worn base in Town Stock and an Enchantment Glyph in Stash → Currency. Forge it, then fill a contract or sell through your storefront.";
   const advice = first
     ? opening
     : stalled

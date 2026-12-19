@@ -5,59 +5,79 @@ const cost = (value: number) => Math.max(1, Math.round(value * 250));
 export const orbs = [
   {
     id: "awaken",
-    name: "Awakening",
+    name: "Enchantment Glyph",
+    formerName: "Awakening",
     cost: cost(prices["Orb of Transmutation"].median),
     effect: "Make magic with one modifier.",
   },
   {
     id: "add",
-    name: "Echo",
+    name: "Enhancement Glyph",
+    formerName: "Echo",
     cost: cost(prices["Orb of Augmentation"].median),
     effect: "Fill the open magic slot.",
   },
   {
     id: "reroll",
-    name: "Flux",
+    name: "Re-enchantment Glyph",
+    formerName: "Flux",
     cost: cost(prices["Orb of Alteration"].median),
     effect: "Replace all magic rolls with one.",
   },
   {
     id: "elevate",
-    name: "Ascension",
+    name: "Silver Enhancement Glyph",
+    formerName: "Ascension",
     cost: cost(prices["Regal Orb"].median),
     effect: "Keep magic rolls and add one. Becomes rare.",
   },
   {
     id: "ignite",
-    name: "Sunfire",
+    name: "Golden Enchantment Glyph",
+    formerName: "Sunfire",
     cost: cost(prices["Orb of Alchemy"].median),
     effect: "Make rare with 4–6 modifiers.",
   },
   {
     id: "reforge",
-    name: "Tempest",
+    name: "Golden Re-enchantment Glyph",
+    formerName: "Tempest",
     cost: cost(prices["Chaos Orb"].unit),
     effect: "Replace all rare rolls with 4–6 new ones.",
   },
   {
     id: "extend",
-    name: "Crown",
+    name: "Golden Enhancement Glyph",
+    formerName: "Crown",
     cost: cost(prices["Exalted Orb"].median),
     effect: "Add one rare modifier.",
   },
   {
     id: "remove",
-    name: "Eclipse",
+    name: "Nullification Glyph",
+    formerName: "Eclipse",
     cost: cost(prices["Orb of Annulment"].median),
     effect: "Erase one random rare modifier.",
   },
   {
     id: "polish",
-    name: "Prism",
+    name: "Prismatic Enchantment Glyph",
+    formerName: "Prism",
     cost: cost(prices["Divine Orb"].median),
     effect: "Reroll every value within its tier.",
   },
 ] as const;
+// Only translate material fields in pre-M12.2 records. Leave saved text intact.
+export function glyphHistory(record: string, kind: "craft" | "purchase") {
+  const pattern =
+    kind === "craft"
+      ? /^([A-Za-z]+)(?= · \d+ · )/
+      : /^(?:\S+ · (?:\d+ × )?)([A-Za-z]+)(?= · \d+ (?:coins?|scrolls?)$)/;
+  return record.replace(pattern, (prefix, old) => {
+    const glyph = orbs.find((o) => o.formerName === old);
+    return glyph ? prefix.slice(0, -old.length) + glyph.name : prefix;
+  });
+}
 export type Orb = (typeof orbs)[number];
 export type Stock = Partial<Record<Orb["id"], number>>;
 export function rarity(it: Item) {
@@ -91,7 +111,7 @@ export function accepts(it: Item, orb: Orb) {
 export function applyOrb(it: Item, orb: Orb, random: () => number): Item {
   if (it.book?.owner !== "Artificer")
     throw Error("Only the Artificer can craft");
-  if (!accepts(it, orb)) throw Error("Incompatible orb");
+  if (!accepts(it, orb)) throw Error("Incompatible glyph");
   const next = {
     ...it,
     crafted: true,
