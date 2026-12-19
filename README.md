@@ -2,7 +2,11 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M10.1 prototype
+## M11 prototype
+
+Open World Map in the workshop to see the current objective. Equip adventurers through contracts or storefront sales. Help them pass the Wolf Den and defeat Gorath with complementary weapons, life and fire resistance. Check a region’s Adventurers list and filter by Recovering to see individual retry goals. Each victory raises the winners’ field supply potential. The first victory and most recent battle record the gear worn, with ✦ marking new player crafts.
+
+M10.1 saves keep existing levels and gear. Each adventurer begins the new campaign in the Borderlands. Use Menu → Export backup before switching browser or origin, then import it from the same menu.
 
 With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
 

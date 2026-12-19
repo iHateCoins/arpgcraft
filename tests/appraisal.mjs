@@ -71,7 +71,14 @@ test("all bases use every legal full rare combination and only their best availa
             .join(),
         ),
       );
-      assert.equal(distinct.size, catalogue[base].slot === "wand" ? 16 : 40);
+      assert.equal(
+        distinct.size,
+        catalogue[base].slot === "wand"
+          ? 16
+          : options.some((o) => o.stat === "FireRes")
+            ? 224
+            : 40,
+      );
       assert.equal(rolls.length, distinct.size);
       for (const r of rolls) {
         assert.equal(r.base, base);

@@ -55,3 +55,10 @@ Equipment purchases go to the selected stash tab, falling back to the first tab 
 Currency is separate. Allow manual quantity selection from the Exchange and Currency tab. Check the whole order before spending, pay each supplying adventurer for their units and use merchant fallback for introductory orbs. The opening scrolls can buy the base and Awakening in either order.
 
 The forge shows compatible orbs in color when owned and grayscale when depleted. Tap to spend one owned orb, hold for details. No purchases on the forge screen. After selling, listing or storing, the player explicitly browses the stash to select another piece.
+
+## M11 world progression
+
+- All adventurers earn their own passage. World victories are permanent, and earlier bosses remain available. Each queue preserves arrival order with first clears ahead of repeat attempts. All eligible adventurers participate up to party capacity.
+- Each boss has a separate shared cooldown of 24 world hours, including time away. Every winner independently rolls 5% for its account-bound unique. A better copy can replace an existing copy. Relics cannot circulate or be modified and are destroyed on replacement or departure.
+- Death costs XP within the current level only. Challengers continue adventuring and can return after improvement. Failed defenses affect shopping and contract requests. The Artificer helps through ordinary trade and contracts.
+- Prototype tuning includes six regions, ten party slots, one minute to assemble an initial undersized party and a 12-minute world day. Retry after gaining a level, 10% gear score or 15 resistance points in the relevant element. Region gates constrain levels and field finds. A clear adds two potential field levels within the new cap. Relics aid combat but do not raise the raw gear ceiling for XP.

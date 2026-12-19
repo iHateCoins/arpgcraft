@@ -913,3 +913,130 @@ nav:not([hidden]) {
     }
   }
 }
+
+.world-link {
+  position: absolute;
+  top: 7%;
+  left: 4%;
+  width: 44%;
+  margin: 0;
+  background: linear-gradient(#372718f5, #120d09f5);
+  color: #ffd795;
+  font-size: 19px;
+}
+.world-link small {
+  display: block;
+  font: 14px/1.2 Georgia;
+  letter-spacing: normal;
+  text-transform: none;
+  color: #f4e1c4;
+  margin: 4px 0 0;
+}
+.realm-title,
+.threshold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+}
+.realm-title h1 {
+  font: 26px Georgia;
+  margin: 12px 0;
+}
+.realm-title span,
+.threshold span {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.parchment {
+  position: relative;
+  aspect-ratio: 4/5;
+  background: url("./images/realm.webp") center/cover;
+  border: 1px solid #ad8453;
+  box-shadow: 0 4px 15px #0009;
+}
+.pin,
+.pin:active {
+  position: absolute;
+  width: max-content;
+  min-height: 44px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  background: none;
+  box-shadow: none;
+  border: 0;
+  font: clamp(13px, 3.9vw, 17px) Georgia;
+  padding: 0 7px;
+  color: #ffebbd;
+}
+.pin:before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  z-index: -1;
+  background: #160f0de8;
+  border: 1px solid #ad8251;
+  box-shadow: 0 2px 5px #000;
+  border-radius: 4px;
+}
+.pin[aria-pressed="true"]:before {
+  background: #793910;
+  border-color: #ffe59e;
+  box-shadow: 0 0 10px #ffb83f;
+}
+.pin span {
+  color: #ffd280;
+  padding-right: 5px;
+}
+.pin:nth-child(1) {
+  left: 26%;
+  top: 86%;
+}
+.pin:nth-child(2) {
+  left: 73%;
+  top: 73%;
+}
+.pin:nth-child(3) {
+  left: 26%;
+  top: 53%;
+}
+.pin:nth-child(4) {
+  left: 74%;
+  top: 43%;
+}
+.pin:nth-child(5) {
+  left: 26%;
+  top: 25%;
+}
+.pin:nth-child(6) {
+  left: 73%;
+  top: 16%;
+}
+.quest,
+.vitals {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #76502e;
+}
+.quest h2 {
+  font-size: 22px;
+  margin: 5px 0;
+}
+.quest small,
+.vitals b,
+.atlas summary {
+  color: var(--gold);
+}
+.atlas p,
+.vitals {
+  font: 16px/1.35 Georgia;
+}
+.threshold {
+  border-bottom: 1px solid #715336;
+  padding: 9px 0;
+}
+.atlas summary {
+  padding: 12px 0;
+  cursor: pointer;
+}

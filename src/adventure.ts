@@ -1,3 +1,4 @@
+import { regions, fieldLevel, encounters } from "./realm.ts";
 import { handleFind, discover, dispose, type Lot } from "./trade.ts";
 import { evaluate, skills, skillNames, type Buyer } from "./characters.ts";
 import { catalogue, type Base, type Item } from "./items.ts";
@@ -57,6 +58,9 @@ export function readiness(b: Buyer) {
   // Count actual roll strength, never the item level printed on a blank base.
   let strength = 0;
   for (const it of b.gear) {
+    // Relics aid combat and build synergy. Only mundane and crafted gear
+    // supplies the raw strength ceiling on sustained XP.
+    if (it.relic !== undefined) continue;
     strength += catalogue[it.base].power - 3;
     for (const mod of it.mods) strength += mod.value;
   }
@@ -67,9 +71,13 @@ export function readiness(b: Buyer) {
 export function stateOf(b: Buyer) {
   return b.level >= cap
     ? "Veteran"
-    : readiness(b) >= 1
-      ? "Advancing"
-      : "Farming";
+    : b.setback
+      ? "Recovering"
+      : b.level >= (regions[b.cleared ?? 0]?.limit ?? cap)
+        ? "At the gate"
+        : readiness(b) >= 1
+          ? "Advancing"
+          : "Farming";
 }
 export function loot(level: number, roll: number) {
   const eligible = orbs.filter((o) => drops[o.id][0] <= level);
@@ -81,6 +89,7 @@ export function loot(level: number, roll: number) {
   return eligible.at(-1)!.id;
 }
 function gather(b: Buyer, a: Campaign, w: World, time: number) {
+  const level = fieldLevel(b);
   const finds = (b.finds ??= { orbs: {} });
   let changed = false;
   const count = Object.values(finds.orbs).reduce((s, n) => s + n, 0);
@@ -90,20 +99,16 @@ function gather(b: Buyer, a: Campaign, w: World, time: number) {
     j < Math.min(size - count, 1 + Math.floor(b.level / 8));
     j++
   ) {
-    const id = loot(b.level, rand(a));
+    const id = loot(level, rand(a));
     finds.orbs[id] = (finds.orbs[id] ?? 0) + 1;
     changed = true;
   }
-  if (
-    !finds.base ||
-    finds.base.level < b.level ||
-    (changed && count % 4 === 0)
-  ) {
+  if (!finds.base || finds.base.level < level || (changed && count % 4 === 0)) {
     changed = true;
     handleFind(
       w,
       b,
-      discover(b.level, () => rand(a)),
+      discover(level, () => rand(a)),
       time,
     );
   }
@@ -159,6 +164,8 @@ export function runExpedition(w: World, time: number) {
       continue;
     }
     if (!b.gear.length) continue;
+    const boundary = regions[b.cleared ?? 0];
+    if (boundary && b.level >= boundary.limit) continue;
     const readinessRatio = readiness(b);
     if (readinessRatio < 1) continue;
     changed = true;
@@ -180,5 +187,5 @@ export function runExpedition(w: World, time: number) {
     if (b.level < cap && rand(a) < 0.01) leaving.push(i);
   }
   for (const i of leaving) replace(w, i, time);
-  return changed;
+  return encounters(w, time) || changed;
 }

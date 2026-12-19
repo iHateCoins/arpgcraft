@@ -1,4 +1,4 @@
-import { speedPercent } from "./affixes.ts";
+import { resistValue, speedPercent } from "./affixes.ts";
 import type { Finds } from "./adventure.ts";
 import { catalogue, required, type Item } from "./items.ts";
 export const skills = {
@@ -58,6 +58,18 @@ export type Buyer = {
   gear: Item[];
   thrift: number;
   xp?: number;
+  cleared?: number;
+  trial?: number;
+  deaths?: number;
+  setback?: {
+    region: number;
+    level: number;
+    score: number;
+    resist: number;
+    stat: "FireRes" | "ColdRes" | "LightningRes";
+    stage: "trial" | "boss";
+  };
+
   veteran?: number;
   finds?: Finds;
 };
@@ -122,10 +134,14 @@ export function evaluate(b: Buyer, gear = b.gear) {
     Ember: 0,
     Resolve: 0,
     Precision: 0,
+    FireRes: 0,
+    ColdRes: 0,
+    LightningRes: 0,
   };
   const weapon = skills[b.skill].weapon;
   let hit = 3,
     block = 3;
+  let strengthOfGear = 0;
   const seen = new Map<string, number>();
   for (const item of gear) {
     const d = catalogue[item.base];
@@ -138,7 +154,15 @@ export function evaluate(b: Buyer, gear = b.gear) {
       hit = d.power;
     }
     if (d.slot === "shield") block = d.power;
-    for (const m of item.mods) v[m.stat] += m.value;
+    strengthOfGear += d.power - 3;
+    for (const m of item.mods) {
+      const resistance =
+        m.stat === "FireRes" ||
+        m.stat === "ColdRes" ||
+        m.stat === "LightningRes";
+      v[m.stat] += resistance ? resistValue(m.value) : m.value;
+      strengthOfGear += m.value;
+    }
   }
   // Innate attributes let specialists equip their own weapons. A heavy shield
   // may depend on strength from other pieces. Never count its own bonus.
@@ -172,13 +196,49 @@ export function evaluate(b: Buyer, gear = b.gear) {
           ? v.Mana * 0.45
           : 0;
   const offense = (hit + primary + element + extra) * speed * critical;
-  const defense = (10 + v.Life + b.level) * (1 + guard * 0.08);
+  const hp = 10 + v.Life + b.level;
+  const resists = {
+    FireRes: Math.min(75, v.FireRes),
+    ColdRes: Math.min(75, v.ColdRes),
+    LightningRes: Math.min(75, v.LightningRes),
+  };
+  const resistTotal = resists.FireRes + resists.ColdRes + resists.LightningRes;
+  const defense = hp * (1 + guard * 0.08) + resistTotal * 0.22;
   const sustain =
     5 +
     Math.min(10, v.Resolve) +
     (caster ? Math.min(15, v.Mana) * (1 + 0.6 * has("Depth")) : 0);
-  const score = offense + defense * 0.6 + sustain;
-  return { offense, defense, sustain, score };
+  const fit = offense + defense * 0.6 + sustain;
+  const gearScore = Math.max(
+    0,
+    Math.floor(
+      strengthOfGear +
+        Math.min(
+          strengthOfGear,
+          Math.max(
+            0,
+            fit -
+              (3 +
+                (b.skill === "Shield bash" ? 3 : 0) +
+                (10 + b.level) * 1.24 * 0.6 +
+                5),
+          ),
+        ),
+    ),
+  );
+  const score = fit + (b.setback ? resists[b.setback.stat] * 0.7 : 0);
+  return {
+    offense,
+    defense,
+    sustain,
+    score,
+    gearScore,
+    hp,
+    armour: guard,
+    resists,
+    physical: caster ? 0 : offense,
+    spell: caster ? offense : 0,
+  };
 }
 
 export function priceLimit(b: Buyer, gain: number) {
@@ -190,8 +250,15 @@ export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
     return null;
   const slot = catalogue[item.base].slot;
   const matching = b.gear.filter((g) => catalogue[g.base].slot === slot);
-  const choices =
-    matching.length < (slot === "ring" ? 2 : 1) ? [undefined] : matching;
+  const duplicate =
+    item.relic === undefined
+      ? undefined
+      : b.gear.find((g) => g.relic === item.relic);
+  const choices = duplicate
+    ? [duplicate]
+    : matching.length < (slot === "ring" ? 2 : 1)
+      ? [undefined]
+      : matching;
   const before = evaluate(b)?.score ?? 0;
   let best: { gear: Item[]; old: Item | undefined; gain: number } | null = null;
   for (const old of choices) {

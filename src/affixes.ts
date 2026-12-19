@@ -3,9 +3,22 @@ import { stats, type Mod } from "./items.ts";
 // The keys also occur in saved gear, outstanding orders and historical rolls.
 type Stat = Mod["stat"];
 export const affixes: Record<Stat, { name: string; effect: string }> = {
+  FireRes: {
+    name: "Fire Resistance",
+    effect: "Reduces fire damage in encounters, up to 75%.",
+  },
+  ColdRes: {
+    name: "Cold Resistance",
+    effect: "Reduces cold damage in encounters, up to 75%.",
+  },
+  LightningRes: {
+    name: "Lightning Resistance",
+    effect: "Reduces lightning damage in encounters, up to 75%.",
+  },
   Might: {
     name: "Strength",
-    effect: "Increases melee damage and helps meet blade and shield requirements.",
+    effect:
+      "Increases melee damage and helps meet blade and shield requirements.",
   },
   Focus: {
     name: "Intelligence",
@@ -21,7 +34,8 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Mana: {
     name: "Maximum Mana",
-    effect: "Helps spellcasters sustain spells. Starfall also gains damage from mana.",
+    effect:
+      "Helps spellcasters sustain spells. Starfall also gains damage from mana.",
   },
   Guard: {
     name: "Armour",
@@ -29,28 +43,35 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Ember: {
     name: "Fire Damage",
-    effect: "Adds fire damage to attacks and spells. Ash Arc, Coal Storm and Cinders amplify it.",
+    effect:
+      "Adds fire damage to attacks and spells. Ash Arc, Coal Storm and Cinders amplify it.",
   },
   Resolve: {
     name: "Life Recovery",
-    effect: "Helps all builds recover during combat. Only the first 10 points count toward sustain.",
+    effect:
+      "Helps all builds recover during combat. Only the first 10 points count toward sustain.",
   },
   Precision: {
     name: "Critical Strike Rating",
-    effect: "Increases average damage from critical strikes. Keen increases this bonus.",
+    effect:
+      "Increases average damage from critical strikes. Keen increases this bonus.",
   },
 };
 
 export const speedPercent = 5;
 
+export const resistValue = (n: number) => Math.min(45, n * 3);
 export function bonus({ stat, value }: Mod) {
   const name = affixes[stat].name;
+  if (stat.endsWith("Res")) return "+" + resistValue(value) + "% to " + name;
   if (stat === "Haste") return value * speedPercent + "% increased " + name;
   if (stat === "Ember") return "Adds " + value + " Fire Damage";
   return "+" + value + " to " + name;
 }
 
 export function rollRange(stat: Stat, min: number, max: number) {
+  if (stat.endsWith("Res"))
+    return resistValue(min) + "–" + resistValue(max) + "%";
   return stat === "Haste"
     ? min * speedPercent + "–" + max * speedPercent + "%"
     : min + "–" + max;
@@ -58,8 +79,13 @@ export function rollRange(stat: Stat, min: number, max: number) {
 
 // Translate old craft records on display without rewriting their saved text.
 export function historyText(event: string) {
-  return event.replace(/\b(\w+) \+(\d+) T(\d+)\b/g, (original, key, value, tier) => {
-    const stat = stats.find((s) => s === key);
-    return stat ? bonus({ stat, value: Number(value) }) + " T" + tier : original;
-  });
+  return event.replace(
+    /\b(\w+) \+(\d+) T(\d+)\b/g,
+    (original, key, value, tier) => {
+      const stat = stats.find((s) => s === key);
+      return stat
+        ? bonus({ stat, value: Number(value) }) + " T" + tier
+        : original;
+    },
+  );
 }

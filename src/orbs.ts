@@ -92,7 +92,12 @@ export function applyOrb(it: Item, orb: Orb, random: () => number): Item {
   if (it.book?.owner !== "Artificer")
     throw Error("Only the Artificer can craft");
   if (!accepts(it, orb)) throw Error("Incompatible orb");
-  const next = { ...it, mods: [...it.mods], spent: it.spent + orb.cost };
+  const next = {
+    ...it,
+    crafted: true,
+    mods: [...it.mods],
+    spent: it.spent + orb.cost,
+  };
   switch (orb.id) {
     case "awaken":
     case "reroll":

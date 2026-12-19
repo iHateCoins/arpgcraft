@@ -1,3 +1,5 @@
+import { regions } from "./realm.ts";
+import { journey } from "./map.ts";
 import { affixes, bonus } from "./affixes.ts";
 import { trace } from "./trade.ts";
 import { stateOf } from "./adventure.ts";
@@ -20,6 +22,8 @@ import {
 import { rarity } from "./orbs.ts";
 
 const options = {
+  Region: [...regions.map((r) => r.name), "All cleared"],
+  Status: ["Recovering", "At the gate", "Advancing", "Farming", "Veteran"],
   Skill: skillNames,
   Support: Object.keys(supports),
   Level: Array.from({ length: 100 }, (_, i) => String(i + 1)),
@@ -36,6 +40,10 @@ export function filterBy(key: string, value: string) {
   if (!keys.includes(key as Filter)) return;
   filters[key as Filter] = value;
   page = 0;
+}
+export function showRegion(i: number) {
+  for (const key of keys) delete filters[key];
+  filterBy("Region", regions[i].name);
 }
 export function turn(delta: number) {
   page += delta;
@@ -65,9 +73,15 @@ function profile(b: Buyer) {
         " · Requires " +
         required(it) +
         "</small>" +
-        baseName(it) +
+        (it.unique ?? baseName(it)) +
         "<p>" +
-        it.mods.map((m) => bonus(m) + " (T" + band(m).tier + ")").join(" · ") +
+        it.mods
+          .map(
+            (m) =>
+              bonus(m) +
+              (it.relic !== undefined ? "" : " (T" + band(m).tier + ")"),
+          )
+          .join(" · ") +
         "</p>" +
         trace(it) +
         "</div>",
@@ -91,6 +105,7 @@ function profile(b: Buyer) {
     '</small></summary><div class="links">' +
     links +
     "</div>" +
+    journey(b) +
     (gear || "<p>No enchanted equipment</p>") +
     "</details>"
   );
@@ -115,6 +130,8 @@ export function directory(buyers: Buyer[]) {
   const f = filters;
   const results = buyers.filter(
     (b) =>
+      (!f.Region || f.Region === options.Region[b.cleared ?? 0]) &&
+      (!f.Status || stateOf(b) === f.Status) &&
       (!f.Skill || f.Skill === b.skill) &&
       (!f.Level || b.level === Number(f.Level)) &&
       (!f.Support || b.links.some((s) => s === f.Support)) &&

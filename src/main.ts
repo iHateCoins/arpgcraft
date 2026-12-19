@@ -1,3 +1,5 @@
+import { objective, worldMap } from "./map.ts";
+let selectedRegion = -1;
 import { bestMedian, estimatedMedian } from "./appraisal.ts";
 import {
   spaceLeft,
@@ -27,7 +29,7 @@ import {
 } from "./trade.ts";
 import { drops } from "./adventure.ts";
 import { fieldOffers } from "./game.ts";
-import { directory, filterBy, turn } from "./directory.ts";
+import { directory, filterBy, turn, showRegion } from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
@@ -165,7 +167,11 @@ function home() {
       prop || destination === 3 ? `<span class="sign">${label}</span>` : "";
     return `<button aria-label="${label}" data-ui="go" data-n="${destination}" class="place p${i}">${prop}${sign}</button>`;
   });
-  return '<div class="room">' + places.join("") + "</div>";
+  return (
+    '<div class="room">' +
+    places.join("") +
+    `<button data-ui="go" data-n="9" class="world-link">World Map<small>${objective(w)}</small></button></div>`
+  );
 }
 function scene(it?: Item) {
   return '<div class="scene">' + (it ? equipmentIcon(it) : "") + "</div>";
@@ -374,6 +380,7 @@ let reference:
       level?: number;
       town: World;
       next: number;
+      revision: number;
       gear: Item[][];
       maximum: number;
     }
@@ -383,6 +390,7 @@ function scale(it: Item, explain = false) {
   if (
     !reference ||
     reference.town !== w ||
+    reference.revision !== w.realm.revision ||
     reference.base !== it.base ||
     reference.level !== it.level ||
     reference.next !== w.adventure.next ||
@@ -393,6 +401,7 @@ function scale(it: Item, explain = false) {
       level: it.level,
       town: w,
       next: w.adventure.next,
+      revision: w.realm.revision,
       gear: w.buyers.map((b) => b.gear),
       maximum: bestMedian(it, w.buyers),
     };
@@ -574,6 +583,7 @@ function exchange() {
   );
 }
 function page() {
+  if (tab === 9) return worldMap(w, selectedRegion);
   if (tab === 7) return town();
   if (tab === 8) return discoveries();
   if (tab === 5) return home();
@@ -645,6 +655,19 @@ function page() {
   return directory(w.buyers);
 }
 function clock() {
+  const deadline = main.querySelector<HTMLElement>("[data-deadline]");
+  if (deadline) {
+    const sec = Math.ceil(
+      Math.max(0, Number(deadline.dataset.deadline) - Date.now()) / 1000,
+    );
+    deadline.textContent =
+      deadline.textContent!.split(" · ")[0] +
+      " · " +
+      Math.floor(sec / 60) +
+      ":" +
+      String(sec % 60).padStart(2, "0");
+  }
+
   const t = main.querySelector("time");
   const expedition = main.querySelector("#expedition");
   if (expedition) {
@@ -672,6 +695,7 @@ function render(save = true) {
     "stash",
     "town",
     "field",
+    "world",
   ][tab];
   document.querySelector("#wallet")!.innerHTML =
     icon(13) + w.coins.toLocaleString() + icon(14) + w.scrolls;
@@ -697,6 +721,7 @@ function navigate(n: number) {
   if (!loaded || busy) return;
   document.querySelector(".notice")?.remove();
   sheet.close();
+  if (n === 9) selectedRegion = -1;
   tab = n;
   advance(w, Date.now());
   render();
@@ -820,6 +845,14 @@ function interact(b: HTMLButtonElement) {
   const n = Number(b.dataset.n),
     it = tab === 6 ? chosen() : w.item;
   switch (b.dataset.ui) {
+    case "roster":
+      showRegion(n);
+      navigate(3);
+      return;
+    case "region":
+      selectedRegion = n;
+      render(false);
+      return;
     case "browse":
       currency = false;
       filter = "";
@@ -1178,6 +1211,7 @@ function handle(e: MouseEvent) {
 main.onclick = sheet.onclick = nav.onclick = handle;
 function tick() {
   if (!loaded || busy) return;
+  const revision = w.realm.revision;
   const before = w.listings.length,
     expiry = w.refresh,
     trip = w.adventure.next,
@@ -1186,6 +1220,7 @@ function tick() {
   advance(w, Date.now());
   if (pricing.open) checkPrice();
   if (
+    revision !== w.realm.revision ||
     (tab === 1 && shopping !== w.nextShop) ||
     w.listings.length !== before ||
     w.refresh !== expiry ||

@@ -1,3 +1,4 @@
+import { createRealm, nextRaid, fight, type Realm } from "./realm.ts";
 import {
   destination,
   type Chest,
@@ -32,6 +33,7 @@ import { type Base, itemName, bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
 import { generate, upgrade, type Buyer } from "./characters.ts";
 export type World = {
+  realm: Realm;
   stash: Chest[];
   adventure: ReturnType<typeof campaign>;
   stock: Stock;
@@ -70,6 +72,7 @@ function random(w: World) {
 export function start(now: number, seed: number): World {
   const w: World = {
     seed,
+    realm: createRealm(seed),
     market: market(now),
     stash: [newChest()],
     adventure: campaign(seed, now + expedition),
@@ -91,6 +94,7 @@ export function start(now: number, seed: number): World {
 }
 export function restoreWorld(w: World) {
   w.adventure ??= campaign(w.seed, w.nextShop + expedition - interval);
+  w.realm ??= createRealm(w.seed);
   w.stock ??= {};
   w.stash ??= [newChest()];
   w.displaced ??= [];
@@ -139,7 +143,15 @@ export function advance(w: World, now: number) {
   if (now < w.market.now) return;
   w.market.now = now;
   const a = w.adventure;
-  while (a.next <= now) {
+  while (Math.min(a.next, nextRaid(w.realm)) <= now) {
+    const raidAt = nextRaid(w.realm);
+    if (raidAt < a.next) {
+      shop(w, raidAt - 1);
+      expire(w, raidAt);
+      for (let i = 0; i < w.realm.raids.length; i++)
+        if (w.realm.raids[i].due === raidAt) fight(w, i, raidAt);
+      continue;
+    }
     shop(w, a.next - 1);
     expire(w, a.next);
     const changed = runExpedition(w, a.next);
@@ -147,7 +159,7 @@ export function advance(w: World, now: number) {
     w.contract = Math.floor(a.next / expedition) % w.buyers.length;
     orderFor(w);
     a.next += expedition;
-    if (!changed && !a.estates.length) {
+    if (!changed && !a.estates.length && nextRaid(w.realm) === Infinity) {
       // The buyers are stable. Resolve any remaining trades before skipping.
       const count = w.listings.length;
       shop(w, Math.min(now, a.next - 1));
@@ -192,7 +204,7 @@ function shop(w: World, now: number) {
       const b = w.buyers[(first + offset + shift) % w.buyers.length];
       const browse = offset === circuit % group && (tick + circuit) % 5 === 0;
       if (!w.listings.length && !browse) continue;
-      if (circuit % 2 && stateOf(b) === "Advancing") continue;
+      if (!b.setback && circuit % 2 && stateOf(b) === "Advancing") continue;
       let best:
         | {
             lot: Listing;

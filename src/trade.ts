@@ -68,7 +68,7 @@ export function register(
   return it;
 }
 export function remaining(it: Item) {
-  return it.book?.left ?? 2;
+  return it.relic !== undefined ? 0 : (it.book?.left ?? 2);
 }
 export function transfer(
   it: Item,
@@ -78,7 +78,7 @@ export function transfer(
   reason: string,
 ) {
   const book = it.book;
-  if (!book || book.owner !== from || book.left <= 0 || from === to)
+  if (!book || book.owner !== from || !remaining(it) || from === to)
     throw Error("Invalid transfer");
   book.left--;
   book.owner = to;
@@ -93,9 +93,11 @@ export function trace(it: Item) {
     '"><summary>#' +
     b.id +
     " · " +
-    (b.left
-      ? b.left + (b.left === 1 ? " transfer left" : " transfers left")
-      : "Bound") +
+    (it.relic !== undefined
+      ? "Account-bound"
+      : b.left
+        ? b.left + (b.left === 1 ? " transfer left" : " transfers left")
+        : "Bound") +
     "</summary>" +
     b.events
       .map(
@@ -247,7 +249,13 @@ export function expire(w: World, t: number) {
 }
 export function orderFor(w: World) {
   const buyers = w.buyers;
-  const first = (w.contract * 43) % buyers.length;
+  let first = (w.contract * 43) % buyers.length;
+  if (w.contract % 2) {
+    const offset = buyers.findIndex(
+      (_, i) => buyers[(first + i) % buyers.length].setback,
+    );
+    if (offset >= 0) first = (first + offset) % buyers.length;
+  }
   for (let i = 0; i < buyers.length; i++) {
     const b = buyers[(first + i) % buyers.length];
     const weapon = skills[b.skill].weapon;
@@ -282,10 +290,13 @@ export function orderFor(w: World) {
             );
           return contribution(x) - contribution(y);
         });
-    const index = ordered[missing.length ? first % missing.length : 0];
+    const index = b.setback
+      ? (ordered.find((n) => [2, 6, 7, 10, 11, 12].includes(n)) ?? 11)
+      : ordered[missing.length ? first % missing.length : 0];
     w.contract = index;
     const stat =
-      index < 2
+      b.setback?.stat ??
+      (index < 2
         ? weapon === "blade"
           ? "Might"
           : "Focus"
@@ -293,7 +304,7 @@ export function orderFor(w: World) {
           ? "Guard"
           : index === 8
             ? "Haste"
-            : "Life";
+            : "Life");
     w.order = {
       name: b.name,
       stat,

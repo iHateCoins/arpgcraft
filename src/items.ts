@@ -26,6 +26,9 @@ export const stats = [
   "Ember",
   "Resolve",
   "Precision",
+  "FireRes",
+  "ColdRes",
+  "LightningRes",
 ] as const;
 type Stat = (typeof stats)[number];
 type Side = "Prefix" | "Suffix";
@@ -43,6 +46,8 @@ type Slot =
 export type Mod = { stat: Stat; value: number; tier?: number };
 export type Item = {
   locked?: boolean;
+  relic?: number;
+  crafted?: boolean;
   book?: import("./trade.ts").RecordBook;
   unique?: string;
   base: Base;
@@ -81,6 +86,9 @@ export const families: Record<
   Ember: { side: "Prefix", weights: { blade: 3, wand: 3, shield: 1 } },
   Resolve: { side: "Suffix", weights: { blade: 1, wand: 2, shield: 4 } },
   Precision: { side: "Suffix", weights: { blade: 4, wand: 2, shield: 1 } },
+  FireRes: { side: "Suffix", weights: { blade: 0, wand: 0, shield: 2 } },
+  ColdRes: { side: "Suffix", weights: { blade: 0, wand: 0, shield: 2 } },
+  LightningRes: { side: "Suffix", weights: { blade: 0, wand: 0, shield: 2 } },
   Guard: { side: "Suffix", weights: { blade: 2, wand: 0, shield: 5 } },
 };
 const bands = [

@@ -1,3 +1,4 @@
+import { regions, partySize } from "./realm.ts";
 import { slots } from "./stash.ts";
 import { restoreWorld, type World } from "./game.ts";
 import { skills } from "./characters.ts";
@@ -85,7 +86,77 @@ export function decode(text: string): World {
         (!l.comments || Array.isArray(l.comments)),
     );
   if (w.order) check(Object.hasOwn(families, w.order.stat));
+  check(
+    natural(w.realm.seed) &&
+      natural(w.realm.revision) &&
+      Array.isArray(w.realm.raids) &&
+      w.realm.raids.length === regions.length,
+  );
+  const names = new Set(w.buyers.map((b) => b.name));
+  check(names.size === w.buyers.length);
+  for (const raid of w.realm.raids) {
+    check(
+      [raid.ready, raid.due, raid.wins, raid.losses, raid.drops].every(natural),
+    );
+    check(!raid.due || raid.due >= raid.ready);
+    check(
+      Array.isArray(raid.queue) &&
+        raid.queue.every((name) => names.has(name)) &&
+        new Set(raid.queue).size === raid.queue.length,
+    );
+    for (const report of [raid.first, raid.last]) {
+      if (report === null) continue;
+      check(
+        natural(report.time) &&
+          natural(report.left) &&
+          natural(report.resist) &&
+          typeof report.won === "boolean" &&
+          Array.isArray(report.party) &&
+          report.party.length <= partySize,
+      );
+      for (const m of report.party)
+        check(
+          typeof m.name === "string" &&
+            Array.isArray(m.gear) &&
+            m.gear.every((x) => typeof x === "string") &&
+            (m.loot === undefined || typeof m.loot === "string"),
+        );
+    }
+  }
+  const bound = new Set();
   for (const b of w.buyers) {
+    const n = b.cleared ?? 0;
+    check(
+      natural(n) &&
+        n <= regions.length &&
+        natural(b.deaths ?? 0) &&
+        (b.trial === undefined || (b.trial === n && n < regions.length)),
+    );
+    const s = b.setback;
+    if (s)
+      check(
+        [s.region, s.level, s.score, s.resist].every(natural) &&
+          regions[s.region]?.stat === s.stat &&
+          s.region < regions.length &&
+          ["boss", "trial"].includes(s.stage),
+      );
+    const seen = new Set();
+    for (const item of b.gear)
+      if (item.relic !== undefined) {
+        const r = regions[item.relic];
+        check(
+          natural(item.relic) &&
+            r &&
+            item.relic < n &&
+            !seen.has(item.relic) &&
+            item.unique === r.drop &&
+            item.base === r.base &&
+            item.book?.owner === b.name &&
+            item.book.left === 0,
+        );
+        seen.add(item.relic);
+        bound.add(item);
+      }
     const find = b.finds?.base;
     if (find)
       check(
@@ -131,6 +202,7 @@ export function decode(text: string): World {
     ...w.adventure.estates.map((l) => l.item),
     ...(w.item ? [w.item] : []),
   ]) {
+    check(it.relic === undefined || bound.has(it));
     check(Object.hasOwn(catalogue, it.base) && Array.isArray(it.mods));
     for (const m of it.mods) {
       check(Object.hasOwn(families, m.stat) && natural(m.value));

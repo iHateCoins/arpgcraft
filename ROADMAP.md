@@ -18,6 +18,7 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M9.3 Navigation | Forge, Town Stock and Field Finds are peer destinations on the workshop screen. |
 | M10 Inventory | Search, locks, tabs and swaps shipped with M9. Review repeat crafting and stash costs in playtesting. Offline install verification remains open. |
 | M10.1 Crafting sessions | Stash delivery, bulk currency orders, compatible orb display and manual selection after each craft. |
-| M11 Advanced | Test each advanced material against eligible content |
+| M11 World progression | Six personal trials and shared bosses, regional supplies, gear score, recovery contracts, bound relics, map and reports. Tune first-clear pacing during playtesting. |
+| M11 follow-up · Advanced | Test each advanced material against eligible content |
 | M12 Content | Review build coverage and economy outliers |
 | M13 Alpha | Complete device, performance and long-save regression |

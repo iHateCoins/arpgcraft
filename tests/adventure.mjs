@@ -159,6 +159,7 @@ test("a well equipped veteran reaches 100 and remains active before retirement",
   const w = town(),
     b = w.buyers[0];
   b.level = 99;
+  b.cleared = 6;
   b.gear = [0, 2, 6, 7, 8, 9, 10, 11, 11, 12].map((i) => ({
     base: bases[i],
     level: 90,
