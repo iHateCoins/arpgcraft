@@ -26,8 +26,50 @@ Awakening, Echo and Flux retain merchant fallback. Sunfire, Ascension, Tempest, 
 
 ## M6 pricing and trade
 
-Use 250 coins per chaos equivalent so the historical 0.02 Transmutation median preserves the five-coin Awakening. Round positive prices to the nearest coin with a one-coin minimum. Reference medians are fixed. The Exchange retains 288 changed samples and displays the latest twelve per orb. Sample on expedition and manual purchases. The first three orbs have merchant fallback. No automatic orders.
+M6 originally used 250 coins per chaos equivalent so the historical 0.02 Transmutation median preserves the five-coin Awakening. Round positive prices to the nearest coin with a one-coin minimum. Reference medians are fixed. The Exchange retains 288 changed samples and displays the latest twelve per orb. Sample on expedition and manual purchases. The first three orbs have merchant fallback. No automatic orders.
 
 Player storefronts begin at five slots and expand permanently to 150. Charge 1% rounded up on listing, with no refund. Collect 5% rounded down on completed storefront sales. Coin transfers between NPCs debit the buyer and credit the seller. Departed sellers' estate proceeds leave circulation. Listings expire after 24 hours for NPCs only. Bound gear has no sale value. The current player disposal action destroys it without salvage output.
 
 The guild opens one five-minute request at a time. Select a real missing slot or a weak one on a full build. Test base, rarity, minimum affix and whole-character improvement including attribute legality. The human can deliver immediately. Requests close on replacement. Creation reserves no funds. Only successful delivery creates reward coins. Review high-tier crafting affordability, contract payouts, material shortages and listing costs during M7.
+
+## M13.1 crafting costs
+
+The following experimental prices replace the M6 conversion. Discovery gates and weights remain unchanged. The basic two-scroll opening still covers a base and one Enchantment Glyph. Adding a second modifier costs roughly its average additional merchant value. Rerolling a poor magic item costs less than starting again. Promoting two good rolls costs 20 coins total on Worn gear, compared with 24 for a fresh random rare. Repeated attempts can consume the entire margin. Late glyphs need more data from advanced towns.
+
+| Glyph | M12.2 | M13.1 |
+| --- | ---: | ---: |
+| Enchantment | 5 | 5 |
+| Enhancement | 17 | 3 |
+| Re-enchantment | 33 | 3 |
+| Silver Enhancement | 167 | 7 |
+| Golden Enchantment | 25 | 19 |
+| Golden Re-enchantment | 250 | 11 |
+| Golden Enhancement | 3,660 | 16 |
+| Nullification | 1,042 | 9 |
+| Prismatic Enchantment | 53,125 | 24 |
+
+Run `node tools/economy.mjs` with Node 24. For each path, roll 420 Worn pieces against the same town one hour after creation. Deduct investment, one listing fee and sales tax from the estimated median. A positive quote still requires a buyer.
+
+| Path | Positive quotes before | Positive quotes now |
+| --- | ---: | ---: |
+| One magic roll | 99% | 99% |
+| Add second roll | 2% | 83% |
+| Reroll once | 0% | 53% |
+| Promote two rolls | 0% | 36% |
+| Fresh rare | 18% | 42% |
+| Fresh rare then reroll | 0% | 8% |
+
+Run `node tools/economy.mjs day` for seeds 1–10 at 20, 75 and 200 attempts. The scripted player cycles bases, buys field stock when funded, tries rare crafts on alternate turns when affordable, lists at median when proceeds beat salvage and sells excess gear to the merchant. It skips contracts and plays 45 minutes per day with offline advancement between sessions. At 75 attempts, mean day-one storefront sales fell from 42.7 to 36.4 while mean closing coins rose from 28 to 262. Field purchases rose from zero to 63.2. The changed mix of goods affects sales.
+
+Run `node tools/economy.mjs 60 75 1` for the longer comparison. To reproduce the baseline, run the same script in an M12.2 checkout. Seed 1 produced 1,945 storefront sales before and 2,463 after. Closing balances were 25 and 19,299 coins respectively. Check merchant income, buyer budgets and gold accumulation in M13.2. A single policy and seed cannot establish typical pacing.
+
+| First clear | Target day | Before | Now |
+| --- | ---: | ---: | ---: |
+| Gorath | 1 | 9 | 3 |
+| Iron Widow | 4 | 11 | 3 |
+| Veyra | 10 | 60 | 4 |
+| Hollow King | 20 | — | 9 |
+| Mordren | 35 | — | 54 |
+| Crownless | 60 | — | — |
+
+Targets assume 30–60 minutes of daily play. No boss has a calendar gate. A dash means no clear by the end of day 60.

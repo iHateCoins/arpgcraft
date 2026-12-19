@@ -105,7 +105,7 @@ test("bulk purchases pay each supplier and reject invalid or unavailable quantit
 
 test("bulk spending reserves an opening orb for a stashed blank", () => {
   const w = funded();
-  w.coins = 5 + orbs[1].cost * 3;
+  w.coins = 10 + orbs[1].cost * 2;
   act(w, "buy");
   assert.equal(purchaseLimit(w, 1), 2);
   assert.equal(buyOrbs(w, 1, 3), false);

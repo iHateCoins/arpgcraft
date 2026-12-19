@@ -1,69 +1,78 @@
 import { band, draw, pool, type Item } from "./items.ts";
 
-import prices from "../reference/weights.json" with { type: "json" };
-const cost = (value: number) => Math.max(1, Math.round(value * 250));
+// Fixed M13.1 coin prices. The historical rarity weights stay in adventure.ts.
+// Keep M12.2 unit costs for unused glyphs bought before the price change.
 export const orbs = [
   {
     id: "awaken",
     name: "Enchantment Glyph",
     formerName: "Awakening",
-    cost: cost(prices["Orb of Transmutation"].median),
+    cost: 5,
+    previousCost: 5,
     effect: "Make magic with one modifier.",
   },
   {
     id: "add",
     name: "Enhancement Glyph",
     formerName: "Echo",
-    cost: cost(prices["Orb of Augmentation"].median),
+    cost: 3,
+    previousCost: 17,
     effect: "Fill the open magic slot.",
   },
   {
     id: "reroll",
     name: "Re-enchantment Glyph",
     formerName: "Flux",
-    cost: cost(prices["Orb of Alteration"].median),
+    cost: 3,
+    previousCost: 33,
     effect: "Replace all magic rolls with one.",
   },
   {
     id: "elevate",
     name: "Silver Enhancement Glyph",
     formerName: "Ascension",
-    cost: cost(prices["Regal Orb"].median),
+    cost: 7,
+    previousCost: 167,
     effect: "Keep magic rolls and add one. Becomes rare.",
   },
   {
     id: "ignite",
     name: "Golden Enchantment Glyph",
     formerName: "Sunfire",
-    cost: cost(prices["Orb of Alchemy"].median),
+    cost: 19,
+    previousCost: 25,
     effect: "Make rare with 4–6 modifiers.",
   },
   {
     id: "reforge",
     name: "Golden Re-enchantment Glyph",
     formerName: "Tempest",
-    cost: cost(prices["Chaos Orb"].unit),
+    cost: 11,
+    previousCost: 250,
     effect: "Replace all rare rolls with 4–6 new ones.",
   },
   {
     id: "extend",
     name: "Golden Enhancement Glyph",
     formerName: "Crown",
-    cost: cost(prices["Exalted Orb"].median),
+    cost: 16,
+    previousCost: 3660,
     effect: "Add one rare modifier.",
   },
   {
     id: "remove",
     name: "Nullification Glyph",
     formerName: "Eclipse",
-    cost: cost(prices["Orb of Annulment"].median),
+    cost: 9,
+    previousCost: 1042,
     effect: "Erase one random rare modifier.",
   },
   {
     id: "polish",
     name: "Prismatic Enchantment Glyph",
     formerName: "Prism",
-    cost: cost(prices["Divine Orb"].median),
+    cost: 24,
+    previousCost: 53125,
     effect: "Reroll every value within its tier.",
   },
 ] as const;
@@ -80,6 +89,9 @@ export function glyphHistory(record: string, kind: "craft" | "purchase") {
 }
 export type Orb = (typeof orbs)[number];
 export type Stock = Partial<Record<Orb["id"], number>>;
+export function nextGlyphCost(stock: Stock, orb: Orb): number {
+  return stock[orb.id] ? orb.previousCost : orb.cost;
+}
 export function rarity(it: Item) {
   if (it.unique) return "Unique";
   return it.rare ? "Rare" : it.mods.length ? "Magic" : "Normal";
@@ -108,7 +120,12 @@ export function accepts(it: Item, orb: Orb) {
       return r !== "Normal";
   }
 }
-export function applyOrb(it: Item, orb: Orb, random: () => number): Item {
+export function applyOrb(
+  it: Item,
+  orb: Orb,
+  random: () => number,
+  legacy = false,
+): Item {
   if (it.book?.owner !== "Artificer")
     throw Error("Only the Artificer can craft");
   if (!accepts(it, orb)) throw Error("Incompatible glyph");
@@ -116,7 +133,7 @@ export function applyOrb(it: Item, orb: Orb, random: () => number): Item {
     ...it,
     crafted: true,
     mods: [...it.mods],
-    spent: it.spent + orb.cost,
+    spent: it.spent + (legacy ? orb.previousCost : orb.cost),
   };
   switch (orb.id) {
     case "awaken":

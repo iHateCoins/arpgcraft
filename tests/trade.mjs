@@ -229,11 +229,11 @@ test("a real contract delivery on a field base binds the result without charging
 });
 test("manual exchange cannot strand a normal base or overdraw its seller", () => {
   const w = town();
-  w.coins = 22;
+  w.coins = 10 + orbs[1].cost - 1;
   act(w, "buy");
   retrieve(w, 0, w.stash[0].items[0].book.id);
   act(w, "exchange", 1);
-  assert.equal(w.coins, 17);
+  assert.equal(w.coins, 5 + orbs[1].cost - 1);
   act(w, "exchange", 0);
   act(w, "use", 0);
   assert.equal(rarity(w.item), "Magic");

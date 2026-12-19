@@ -1,3 +1,4 @@
+import { orbs } from "../src/orbs.ts";
 import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -104,7 +105,7 @@ test("NPC supplies are consumed once and proceeds reach the seller", () => {
   assert.equal(w.stock.ignite, 1);
   assert.equal(b.finds.orbs.ignite, 0);
   assert.equal(w.coins + b.coins, 50);
-  assert.equal(b.coins, 36);
+  assert.equal(b.coins, 11 + orbs[4].cost);
 });
 test("retirement disposes each equipped and displaced piece exactly once, including fallback sales", () => {
   const w = town();

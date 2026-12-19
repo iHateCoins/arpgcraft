@@ -23,4 +23,14 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M12 Classes | Six classes, 29 bases, class-specific modifiers, contract checks and six-region reachability tested. Monitor sale rates and hybrid progression during playtesting. |
 | M12.1 Armor | Single and dual attribute body bases, class match percentages, effective stats, scoring and shop guidance. |
 | M12.2 Glyphs | Rename nine crafting materials and preserve stock and transaction history. |
-| M13 Alpha | Complete device, performance and long-save regression |
+| M13.1 Glyph costs | Fixed prices, investment display, old inventory accounting and repeatable simulations. |
+| M13.2 Adventurers | Measure purchasing power, income from finds and stalled demand. |
+| M13.3 Progression | Tune population and gear gates at 20, 75 and 200 items per day. |
+| M13.4 Economy | Repeat long simulations across seeds and play styles. |
+| M14 Equipment | Base progression, quality and implicit modifiers. |
+| M15 Regions | Special materials discovered only by adventurers hunting the corresponding area. |
+| M16 Adventurers | Personality and buying behavior. |
+| M17 Forge | Glyph artwork and animations. |
+| M18 Research | Market research, lower priority. |
+| M19 Chronicle | World history, lower priority. |
+| Alpha | Complete device, performance and long-save regression. |

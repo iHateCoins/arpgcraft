@@ -55,6 +55,12 @@ export function decode(text: string): World {
   );
   check(natural(w.adventure?.next ?? w.refresh));
   restoreWorld(w);
+  for (const stock of [w.stock, w.legacyStock]) {
+    check(stock && typeof stock === "object" && !Array.isArray(stock));
+    for (const count of Object.values(stock)) check(natural(count));
+  }
+  for (const [id, count] of Object.entries(w.legacyStock))
+    check(count <= (w.stock[id as keyof typeof w.stock] ?? 0));
   check(
     natural(w.market.now) &&
       natural(w.adventure.next) &&

@@ -40,6 +40,7 @@ import {
   type Buyer,
 } from "./characters.ts";
 export type World = {
+  legacyStock: Stock;
   classVersion?: 1;
   realm: Realm;
   stash: Chest[];
@@ -82,6 +83,7 @@ export function start(now: number, seed: number): World {
     seed,
     realm: createRealm(seed),
     classVersion: 1,
+    legacyStock: {},
     market: market(now),
     stash: [newChest()],
     adventure: campaign(seed, now + expedition),
@@ -105,6 +107,8 @@ export function restoreWorld(w: World) {
   w.adventure ??= campaign(w.seed, w.nextShop + expedition - interval);
   w.realm ??= createRealm(w.seed);
   w.stock ??= {};
+  const oldPrices = w.legacyStock === undefined;
+  if (oldPrices) w.legacyStock = { ...w.stock };
   w.stash ??= [newChest()];
   w.displaced ??= [];
   if (!w.buyers[0]?.links) w.buyers = generate(w.seed, w.buyers);
@@ -145,6 +149,7 @@ export function restoreWorld(w: World) {
     orderFor(w);
     sample(w, t);
   }
+  if (oldPrices) sample(w, w.market.now);
   w.market.receipts ??= [];
   return w;
 }
@@ -540,16 +545,20 @@ export function act(w: World, action: Action, n = 0, preferred = 0) {
   if (action === "use") {
     const orb = orbs[n];
     if (!orb || !w.stock[orb.id] || !accepts(it, orb)) return;
-    const next = applyOrb(it, orb, () => random(w));
+    const oldUnits = w.legacyStock[orb.id] ?? 0;
+    const legacy = oldUnits > 0;
+    const next = applyOrb(it, orb, () => random(w), legacy);
+    const spent = next.spent - it.spent;
+    if (legacy) w.legacyStock[orb.id] = oldUnits - 1;
     w.stock[orb.id] = w.stock[orb.id]! - 1;
     w.item = next;
-    w.market.craftCost += orb.cost;
+    w.market.craftCost += spent;
     logItem(
       next,
       t,
       orb.name +
         " · " +
-        orb.cost +
+        spent +
         " · " +
         next.mods.map((m) => bonus(m) + " T" + m.tier).join(", "),
     );

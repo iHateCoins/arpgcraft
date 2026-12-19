@@ -2,7 +2,9 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M12.2 prototype
+## M13.1 prototype
+
+The Forge shows how many coins each glyph adds to your investment. Hold a glyph for details. Previously purchased stock is used first at its original cost. Applying a glyph consumes inventory without charging you again.
 
 Weapons and offhands are class-specific. All classes can wear any body armor at the required level. Select a class in Town Stock or Field Finds to see its percentages, or inspect a piece for the complete breakdown.
 
@@ -28,7 +30,7 @@ See [design](GAME_DESIGN.md), [crafting](CRAFTING.md), [economy](ECONOMY.md), [s
 
 Only introductory bases are unlimited. Look under Field Finds for bases above item level 1. Filter by base or sort by lowest price. Each row groups identical offers and names the adventurer who receives the coins. Reserve 5 more coins if you have no starting glyph. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter glyphs.
 
-The historical [week-four calibration](reference/COVERAGE.md) sets relative glyph weights and fixed unit prices. The prototype does not fetch prices or expose hidden odds.
+The historical [week-four calibration](reference/COVERAGE.md) sets relative glyph weights. Unit prices follow the [crafting balance tests](ECONOMY.md). The prototype does not fetch prices or expose hidden odds.
 
 Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a Worn Ring, then filter by Worn Ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field Finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
 

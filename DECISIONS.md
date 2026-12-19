@@ -15,7 +15,7 @@
 - Both sides can buy secondhand gear. NPC trades are infrequent paid exchanges. Use desirability for ordinary disposal and the established 75/15/10 probabilities on departure. Expire unsold NPC listings at a fixed age.
 - Player listings persist until withdrawal or sale. Charge a listing fee and sales tax. Offer permanent capacity purchases.
 - Buyers choose the largest eligible improvement per coin and shop more often when stalled. Contracts come from a real equipment deficiency and require an equippable improvement. The guild creates the reward on delivery. Do not reserve the slot or NPC coins. Cancel on slot acquisition. Any matching item qualifies immediately.
-- Use manual purchases and fixed prices from the reference dataset. Keep introductory supplies available. Higher bases require NPC discoveries. Allow market consequences, preserving bankruptcy recovery.
+- Use manual purchases and fixed game prices. The reference dataset guides discovery weights. Keep introductory supplies available. Higher bases require NPC discoveries. Allow market consequences, preserving bankruptcy recovery.
 - Expose personal sales, expenditure, transfer and craft records, views, watchlists, currency price and supply history, levels, skills and gear use. Keep exact demand, wallets and individual valuations hidden.
 
 ## Equipment language
@@ -87,3 +87,7 @@ Runebound mail pairs Strength and Intelligence, Brigand vest pairs Strength and 
 ## M12.2 glyph names
 
 Use the nine names in CRAFTING.md throughout the game. Keep the existing internal identifiers, crafting rules, art, prices, weights and save format. Translate legacy purchase entries and crafting events only for display.
+
+## M13.1 crafting costs
+
+Set fixed glyph costs according to the value of the crafting action. Keep week-four scarcity weights, merchant fallback, fees and player control over pricing. Track pre-update inventory separately until used, oldest first. Keep the original investment on existing gear and preserve transaction records. The Forge shows the cost attributed to the next use. See ECONOMY.md for experimental prices and benchmarks.

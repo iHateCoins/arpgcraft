@@ -1,3 +1,4 @@
+import { orbs } from "../src/orbs.ts";
 import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -96,9 +97,9 @@ test("seeded additions use opposite slots and reroll replaces both", () => {
     1,
   );
   act(w, "use", 1);
-  assert.equal(w.coins, 43);
+  assert.equal(w.coins, 60 - orbs[1].cost);
   act(w, "exchange", 2);
   act(w, "use", 2);
   assert.equal(w.item.mods.length, 1);
-  assert.equal(w.coins, 10);
+  assert.equal(w.coins, 60 - orbs[1].cost - orbs[2].cost);
 });

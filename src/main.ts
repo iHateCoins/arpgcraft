@@ -47,7 +47,7 @@ import {
 } from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
-import { glyphHistory, orbs, accepts, rarity } from "./orbs.ts";
+import { nextGlyphCost, glyphHistory, orbs, accepts, rarity } from "./orbs.ts";
 import {
   baseName,
   itemName,
@@ -240,7 +240,7 @@ function tray(i: number) {
       "<em>" +
       (w.stock[o.id] ?? 0) +
       "</em></span>" +
-      `<span class="glyph-name">${o.name}</span>`,
+      `<span class="glyph-name">${o.name}${tab === 0 ? `<small class="unit-cost">${nextGlyphCost(w.legacyStock, o)} coins</small>` : ""}</span>`,
     i,
   );
 }
@@ -812,6 +812,12 @@ function showOrb(i: number) {
   if (tab === 0)
     return modal(
       head +
+        (owned
+          ? `<p>Next use adds ${nextGlyphCost(w.legacyStock, o)} coins to your investment.</p>`
+          : "") +
+        (w.legacyStock[o.id] && o.previousCost !== o.cost
+          ? `<p>Using earlier stock first (${w.legacyStock[o.id]} left). New purchases cost ${o.cost} coins each.</p>`
+          : "") +
         (!owned
           ? "<p>Restock in Stash → Currency or Market → Exchange.</p>"
           : ""),
