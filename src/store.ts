@@ -1,4 +1,4 @@
-import { skills, upgrade, type Buyer } from "./characters.ts";
+import { compatible, roleOf, upgrade, type Buyer } from "./characters.ts";
 import { itemName, catalogue, required, type Item } from "./items.ts";
 import { rarity } from "./orbs.ts";
 import { fee, tax, logItem, type Listing } from "./trade.ts";
@@ -42,11 +42,28 @@ export function observe(
 
   if (!first || affordableUpgrade || !item.book || required(item) > b.level)
     return;
-  const group = skills[b.skill];
+
   const slot = catalogue[item.base].slot;
-  if ((slot === "blade" || slot === "wand") && group.weapon !== slot) return;
+  if (!compatible(roleOf(b), item.base)) return;
   const hash = voice(b.name, item.book.id);
-  if (hash % 40 !== 0) return;
+  if (
+    hash %
+      ([
+        "blade",
+        "wand",
+        "bow",
+        "axe",
+        "staff",
+        "dagger",
+        "book",
+        "shield",
+        "quiver",
+      ].includes(slot)
+        ? 16
+        : 40) !==
+    0
+  )
+    return;
   const notes = (l.comments ??= []);
   if (
     notes.some((n) => n.buyer === b.name) ||
@@ -83,7 +100,7 @@ export function observe(
     time,
     price,
     buyer: b.name,
-    archetype: group.archetype,
+    archetype: roleOf(b),
     level: b.level,
     text,
   });
@@ -148,7 +165,7 @@ export function receipt(l: Listing, b: Buyer, time: number, old?: Item) {
     buyer: b.name,
     skill: b.skill,
     level: b.level,
-    archetype: skills[b.skill].archetype,
+    archetype: roleOf(b),
     replaced: old ? itemName(old) : undefined,
     price,
     fees,

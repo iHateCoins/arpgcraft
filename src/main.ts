@@ -1,3 +1,9 @@
+import {
+  classNames,
+  compatible,
+  roleOf,
+  type ClassName,
+} from "./characters.ts";
 import { objective, worldMap } from "./map.ts";
 let selectedRegion = -1;
 import { bestMedian, estimatedMedian } from "./appraisal.ts";
@@ -29,7 +35,14 @@ import {
 } from "./trade.ts";
 import { drops } from "./adventure.ts";
 import { fieldOffers } from "./game.ts";
-import { directory, filterBy, turn, showRegion } from "./directory.ts";
+import {
+  directory,
+  filterBy,
+  turn,
+  showRegion,
+  classGuide,
+  forClasses,
+} from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
 import { orbs, accepts, rarity } from "./orbs.ts";
@@ -186,6 +199,8 @@ function details(it: Item) {
     (it.level ?? 1) +
     " · Requires level " +
     required(it) +
+    "<br>" +
+    forClasses(it.base) +
     "</p>" +
     it.mods
       .map((m) => {
@@ -225,7 +240,13 @@ function visible() {
   const items = w.stash[chest].items.filter(
     (it) =>
       !filter ||
-      [baseName(it), it.unique, rarity(it), ...it.mods.map(bonus)]
+      [
+        baseName(it),
+        it.unique,
+        rarity(it),
+        forClasses(it.base),
+        ...it.mods.map(bonus),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(filter.toLowerCase()),
@@ -282,6 +303,8 @@ function inventory() {
             itemName(it) +
             "</h2>" +
             rarity(it) +
+            " · " +
+            forClasses(it.base) +
             " · Item Level " +
             (it.level ?? 1) +
             '</div><div class="row">' +
@@ -317,17 +340,30 @@ function shopIntro(field: boolean) {
   return `<div class="merchant-art"><h1>${field ? "Field Finds" : "Town Stock"}</h1></div>
  <div class="shopintro">${capacityBar()}<p>${text}</p></div>`;
 }
+let stockRole: ClassName | undefined;
+function classPicker() {
+  return `<select id="stock-class" aria-label="Equipment for class"><option value="">All classes</option>${classNames.map((role) => `<option ${stockRole === role ? "selected" : ""}>${role}</option>`).join("")}</select>${stockRole ? classGuide(stockRole) : ""}`;
+}
 function town() {
   return (
     shopIntro(false) +
+    classPicker() +
     '<h2 class="shopline">Worn set · Item level 1</h2><div class="stock">' +
     starters
+      .filter((base) => !stockRole || compatible(stockRole, base))
+      .sort(
+        (a, b) =>
+          Number(forClasses(a) === "All classes") -
+          Number(forClasses(b) === "All classes"),
+      )
       .map((base) => {
         const i = bases.indexOf(base);
         return button(
           equipmentIcon({ base }) +
             baseName({ base }) +
-            "<small>" +
+            '<span class="fit">' +
+            forClasses(base) +
+            "</span><small>" +
             (w.scrolls ? "1 scroll" : catalogue[base].cost + " coins") +
             "</small>",
           "buy",
@@ -342,7 +378,9 @@ function town() {
 let fieldBase = "",
   cheapest = false;
 function discoveries() {
-  const all = fieldOffers(w);
+  const all = fieldOffers(w).filter(
+    (o) => !stockRole || compatible(stockRole, o.base),
+  );
   const types = [...new Set(all.map((o) => o.base))].sort();
   if (!types.some((b) => b === fieldBase)) fieldBase = "";
   const offers = all.filter((o) => !fieldBase || o.base === fieldBase);
@@ -352,6 +390,7 @@ function discoveries() {
   const reserve = w.stock.awaken || w.stock.ignite ? 0 : 5;
   return (
     shopIntro(true) +
+    classPicker() +
     '<h2 class="shopline" id="expedition"></h2>' +
     (offers.length
       ? '<p class="offer-hint">One transfer left after purchase. Higher item levels unlock stronger rolls.</p>' +
@@ -360,7 +399,7 @@ function discoveries() {
           .map((o) =>
             button(
               equipmentIcon(o) +
-                `<span>${baseName(o)} · Lv ${o.level}<small>${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
+                `<span>${baseName(o)} · Lv ${o.level}<small>${forClasses(o.base)} · ${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
               "source",
               o.index,
               !spaceLeft(w) || !!w.scrolls || w.coins < o.cost + reserve,
@@ -451,6 +490,8 @@ function forge() {
     itemName(it) +
     "</h1>" +
     rarity(it) +
+    " · " +
+    forClasses(it.base) +
     " · Item Level " +
     (it.level ?? 1) +
     '</div><div class="rolls">' +
@@ -487,6 +528,8 @@ function requestText() {
     (o && b && !w.claimed
       ? "<small>" +
         o.name +
+        " · " +
+        roleOf(b) +
         " · " +
         b.skill +
         " · Lv " +
@@ -721,6 +764,7 @@ function navigate(n: number) {
   if (!loaded || busy) return;
   document.querySelector(".notice")?.remove();
   sheet.close();
+  if (n !== tab && (n === 7 || n === 8)) stockRole = undefined;
   if (n === 9) selectedRegion = -1;
   tab = n;
   advance(w, Date.now());
@@ -1042,7 +1086,7 @@ function interact(b: HTMLButtonElement) {
     case "filter":
       filter = filter
         ? ""
-        : (prompt("Search by item, rarity or modifier")?.trim() ?? "");
+        : (prompt("Search by item, class, rarity or modifier")?.trim() ?? "");
       break;
   }
   sheet.close();
@@ -1054,6 +1098,12 @@ function price(value = "") {
 }
 main.onchange = (e) => {
   const select = e.target;
+  if (select instanceof HTMLSelectElement && select.id === "stock-class") {
+    stockRole = classNames.find((role) => role === select.value);
+    fieldBase = "";
+    render(false);
+    return;
+  }
   if (select instanceof HTMLSelectElement && tab === 8) {
     if (select.id === "field-base") fieldBase = select.value;
     if (select.id === "field-order") cheapest = select.value === "price";

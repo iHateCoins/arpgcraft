@@ -13,5 +13,9 @@ export function salvage(i: number, shape = "") {
 }
 export function equipmentIcon(it: Pick<Item, "base" | "level">) {
   const i = bases.indexOf(it.base);
+  if (i >= 13) {
+    const cell = ((i - 13) % 8) + (isWorn(it) ? 0 : 8);
+    return `<span aria-hidden="true" class="gear class-art ${isWorn(it) ? "salvage" : ""}" style="background-position:${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / 3}%"></span>`;
+  }
   return isWorn(it) ? salvage(starters.indexOf(it.base), "g" + i) : icon(i);
 }

@@ -5,12 +5,17 @@ import { trace } from "./trade.ts";
 import { stateOf } from "./adventure.ts";
 import {
   skillNames,
-  skills,
+  classes,
+  classNames,
+  roleOf,
+  type ClassName,
+  compatible,
   sockets,
   supports,
   type Buyer,
 } from "./characters.ts";
 import {
+  type Base,
   baseName,
   starters,
   bases,
@@ -21,7 +26,16 @@ import {
 } from "./items.ts";
 import { rarity } from "./orbs.ts";
 
+export function forClasses(base: Base) {
+  const names = classNames.filter((role) => compatible(role, base));
+  return names.length === classNames.length ? "All classes" : names.join(" · ");
+}
+export function classGuide(role: ClassName) {
+  const c = classes[role];
+  return `<div class="class-guide"><b>${role}</b> · ${c.weapons}<br>${c.primary.map((k) => affixes[k].name).join(" + ")} · ${c.defenses.map((k) => affixes[k].name).join(" + ")}</div>`;
+}
 const options = {
+  Class: classNames,
   Region: [...regions.map((r) => r.name), "All cleared"],
   Status: ["Recovering", "At the gate", "Advancing", "Farming", "Veteran"],
   Skill: skillNames,
@@ -95,16 +109,19 @@ function profile(b: Buyer) {
     " · Lv " +
     b.level +
     "<small>" +
-    skills[b.skill].archetype +
+    roleOf(b) +
     " · " +
     b.skill +
     " · " +
     b.gear.length +
-    "/10 · " +
+    "/" +
+    (8 + classes[roleOf(b)].hands.length) +
+    " · " +
     stateOf(b) +
     '</small></summary><div class="links">' +
     links +
     "</div>" +
+    classGuide(roleOf(b)) +
     journey(b) +
     (gear || "<p>No enchanted equipment</p>") +
     "</details>"
@@ -121,6 +138,8 @@ export function directory(buyers: Buyer[]) {
   };
   const summary =
     '<details data-owner="population"><summary>Population and gear</summary><p>' +
+    hist(buyers.map(roleOf)) +
+    "</p><p>" +
     hist(buyers.map((b) => "Level " + b.level)) +
     "</p><p>" +
     hist(buyers.map((b) => b.skill)) +
@@ -130,6 +149,7 @@ export function directory(buyers: Buyer[]) {
   const f = filters;
   const results = buyers.filter(
     (b) =>
+      (!f.Class || roleOf(b) === f.Class) &&
       (!f.Region || f.Region === options.Region[b.cleared ?? 0]) &&
       (!f.Status || stateOf(b) === f.Status) &&
       (!f.Skill || f.Skill === b.skill) &&

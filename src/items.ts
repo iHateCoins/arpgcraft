@@ -14,6 +14,22 @@ export const bases = [
   "Braided belt",
   "Copper ring",
   "Glass pendant",
+  "Ash spellbook",
+  "Spirit battle axe",
+  "Elm bow",
+  "Hide quiver",
+  "Iron dagger",
+  "Oak war staff",
+  "Linen robe",
+  "Leather jerkin",
+  "Star grimoire",
+  "Runic spirit axe",
+  "Yew longbow",
+  "Hawk quiver",
+  "Fang dagger",
+  "Sun war staff",
+  "Astral robe",
+  "Forest jerkin",
 ] as const;
 export type Base = (typeof bases)[number];
 export const stats = [
@@ -29,10 +45,19 @@ export const stats = [
   "FireRes",
   "ColdRes",
   "LightningRes",
+  "Dexterity",
+  "Ward",
+  "Dodge",
 ] as const;
 type Stat = (typeof stats)[number];
 type Side = "Prefix" | "Suffix";
-type Slot =
+export type Slot =
+  | "book"
+  | "axe"
+  | "bow"
+  | "quiver"
+  | "dagger"
+  | "staff"
   | "amulet"
   | "ring"
   | "belt"
@@ -72,12 +97,31 @@ export const catalogue: Record<
   "Trail boots": { slot: "boots", level: 1, cost: 5, power: 3 },
   "Braided belt": { slot: "belt", level: 1, cost: 5, power: 3 },
   "Copper ring": { slot: "ring", level: 1, cost: 5, power: 3 },
+  "Ash spellbook": { slot: "book", level: 1, cost: 5, power: 3 },
+  "Spirit battle axe": { slot: "axe", level: 1, cost: 5, power: 3 },
+  "Elm bow": { slot: "bow", level: 1, cost: 5, power: 3 },
+  "Hide quiver": { slot: "quiver", level: 1, cost: 5, power: 3 },
+  "Iron dagger": { slot: "dagger", level: 1, cost: 5, power: 3 },
+  "Oak war staff": { slot: "staff", level: 1, cost: 5, power: 3 },
+  "Linen robe": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Leather jerkin": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Star grimoire": { slot: "book", level: 3, cost: 11, power: 6 },
+  "Runic spirit axe": { slot: "axe", level: 3, cost: 11, power: 6 },
+  "Yew longbow": { slot: "bow", level: 3, cost: 11, power: 6 },
+  "Hawk quiver": { slot: "quiver", level: 3, cost: 11, power: 6 },
+  "Fang dagger": { slot: "dagger", level: 3, cost: 11, power: 6 },
+  "Sun war staff": { slot: "staff", level: 3, cost: 11, power: 6 },
+  "Astral robe": { slot: "body", level: 3, cost: 11, power: 6 },
+  "Forest jerkin": { slot: "body", level: 3, cost: 11, power: 6 },
   "Glass pendant": { slot: "amulet", level: 1, cost: 5, power: 3 },
 };
 export const families: Record<
   Stat,
   { side: Side; weights: Record<"blade" | "wand" | "shield", number> }
 > = {
+  Dexterity: { side: "Prefix", weights: { blade: 0, wand: 0, shield: 0 } },
+  Ward: { side: "Suffix", weights: { blade: 0, wand: 0, shield: 0 } },
+  Dodge: { side: "Suffix", weights: { blade: 0, wand: 0, shield: 0 } },
   Might: { side: "Prefix", weights: { blade: 5, wand: 1, shield: 2 } },
   Focus: { side: "Prefix", weights: { blade: 1, wand: 5, shield: 2 } },
   Life: { side: "Prefix", weights: { blade: 2, wand: 2, shield: 5 } },
@@ -114,24 +158,149 @@ export function required(item: Item) {
     ...item.mods.map((m) => band(m).required),
   );
 }
+// New families keep their own weights and share the same tier ladder.
+export function bodyDefense(base: Base) {
+  if (base === "Linen robe" || base === "Astral robe") return "Ward";
+  if (base === "Leather jerkin" || base === "Forest jerkin") return "Dodge";
+  return "Guard";
+}
+const profiles = {
+  book: {
+    Focus: 6,
+    Life: 3,
+    Mana: 5,
+    Ember: 2,
+    Ward: 6,
+    Resolve: 3,
+    Haste: 2,
+    FireRes: 2,
+    ColdRes: 2,
+    LightningRes: 2,
+  },
+  axe: {
+    Might: 5,
+    Focus: 5,
+    Life: 2,
+    Ember: 4,
+    Haste: 3,
+    Precision: 3,
+    Guard: 3,
+    Ward: 3,
+  },
+  bow: {
+    Dexterity: 6,
+    Life: 2,
+    Ember: 3,
+    Might: 1,
+    Haste: 5,
+    Precision: 5,
+    Dodge: 3,
+    Resolve: 1,
+  },
+  quiver: {
+    Dexterity: 5,
+    Life: 4,
+    Ember: 3,
+    Haste: 4,
+    Precision: 4,
+    Dodge: 4,
+    ColdRes: 2,
+    FireRes: 2,
+    LightningRes: 2,
+  },
+  dagger: {
+    Dexterity: 5,
+    Might: 4,
+    Life: 2,
+    Ember: 3,
+    Precision: 6,
+    Haste: 5,
+    Dodge: 3,
+    Guard: 2,
+  },
+  staff: {
+    Focus: 4,
+    Dexterity: 4,
+    Mana: 3,
+    Life: 2,
+    Ember: 2,
+    Haste: 4,
+    Precision: 3,
+    Ward: 4,
+    Dodge: 4,
+  },
+  Ward: {
+    Focus: 5,
+    Dexterity: 2,
+    Mana: 4,
+    Life: 5,
+    Ward: 6,
+    Resolve: 3,
+    FireRes: 2,
+    ColdRes: 2,
+    LightningRes: 2,
+  },
+  Dodge: {
+    Dexterity: 5,
+    Might: 3,
+    Life: 5,
+    Ember: 1,
+    Dodge: 6,
+    Haste: 2,
+    FireRes: 2,
+    ColdRes: 2,
+    LightningRes: 2,
+  },
+} satisfies Record<string, Partial<Record<Stat, number>>>;
+function profileFor(base: Base): Partial<Record<Stat, number>> | undefined {
+  const slot = catalogue[base].slot;
+  if (slot === "body") {
+    const key = bodyDefense(base);
+    if (key !== "Guard") return profiles[key];
+  }
+  if (
+    slot === "book" ||
+    slot === "axe" ||
+    slot === "bow" ||
+    slot === "quiver" ||
+    slot === "dagger" ||
+    slot === "staff"
+  )
+    return profiles[slot];
+}
 export function pool(item: Item, rarity: "magic" | "rare" = "magic") {
   const base = catalogue[item.base],
     level = item.level ?? base.level;
   if (!Number.isInteger(level) || level < base.level)
     throw Error("Invalid item level");
+  const profile = profileFor(item.base);
   return stats.flatMap((stat) => {
     const { side, weights } = families[stat];
     const group =
       base.slot === "blade" || base.slot === "wand" || base.slot === "shield"
         ? base.slot
         : null;
-    const affinity = group
-      ? weights[group]
-      : ["ring", "amulet"].includes(base.slot)
-        ? 3
-        : ["gloves", "boots"].includes(base.slot)
-          ? weights.blade
-          : weights.shield;
+    const affinity = profile
+      ? profile[stat]
+      : stat === "Dexterity"
+        ? ["gloves", "boots", "ring", "amulet", "belt"].includes(base.slot)
+          ? 3
+          : 0
+        : stat === "Dodge"
+          ? base.slot === "boots"
+            ? 5
+            : 0
+          : stat === "Ward"
+            ? base.slot === "gloves"
+              ? 5
+              : 0
+            : group
+              ? weights[group]
+              : ["ring", "amulet"].includes(base.slot)
+                ? 3
+                : ["gloves", "boots"].includes(base.slot)
+                  ? weights.blade
+                  : weights.shield;
     if (!affinity || item.mods.some((m) => m.stat === stat)) return [];
     const count = item.mods.filter(
       (m) => families[m.stat].side === side,
@@ -174,6 +343,14 @@ const worn: Partial<Record<Base, string>> = {
   "Braided belt": "Worn Belt",
   "Copper ring": "Worn Ring",
   "Glass pendant": "Worn Pendant",
+  "Ash spellbook": "Worn Spellbook",
+  "Spirit battle axe": "Worn Spirit Axe",
+  "Elm bow": "Worn Bow",
+  "Hide quiver": "Worn Quiver",
+  "Iron dagger": "Worn Dagger",
+  "Oak war staff": "Worn War Staff",
+  "Linen robe": "Worn Robe",
+  "Leather jerkin": "Worn Jerkin",
 };
 export const starters = bases.filter((base) => catalogue[base].level === 1);
 type Identity = Pick<Item, "base" | "level">;

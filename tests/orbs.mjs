@@ -2,7 +2,7 @@ import { retrieve } from "../src/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, start, advance } from "../src/game.ts";
-import { band, bases, families } from "../src/items.ts";
+import { band, bases, families, catalogue } from "../src/items.ts";
 import { orbs, rarity } from "../src/orbs.ts";
 
 function fresh(seed = 12, base = 0) {
@@ -12,7 +12,7 @@ function fresh(seed = 12, base = 0) {
   w.buyers = w.buyers.slice(0, 1);
   w.buyers[0].level = 3;
   w.buyers[0].finds = { orbs: Object.fromEntries(orbs.map((o) => [o.id, 10])) };
-  if ([3, 4, 5].includes(base)) {
+  if (catalogue[bases[base]].level > 1) {
     w.buyers[0].finds.base = { base: bases[base], level: 3 };
     act(w, "source", 0);
   } else act(w, "buy", base);

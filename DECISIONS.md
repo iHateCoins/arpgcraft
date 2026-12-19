@@ -62,3 +62,18 @@ The forge shows compatible orbs in color when owned and grayscale when depleted.
 - Each boss has a separate shared cooldown of 24 world hours, including time away. Every winner independently rolls 5% for its account-bound unique. A better copy can replace an existing copy. Relics cannot circulate or be modified and are destroyed on replacement or departure.
 - Death costs XP within the current level only. Challengers continue adventuring and can return after improvement. Failed defenses affect shopping and contract requests. The Artificer helps through ordinary trade and contracts.
 - Prototype tuning includes six regions, ten party slots, one minute to assemble an initial undersized party and a 12-minute world day. Retry after gaining a level, 10% gear score or 15 resistance points in the relevant element. Region gates constrain levels and field finds. A clear adds two potential field levels within the new cap. Relics aid combat but do not raise the raw gear ceiling for XP.
+
+## M12 adventurer classes
+
+| Class | Damage attributes | Weapon setup | Defenses |
+| --- | --- | --- | --- |
+| Knight | Strength | Sword and shield | Armour |
+| Sorcerer | Intelligence | Wand and spellbook | Ward |
+| Battlemage | Intelligence and Strength | Spirit battle axe | Ward and Armour |
+| Ranger | Dexterity | Bow and quiver | Dodge |
+| Rogue | Dexterity and Strength | Two daggers | Dodge and Armour |
+| Monk | Intelligence and Dexterity | War staff | Dodge and Ward |
+
+The Artificer remains the only crafter. New arrivals randomly select a class, then a skill and compatible supports. The active skill identifies the class in saves. Buyers can upgrade either hand separately. The battle axe and staff occupy both hands, so those profiles show nine pieces at full equipment. Rogue upgrades compare both daggers. Coats, robes and jerkins match Armour, Ward and Dodge respectively. Hybrid classes may choose either matching body family. Other wearable slots are shared.
+
+Prototype assumptions include equal class chances, an unarmed encounter damage penalty, Ward as extra effective health and Dodge as average avoidance. These values need playtesting. M11 characters with gear or campaign milestones retain their skills. Legacy Sorcerers can keep a shield or coat until replaced. Idle, unequipped adventurers can take new classes during migration.

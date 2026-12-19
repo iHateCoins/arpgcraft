@@ -1040,3 +1040,34 @@ nav:not([hidden]) {
   padding: 12px 0;
   cursor: pointer;
 }
+
+.gear.class-art,
+.gear.salvage.class-art {
+  background-image: url("./images/classes.webp");
+  background-size: 400% 400%;
+}
+.gear.class-art,
+.gear.class-art.salvage,
+.scene .gear.class-art {
+  filter: url(#ink) drop-shadow(0 4px 4px #000a);
+}
+.stock .fit {
+  color: #dfbd8a;
+  font: 13px/1.2 Georgia;
+  margin-top: auto;
+}
+.stock button[data-action="buy"] {
+  min-width: 0;
+  align-items: center;
+}
+.class-guide {
+  margin: 8px 0;
+  padding: 10px;
+  color: #edce9f;
+  background: #160f09;
+  border-left: 2px solid #ae7c43;
+  font: 16px/1.45 Georgia;
+}
+#stock-class {
+  margin: 10px 0;
+}

@@ -1,6 +1,6 @@
 import { regions, fieldLevel, encounters } from "./realm.ts";
 import { handleFind, discover, dispose, type Lot } from "./trade.ts";
-import { evaluate, skills, skillNames, type Buyer } from "./characters.ts";
+import { evaluate, skills, pickSkill, type Buyer } from "./characters.ts";
 import { catalogue, type Base, type Item } from "./items.ts";
 import { orbs, type Stock } from "./orbs.ts";
 import type { World } from "./game.ts";
@@ -129,7 +129,7 @@ function replace(w: World, i: number, time: number) {
   a.estates = a.estates.filter((l) => l.seller !== b.name);
   for (const item of [...items, ...active.map((l) => l.item)])
     dispose(w, b, item, time, true);
-  const skill = skillNames[Math.floor(rand(a) * skillNames.length)];
+  const skill = pickSkill(() => rand(a));
   const options = skills[skill].options;
   w.buyers[i] = {
     name: "Wayfarer" + (a.quits + a.retirements),

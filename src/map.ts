@@ -40,7 +40,8 @@ export function journey(b: Buyer) {
       : "All regions cleared";
   return `<div class="vitals"><b>Gear score ${v.gearScore} · HP ${v.hp}</b><p>${status}</p>
  ${b.level < 100 ? "XP " + (b.xp ?? 0) + " / " + (200 + b.level * 10) + " · " : ""}Deaths ${b.deaths ?? 0} · Bosses ${i}/6<br>
- Armour ${Math.round(v.armour)} · Physical ${Math.round(v.physical)} · Spell ${Math.round(v.spell)}<br>
+ Str ${v.attributes.Might} · Int ${v.attributes.Focus} · Dex ${v.attributes.Dexterity}<br>
+ Armour ${Math.round(v.armour)} · Ward ${Math.round(v.ward)} · Dodge ${Math.round(v.evasion * 100)}%<br>Physical ${Math.round(v.physical)} · Spell ${Math.round(v.spell)}<br>
  Fire ${v.resists.FireRes}% · Cold ${v.resists.ColdRes}% · Lightning ${v.resists.LightningRes}%</div>`;
 }
 type Battle = NonNullable<Realm["raids"][number]["last"]>;
@@ -80,8 +81,8 @@ export function worldMap(w: World, selection: number) {
   const advice = first
     ? opening
     : stalled
-      ? `${stalled} recovering. Craft ${res}, life and armour. Check Contracts for requests. A level, 10% more gear score or 15 more resistance points earns a retry.`
-      : `Forge bucklers, rings or coats with ${res}. A weapon and a second piece give fighters a better chance against ${r.boss}.`;
+      ? `${stalled} recovering. Craft ${res}, life and class defenses. Check Contracts for requests. A level, 10% more gear score or 15 more resistance points earns a retry.`
+      : `Forge rings, robes or coats with ${res}. A weapon and a second piece give fighters a better chance against ${r.boss}.`;
   const pins = regions
     .map(
       (x, n) =>

@@ -167,9 +167,11 @@ function strength(b: Buyer, i: number) {
   const v = evaluate(b)!,
     r = regions[i];
   const defense =
-    ((v.hp / (10 + r.level)) * (1 + v.armour / (35 + r.level * 2))) /
+    (((v.hp + v.ward * 1.2) / (10 + r.level)) *
+      (1 + v.mitigation / (35 + r.level * 2))) /
+    (1 - v.evasion) /
     (1 - v.resists[r.stat] / 100);
-  const attack = v.offense / (4 + r.level * 1.6);
+  const attack = (v.armed ? v.offense : v.offense * 0.35) / (4 + r.level * 1.6);
   return (
     0.32 * Math.sqrt(attack) +
     0.4 * Math.sqrt(defense) +

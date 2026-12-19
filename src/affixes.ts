@@ -3,6 +3,18 @@ import { stats, type Mod } from "./items.ts";
 // The keys also occur in saved gear, outstanding orders and historical rolls.
 type Stat = Mod["stat"];
 export const affixes: Record<Stat, { name: string; effect: string }> = {
+  Dexterity: {
+    name: "Dexterity",
+    effect: "Increases damage for Rangers, Rogues and Monks.",
+  },
+  Ward: {
+    name: "Ward",
+    effect: "Absorbs incoming damage for Sorcerers, Battlemages and Monks.",
+  },
+  Dodge: {
+    name: "Dodge Rating",
+    effect: "Helps Rangers, Rogues and Monks avoid incoming damage.",
+  },
   FireRes: {
     name: "Fire Resistance",
     effect: "Reduces fire damage in encounters, up to 75%.",
@@ -17,12 +29,11 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Might: {
     name: "Strength",
-    effect:
-      "Increases melee damage and helps meet blade and shield requirements.",
+    effect: "Increases damage for Knights, Battlemages and Rogues.",
   },
   Focus: {
     name: "Intelligence",
-    effect: "Increases spell damage and helps meet wand requirements.",
+    effect: "Increases damage for Sorcerers, Battlemages and Monks.",
   },
   Life: {
     name: "Maximum Life",
@@ -39,7 +50,8 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Guard: {
     name: "Armour",
-    effect: "Improves defense and increases Shield Bash damage.",
+    effect:
+      "Protects Knights, Battlemages and Rogues. Also increases Shield Bash damage.",
   },
   Ember: {
     name: "Fire Damage",

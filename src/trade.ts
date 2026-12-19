@@ -1,8 +1,23 @@
 import type { Impression, Receipt } from "./store.ts";
 import { historyText } from "./affixes.ts";
 import type { World } from "./game.ts";
-import { upgrade, skills, evaluate, type Buyer } from "./characters.ts";
-import { bases, catalogue, draw, type Item } from "./items.ts";
+import {
+  upgrade,
+  classes,
+  roleOf,
+  capacityFor,
+  fittedSlot,
+  evaluate,
+  type Buyer,
+} from "./characters.ts";
+import {
+  bases,
+  starters,
+  bodyDefense,
+  catalogue,
+  draw,
+  type Item,
+} from "./items.ts";
 import { rarity, orbs } from "./orbs.ts";
 
 export const player = "Artificer";
@@ -158,7 +173,8 @@ export function discover(level: number, random: () => number): Item {
 function cancel(w: World, b: Buyer, it: Item) {
   if (
     w.order?.name === b.name &&
-    catalogue[bases[w.contract]].slot === catalogue[it.base].slot
+    fittedSlot(catalogue[bases[w.contract]].slot) ===
+      fittedSlot(catalogue[it.base].slot)
   )
     w.claimed = true;
 }
@@ -258,16 +274,25 @@ export function orderFor(w: World) {
   }
   for (let i = 0; i < buyers.length; i++) {
     const b = buyers[(first + i) % buyers.length];
-    const weapon = skills[b.skill].weapon;
-    const slots =
-      weapon === "blade"
-        ? [0, 2, 7, 6, 8, 9, 10, 11, 12]
-        : [1, 2, 7, 6, 8, 9, 10, 11, 12];
+    const spec = classes[roleOf(b)];
+    const defense = spec.defenses[first % spec.defenses.length];
+    const body = starters.find(
+      (x) => catalogue[x].slot === "body" && bodyDefense(x) === defense,
+    )!;
+    const hands = spec.hands.map((h) =>
+      bases.indexOf(starters.find((x) => catalogue[x].slot === h)!),
+    );
+    const slots = [
+      ...new Set([...hands, bases.indexOf(body), 6, 8, 9, 10, 11, 12]),
+    ];
+    const matching = (n: number) =>
+      b.gear.filter(
+        (g) =>
+          fittedSlot(catalogue[g.base].slot) ===
+          fittedSlot(catalogue[bases[n]].slot),
+      );
     const missing = slots.filter(
-      (n) =>
-        b.gear.filter(
-          (g) => catalogue[g.base].slot === catalogue[bases[n]].slot,
-        ).length < (n === 11 ? 2 : 1),
+      (n) => matching(n).length < capacityFor(catalogue[bases[n]].slot),
     );
     if (!missing.length && !evaluate(b)) continue;
     const ordered = missing.length
@@ -275,36 +300,39 @@ export function orderFor(w: World) {
       : slots.slice().sort((x, y) => {
           const contribution = (n: number) =>
             Math.max(
-              ...b.gear
-                .filter(
-                  (g) => catalogue[g.base].slot === catalogue[bases[n]].slot,
-                )
-                .map(
-                  (g) =>
-                    evaluate(b)!.score -
-                    (evaluate(
-                      b,
-                      b.gear.filter((it) => it !== g),
-                    )?.score ?? 0),
-                ),
+              ...matching(n).map(
+                (g) =>
+                  evaluate(b)!.score -
+                  (evaluate(
+                    b,
+                    b.gear.filter((it) => it !== g),
+                  )?.score ?? 0),
+              ),
             );
           return contribution(x) - contribution(y);
         });
     const index = b.setback
-      ? (ordered.find((n) => [2, 6, 7, 10, 11, 12].includes(n)) ?? 11)
+      ? (ordered.find((n) =>
+          [2, 6, 7, 10, 11, 12, 13, 16, 19, 20].includes(n),
+        ) ?? 11)
       : ordered[missing.length ? first % missing.length : 0];
     w.contract = index;
+    const slot = catalogue[bases[index]].slot;
     const stat =
       b.setback?.stat ??
-      (index < 2
-        ? weapon === "blade"
-          ? "Might"
-          : "Focus"
-        : index === 2
+      (slot === "body"
+        ? defense
+        : slot === "shield"
           ? "Guard"
-          : index === 8
-            ? "Haste"
-            : "Life");
+          : slot === "book"
+            ? "Ward"
+            : slot === "quiver"
+              ? "Dodge"
+              : hands.includes(index)
+                ? spec.primary[first % spec.primary.length]
+                : slot === "gloves"
+                  ? "Haste"
+                  : "Life");
     w.order = {
       name: b.name,
       stat,

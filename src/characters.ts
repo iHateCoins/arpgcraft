@@ -1,42 +1,137 @@
 import { resistValue, speedPercent } from "./affixes.ts";
 import type { Finds } from "./adventure.ts";
-import { catalogue, required, type Item } from "./items.ts";
+import {
+  catalogue,
+  required,
+  bodyDefense,
+  type Slot,
+  type Base,
+  type Item,
+} from "./items.ts";
+export const classes = {
+  Knight: {
+    primary: ["Might"],
+    hands: ["blade", "shield"],
+    weapons: "Sword & shield",
+    defenses: ["Guard"],
+  },
+  Sorcerer: {
+    primary: ["Focus"],
+    hands: ["wand", "book"],
+    weapons: "Wand & spellbook",
+    defenses: ["Ward"],
+  },
+  Battlemage: {
+    primary: ["Focus", "Might"],
+    hands: ["axe"],
+    weapons: "Spirit battle axe",
+    defenses: ["Ward", "Guard"],
+  },
+  Ranger: {
+    primary: ["Dexterity"],
+    hands: ["bow", "quiver"],
+    weapons: "Bow & quiver",
+    defenses: ["Dodge"],
+  },
+  Rogue: {
+    primary: ["Dexterity", "Might"],
+    hands: ["dagger", "dagger"],
+    weapons: "Dual daggers",
+    defenses: ["Dodge", "Guard"],
+  },
+  Monk: {
+    primary: ["Focus", "Dexterity"],
+    hands: ["staff"],
+    weapons: "War staff",
+    defenses: ["Dodge", "Ward"],
+  },
+} as const;
+export type ClassName = keyof typeof classes;
+export const classNames = Object.keys(classes) as ClassName[];
 export const skills = {
   Cleave: {
     color: "red",
-    weapon: "blade",
+    role: "Knight",
     archetype: "Ravager",
     options: ["Drive", "Keen", "Tempo"],
   },
   "Ash arc": {
     color: "green",
-    weapon: "blade",
+    role: "Knight",
     archetype: "Duelist",
     options: ["Cinders", "Keen", "Tempo"],
   },
   Starfall: {
     color: "blue",
-    weapon: "wand",
+    role: "Sorcerer",
     archetype: "Seer",
     options: ["Depth", "Tempo", "Keen"],
   },
   "Coal storm": {
     color: "red",
-    weapon: "wand",
+    role: "Sorcerer",
     archetype: "Kindler",
     options: ["Depth", "Cinders", "Tempo"],
   },
   "Shield bash": {
     color: "red",
-    weapon: "blade",
+    role: "Knight",
     archetype: "Warden",
     options: ["Drive", "Bulwark", "Tempo"],
   },
   "Spirit call": {
     color: "blue",
-    weapon: "wand",
+    role: "Sorcerer",
     archetype: "Binder",
     options: ["Depth", "Bulwark", "Cinders"],
+  },
+  "Rune cleave": {
+    role: "Battlemage",
+    color: "red",
+    archetype: "Runebreaker",
+    options: ["Drive", "Depth", "Keen"],
+  },
+  "Ember sweep": {
+    role: "Battlemage",
+    color: "blue",
+    archetype: "Emberguard",
+    options: ["Cinders", "Bulwark", "Tempo"],
+  },
+  "Piercing shot": {
+    role: "Ranger",
+    color: "green",
+    archetype: "Marksman",
+    options: ["Keen", "Tempo", "Bulwark"],
+  },
+  "Flame volley": {
+    role: "Ranger",
+    color: "green",
+    archetype: "Firebrand",
+    options: ["Cinders", "Tempo", "Keen"],
+  },
+  "Twin strike": {
+    role: "Rogue",
+    color: "green",
+    archetype: "Cutthroat",
+    options: ["Drive", "Keen", "Tempo"],
+  },
+  "Shadow step": {
+    role: "Rogue",
+    color: "green",
+    archetype: "Shade",
+    options: ["Bulwark", "Tempo", "Keen"],
+  },
+  "Storm palm": {
+    role: "Monk",
+    color: "blue",
+    archetype: "Tempest",
+    options: ["Depth", "Tempo", "Keen"],
+  },
+  "Sun wheel": {
+    role: "Monk",
+    color: "green",
+    archetype: "Dawnkeeper",
+    options: ["Bulwark", "Cinders", "Depth"],
   },
 } as const;
 export const supports = {
@@ -74,6 +169,44 @@ export type Buyer = {
   finds?: Finds;
 };
 export const skillNames = Object.keys(skills) as Skill[];
+export const roleOf = (b: Buyer) => skills[b.skill].role;
+const byRole = classNames.map((name) =>
+  skillNames.filter((n) => skills[n].role === name),
+);
+export function pickSkill(random: () => number) {
+  const options = byRole[Math.floor(random() * byRole.length)];
+  return options[Math.floor(random() * options.length)];
+}
+const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
+export function compatible(role: ClassName, base: Base) {
+  const slot = catalogue[base].slot;
+  if (slot === "body")
+    return classes[role].defenses.some((d) => d === bodyDefense(base));
+  return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
+}
+export function fittedSlot(slot: Slot) {
+  return slot === "shield" || slot === "book" || slot === "quiver"
+    ? "offhand"
+    : slot;
+}
+export const capacityFor = (slot: Slot) =>
+  slot === "ring" || slot === "dagger" ? 2 : 1;
+export function migrateClasses(buyers: Buyer[], seed: number, client?: string) {
+  const generated = generate(seed);
+  for (const [i, b] of buyers.entries()) {
+    if (
+      !generated[i] ||
+      b.name === client ||
+      b.gear.length ||
+      b.trial !== undefined ||
+      b.cleared ||
+      b.setback
+    )
+      continue;
+    b.skill = generated[i].skill;
+    b.links = generated[i].links;
+  }
+}
 export const population = 500;
 const roots =
   "Alder Ash Briar Cinder Crow Dawn Dusk Ember Fen Flint Frost Glen Hart Ivy Jade Lark Moss Oak Pine Reed Rose Sable Sage Snow Thorn".split(
@@ -105,8 +238,7 @@ export function generate(seed: number, prior: Buyer[] = []) {
   const free = names.filter((n) => !taken.has(n));
   return Array.from({ length: population }, (_, i): Buyer => {
     const old = prior[i];
-    const skill =
-      old?.skill ?? (i === 0 ? "Cleave" : skillNames[pick(skillNames.length)]);
+    const skill = old?.skill ?? (i === 0 ? "Cleave" : pickSkill(random));
     const options: Support[] = [...skills[skill].options];
     const links: Support[] = [];
     const size = 1 + pick(3);
@@ -125,6 +257,9 @@ export function generate(seed: number, prior: Buyer[] = []) {
 }
 export function evaluate(b: Buyer, gear = b.gear) {
   const v = {
+    Dexterity: 0,
+    Ward: 0,
+    Dodge: 0,
     Might: 0,
     Focus: 0,
     Life: 0,
@@ -138,7 +273,11 @@ export function evaluate(b: Buyer, gear = b.gear) {
     ColdRes: 0,
     LightningRes: 0,
   };
-  const weapon = skills[b.skill].weapon;
+  const role = roleOf(b),
+    spec = classes[role];
+  const armored = spec.defenses.some((x) => x === "Guard"),
+    warded = spec.defenses.some((x) => x === "Ward"),
+    agile = spec.defenses.some((x) => x === "Dodge");
   let hit = 3,
     block = 3;
   let strengthOfGear = 0;
@@ -146,14 +285,26 @@ export function evaluate(b: Buyer, gear = b.gear) {
   for (const item of gear) {
     const d = catalogue[item.base];
     if (required(item) > b.level) return null;
-    const count = (seen.get(d.slot) ?? 0) + 1;
-    if (count > (d.slot === "ring" ? 2 : 1)) return null;
-    seen.set(d.slot, count);
-    if (d.slot === "blade" || d.slot === "wand") {
-      if (d.slot !== weapon) return null;
-      hit = d.power;
+    // Existing sorcerers can keep a legacy shield or coat until that slot is replaced.
+    if (
+      !compatible(role, item.base) &&
+      !(
+        role === "Sorcerer" &&
+        (d.slot === "shield" || item.base === "Quilted coat") &&
+        b.gear.includes(item)
+      )
+    )
+      return null;
+    const slot = fittedSlot(d.slot);
+    const count = (seen.get(slot) ?? 0) + 1;
+    if (count > capacityFor(d.slot)) return null;
+    seen.set(slot, count);
+    if (hands.has(d.slot)) {
+      if (d.slot === "shield") block = d.power;
+      else if (d.slot === "book") v.Ward += d.power - 3;
+      else hit += d.power - 3;
     }
-    if (d.slot === "shield") block = d.power;
+    if (d.slot === "body") v[bodyDefense(item.base)] += d.power - 3;
     strengthOfGear += d.power - 3;
     for (const m of item.mods) {
       const resistance =
@@ -166,25 +317,51 @@ export function evaluate(b: Buyer, gear = b.gear) {
   }
   // Innate attributes let specialists equip their own weapons. A heavy shield
   // may depend on strength from other pieces. Never count its own bonus.
-  const strength = b.level + (weapon === "blade" ? 3 : 0) + v.Might;
-  const intellect = b.level + (weapon === "wand" ? 3 : 0) + v.Focus;
+  const attributes = {
+    Might: b.level + v.Might,
+    Focus: b.level + v.Focus,
+    Dexterity: b.level + v.Dexterity,
+  };
+  for (const stat of spec.primary) attributes[stat] += 3;
   for (const item of gear) {
     const d = catalogue[item.base];
     if (d.level < 3) continue;
-    const attr = d.slot === "wand" ? "Focus" : "Might";
-    const inherent = attr === "Focus" ? intellect : strength;
-    if (inherent - (item.mods.find((m) => m.stat === attr)?.value ?? 0) < 5)
-      return null;
+    const needs =
+      d.slot === "shield"
+        ? (["Might"] as const)
+        : d.slot === "body"
+          ? bodyDefense(item.base) === "Ward"
+            ? (["Focus"] as const)
+            : (["Dexterity"] as const)
+          : spec.primary;
+    for (const attr of needs)
+      if (
+        attributes[attr] -
+          (item.mods.find((m) => m.stat === attr)?.value ?? 0) <
+        5
+      )
+        return null;
   }
   const has = (s: Support) => Number(b.links.includes(s));
-  const caster = weapon === "wand";
-  const guard = block + v.Guard * (1 + 0.45 * has("Bulwark"));
+  const caster = warded;
+  const boost = 1 + 0.45 * has("Bulwark");
+  const guard = armored ? block + v.Guard * boost : 0;
+  const ward = warded ? v.Ward * boost : 0;
+  const dodge = agile ? v.Dodge * boost : 0;
+  // Ward absorbs an opening hit. Dodge is expected avoidance rather than a second random roll.
+  const evasion = dodge / (dodge + 25 + b.level);
+  const mitigation = armored ? guard : 3;
   const element =
     v.Ember *
     (0.35 +
       has("Cinders") +
       Number(b.skill === "Ash arc" || b.skill === "Coal storm"));
-  const primary = caster ? v.Focus : v.Might * (1 + 0.5 * has("Drive"));
+  const primary =
+    spec.primary.reduce<number>(
+      (sum, stat) =>
+        sum + v[stat] * (stat === "Might" ? 1 + 0.5 * has("Drive") : 1),
+      0,
+    ) / Math.sqrt(spec.primary.length);
   const speed = 1 + v.Haste * (speedPercent / 100 + 0.04 * has("Tempo"));
   const critical = 1 + v.Precision * (0.035 + 0.055 * has("Keen"));
   const extra =
@@ -203,7 +380,9 @@ export function evaluate(b: Buyer, gear = b.gear) {
     LightningRes: Math.min(75, v.LightningRes),
   };
   const resistTotal = resists.FireRes + resists.ColdRes + resists.LightningRes;
-  const defense = hp * (1 + guard * 0.08) + resistTotal * 0.22;
+  const defense =
+    ((hp + ward * 1.2) * (1 + mitigation * 0.08)) / (1 - evasion) +
+    resistTotal * 0.22;
   const sustain =
     5 +
     Math.min(10, v.Resolve) +
@@ -234,10 +413,16 @@ export function evaluate(b: Buyer, gear = b.gear) {
     score,
     gearScore,
     hp,
+    armed: seen.has(spec.hands[0]),
     armour: guard,
+    ward,
+    dodge,
+    evasion,
+    mitigation,
+    attributes,
     resists,
-    physical: caster ? 0 : offense,
-    spell: caster ? offense : 0,
+    physical: role === "Sorcerer" ? 0 : caster ? offense / 2 : offense,
+    spell: caster ? (role === "Sorcerer" ? offense : offense / 2) : 0,
   };
 }
 
@@ -249,14 +434,17 @@ export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
   if (price > b.coins || (!gift && price < 1) || required(item) > b.level)
     return null;
   const slot = catalogue[item.base].slot;
-  const matching = b.gear.filter((g) => catalogue[g.base].slot === slot);
+  if (!compatible(roleOf(b), item.base)) return null;
+  const matching = b.gear.filter(
+    (g) => fittedSlot(catalogue[g.base].slot) === fittedSlot(slot),
+  );
   const duplicate =
     item.relic === undefined
       ? undefined
       : b.gear.find((g) => g.relic === item.relic);
   const choices = duplicate
     ? [duplicate]
-    : matching.length < (slot === "ring" ? 2 : 1)
+    : matching.length < capacityFor(slot)
       ? [undefined]
       : matching;
   const before = evaluate(b)?.score ?? 0;

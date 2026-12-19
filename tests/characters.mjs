@@ -72,7 +72,8 @@ test("replacing an attribute provider cannot disable another slot", () => {
   const belt = gear(10, "Might", 2),
     shield = gear(5, "Might", 4);
   assert.equal(evaluate(caster, [shield]), null);
-  assert.ok(evaluate(caster, [belt, shield]));
+  assert.equal(evaluate(caster, [belt, shield]), null);
+  assert.ok(evaluate({ ...caster, gear: [belt, shield] }));
   assert.equal(
     upgrade({ ...caster, gear: [belt, shield] }, gear(10, "Focus", 5), 1),
     null,

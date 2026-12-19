@@ -29,13 +29,7 @@ test("infrequent feedback is replayable, tied to old prices and restricted to re
       l.comments.length <= 5 &&
       l.comments.length < l.seen.length,
   );
-  assert(
-    l.comments.every(
-      (n) =>
-        n.price === 150 &&
-        ["Ravager", "Duelist", "Warden"].includes(n.archetype),
-    ),
-  );
+  assert(l.comments.every((n) => n.price === 150 && n.archetype === "Knight"));
   assert(reprice(w, l, 88));
   assert.equal(l.seen.length, 0);
   assert(l.comments.every((n) => n.price === 150));

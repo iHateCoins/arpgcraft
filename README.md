@@ -2,7 +2,9 @@
 
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
-## M11 prototype
+## M12 prototype
+
+Choose a class in Town Stock or Field Finds to see its weapon setup, attributes, defenses and compatible bases. Try Ranger for a bow, quiver and jerkin. In Adventurers, combine the Class and Status filters to find recovering buyers. Inspect a profile to see the effects of equipment. See [class rules](DECISIONS.md#m12-adventurer-classes) for all six loadouts.
 
 Open World Map in the workshop to see the current objective. Equip adventurers through contracts or storefront sales. Help them pass the Wolf Den and defeat Gorath with complementary weapons, life and fire resistance. Check a region’s Adventurers list and filter by Recovering to see individual retry goals. Each victory raises the winners’ field supply potential. The first victory and most recent battle record the gear worn, with ✦ marking new player crafts.
 
@@ -18,7 +20,7 @@ Read the gold diamond on the forge scale for the current estimated median before
 
 Use Stash at the forge to put an item away. Tap the chest in the workshop to retrieve or swap it. Tap the selected item for details. The + button manages tabs. Currency takes no equipment space.
 
-This slice uses provisional gameplay values, 13 bases, one work slot, 500 generated buyers and a rotating order. Every five minutes expeditions earn coins, find supplies and grant XP to sufficiently equipped buyers. Reopening the game settles missed events. Saves are local to the browser origin and may change during alpha.
+This slice uses provisional gameplay values, 29 bases, one work slot, 500 generated buyers and a rotating order. Every five minutes expeditions earn coins, find supplies and grant XP to sufficiently equipped buyers. Reopening the game settles missed events. Saves are local to the browser origin and may change during alpha.
 
 See [design](GAME_DESIGN.md), [crafting](CRAFTING.md), [economy](ECONOMY.md), [simulation](SIMULATION.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [milestones](ROADMAP.md).
 

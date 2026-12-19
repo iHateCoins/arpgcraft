@@ -20,5 +20,5 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M10.1 Crafting sessions | Stash delivery, bulk currency orders, compatible orb display and manual selection after each craft. |
 | M11 World progression | Six personal trials and shared bosses, regional supplies, gear score, recovery contracts, bound relics, map and reports. Tune first-clear pacing during playtesting. |
 | M11 follow-up · Advanced | Test each advanced material against eligible content |
-| M12 Content | Review build coverage and economy outliers |
+| M12 Classes | Six classes, 29 bases, class-specific modifiers, contract checks and six-region reachability tested. Monitor sale rates and hybrid progression during playtesting. |
 | M13 Alpha | Complete device, performance and long-save regression |

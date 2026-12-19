@@ -31,8 +31,16 @@ import { campaign, runExpedition, expedition } from "./adventure.ts";
 import { orbs, accepts, applyOrb, rarity, type Stock } from "./orbs.ts";
 import { type Base, itemName, bases, catalogue, type Item } from "./items.ts";
 export { bases, type Base } from "./items.ts";
-import { generate, upgrade, type Buyer } from "./characters.ts";
+import {
+  compatible,
+  roleOf,
+  migrateClasses,
+  generate,
+  upgrade,
+  type Buyer,
+} from "./characters.ts";
 export type World = {
+  classVersion?: 1;
   realm: Realm;
   stash: Chest[];
   adventure: ReturnType<typeof campaign>;
@@ -73,6 +81,7 @@ export function start(now: number, seed: number): World {
   const w: World = {
     seed,
     realm: createRealm(seed),
+    classVersion: 1,
     market: market(now),
     stash: [newChest()],
     adventure: campaign(seed, now + expedition),
@@ -99,6 +108,18 @@ export function restoreWorld(w: World) {
   w.stash ??= [newChest()];
   w.displaced ??= [];
   if (!w.buyers[0]?.links) w.buyers = generate(w.seed, w.buyers);
+  if (!w.classVersion) {
+    migrateClasses(w.buyers, w.seed, w.order?.name);
+    w.classVersion = 1;
+    const client = w.buyers.find((b) => b.name === w.order?.name);
+    if (
+      client &&
+      bases[w.contract] &&
+      !w.claimed &&
+      !compatible(roleOf(client), bases[w.contract])
+    )
+      orderFor(w);
+  }
   if (!w.market) {
     const t = w.nextShop - interval;
     w.market = market(t);
