@@ -1,6 +1,7 @@
 import {
   classNames,
   compatible,
+  effectiveness,
   roleOf,
   type ClassName,
 } from "./characters.ts";
@@ -42,6 +43,7 @@ import {
   showRegion,
   classGuide,
   forClasses,
+  armorGuide,
 } from "./directory.ts";
 import { Saves } from "./storage.ts";
 import { pack, unpack } from "./backup.ts";
@@ -202,6 +204,7 @@ function details(it: Item) {
     "<br>" +
     forClasses(it.base) +
     "</p>" +
+    armorGuide(it.base) +
     it.mods
       .map((m) => {
         const b = band(m);
@@ -353,8 +356,11 @@ function town() {
       .filter((base) => !stockRole || compatible(stockRole, base))
       .sort(
         (a, b) =>
+          (stockRole
+            ? effectiveness(stockRole, b) - effectiveness(stockRole, a)
+            : 0) ||
           Number(forClasses(a) === "All classes") -
-          Number(forClasses(b) === "All classes"),
+            Number(forClasses(b) === "All classes"),
       )
       .map((base) => {
         const i = bases.indexOf(base);
@@ -362,7 +368,7 @@ function town() {
           equipmentIcon({ base }) +
             baseName({ base }) +
             '<span class="fit">' +
-            forClasses(base) +
+            forClasses(base, stockRole) +
             "</span><small>" +
             (w.scrolls ? "1 scroll" : catalogue[base].cost + " coins") +
             "</small>",
@@ -399,7 +405,7 @@ function discoveries() {
           .map((o) =>
             button(
               equipmentIcon(o) +
-                `<span>${baseName(o)} · Lv ${o.level}<small>${forClasses(o.base)} · ${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
+                `<span>${baseName(o)} · Lv ${o.level}<small>${forClasses(o.base, stockRole)} · ${w.buyers[o.index].name}${o.count > 1 ? " + " + (o.count - 1) + " more" : ""}</small></span><strong>${o.cost} coins</strong>`,
               "source",
               o.index,
               !spaceLeft(w) || !!w.scrolls || w.coins < o.cost + reserve,

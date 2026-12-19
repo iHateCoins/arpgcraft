@@ -1,7 +1,13 @@
 import type { World } from "./game.ts";
 import type { Base, Item, Mod } from "./items.ts";
 import { itemName } from "./items.ts";
-import { evaluate, upgrade, type Buyer } from "./characters.ts";
+import {
+  effectiveness,
+  roleOf,
+  evaluate,
+  upgrade,
+  type Buyer,
+} from "./characters.ts";
 import { register, equip } from "./trade.ts";
 
 export const hour = 30_000,
@@ -276,12 +282,19 @@ export function fight(
   }
   raid.due = 0;
   if (!party.length) return;
-  // A lone lucky drop offers less protection than a small kit.
+  // The second piece removes the single-item penalty in proportion to its fit.
+  function kit(b: Buyer) {
+    if (b.gear.length === 1) return 0.68;
+    if (b.gear.length > 2) return 1;
+    return (
+      0.68 +
+      (0.32 *
+        Math.min(...b.gear.map((it) => effectiveness(roleOf(b), it.base)))) /
+        100
+    );
+  }
   const power =
-    party.reduce(
-      (sum, b) => sum + strength(b, i) * (b.gear.length === 1 ? 0.68 : 1),
-      0,
-    ) / party.length;
+    party.reduce((sum, b) => sum + strength(b, i) * kit(b), 0) / party.length;
   const damage =
     (power * (0.93 + 0.14 * random())) /
     (1.04 + 0.035 * (partySize - party.length));

@@ -51,7 +51,7 @@ test("equipment compatibility, resource saturation, funds and support effects", 
   assert.equal(upgrade(caster, gear(0, "Life", 4), 1), null);
   assert.equal(
     upgrade(
-      { ...caster, gear: [gear(6, "Resolve", 5), gear(7, "Resolve", 5)] },
+      { ...caster, gear: [gear(6, "Resolve", 5), gear(19, "Resolve", 5)] },
       gear(11, "Resolve", 5),
       1,
     ),
@@ -68,16 +68,18 @@ test("equipment compatibility, resource saturation, funds and support effects", 
       upgrade(fighter, speed, 1).gain,
   );
 });
-test("replacing an attribute provider cannot disable another slot", () => {
+test("legacy shields give no stats and cannot block upgrades for Sorcerers", () => {
   const belt = gear(10, "Might", 2),
     shield = gear(5, "Might", 4);
   assert.equal(evaluate(caster, [shield]), null);
   assert.equal(evaluate(caster, [belt, shield]), null);
-  assert.ok(evaluate({ ...caster, gear: [belt, shield] }));
+  const legacy = { ...caster, gear: [belt, shield] };
+  assert.equal(evaluate(legacy).gearScore, evaluate(caster, [belt]).gearScore);
   assert.equal(
-    upgrade({ ...caster, gear: [belt, shield] }, gear(10, "Focus", 5), 1),
-    null,
+    evaluate(legacy).attributes.Might,
+    evaluate(caster, [belt]).attributes.Might,
   );
+  assert.ok(upgrade(legacy, gear(10, "Focus", 5), 1));
 });
 test("ten occupied slots, best ring swap and no extra rings", () => {
   const weak = gear(11, "Life", 1),

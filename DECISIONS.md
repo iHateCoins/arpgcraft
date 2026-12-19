@@ -74,6 +74,12 @@ The forge shows compatible orbs in color when owned and grayscale when depleted.
 | Rogue | Dexterity and Strength | Two daggers | Dodge and Armour |
 | Monk | Intelligence and Dexterity | War staff | Dodge and Ward |
 
-The Artificer remains the only crafter. New arrivals randomly select a class, then a skill and compatible supports. The active skill identifies the class in saves. Buyers can upgrade either hand separately. The battle axe and staff occupy both hands, so those profiles show nine pieces at full equipment. Rogue upgrades compare both daggers. Coats, robes and jerkins match Armour, Ward and Dodge respectively. Hybrid classes may choose either matching body family. Other wearable slots are shared.
+The Artificer remains the only crafter. New arrivals randomly select a class, then a skill and compatible supports. The active skill identifies the class in saves. Buyers can upgrade either hand separately. The battle axe and staff occupy both hands, so those profiles show nine pieces at full equipment. Rogue upgrades compare both daggers. Coats, robes and jerkins match Armour, Ward and Dodge respectively. M12.1 expands these families to all classes. Other wearable slots are shared.
 
-Prototype assumptions include equal class chances, an unarmed encounter damage penalty, Ward as extra effective health and Dodge as average avoidance. These values need playtesting. M11 characters with gear or campaign milestones retain their skills. Legacy Sorcerers can keep a shield or coat until replaced. Idle, unequipped adventurers can take new classes during migration.
+Prototype assumptions include equal class chances, an unarmed encounter damage penalty, Ward as extra effective health and Dodge as average avoidance. These values need playtesting. M11 characters with gear or campaign milestones retain their skills. Legacy Sorcerer shields are inactive until replaced by a spellbook. Idle, unequipped adventurers can take new classes during migration.
+
+## M12.1 armor effectiveness
+
+Weapons and offhands remain class-specific. Body armor checks item level requirements and compares the base attributes to the wearer's primary attributes. All matched gives 100%, one of two gives 66%, none gives 33%. A single-attribute class receives 100% from a dual base containing its attribute. Affixes never change the match. The original rolls remain intact for later owners. The same match scales the piece’s stats, XP strength and marginal gear score.
+
+Runebound mail pairs Strength and Intelligence, Brigand vest pairs Strength and Dexterity, and Mistweave garb pairs Intelligence and Dexterity. The current generic helms, gloves, boots and accessories remain universal. As a tuning choice, each introductory hybrid shares its corresponding single base’s field drop allocation, and a second piece offsets the lone-item boss penalty in proportion to its match.

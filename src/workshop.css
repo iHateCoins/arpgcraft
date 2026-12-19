@@ -1071,3 +1071,15 @@ nav:not([hidden]) {
 #stock-class {
   margin: 10px 0;
 }
+.gear.hybrid.h29 {
+  filter: url(#cut) sepia(0.45) hue-rotate(190deg) drop-shadow(0 3px 4px #000b);
+}
+.gear.hybrid.h29.salvage {
+  filter: sepia(0.45) hue-rotate(190deg) drop-shadow(0 3px 4px #000b);
+}
+.gear.hybrid.h30 {
+  filter: url(#ink) sepia(0.6) hue-rotate(335deg) drop-shadow(0 3px 4px #000b);
+}
+.gear.hybrid.h31 {
+  filter: url(#ink) hue-rotate(300deg) drop-shadow(0 3px 4px #000b);
+}

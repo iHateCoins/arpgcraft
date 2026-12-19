@@ -1,6 +1,6 @@
 import { regions } from "./realm.ts";
 import { journey } from "./map.ts";
-import { affixes, bonus } from "./affixes.ts";
+import { affixes, effectiveBonus } from "./affixes.ts";
 import { trace } from "./trade.ts";
 import { stateOf } from "./adventure.ts";
 import {
@@ -8,6 +8,7 @@ import {
   classes,
   classNames,
   roleOf,
+  effectiveness,
   type ClassName,
   compatible,
   sockets,
@@ -16,6 +17,7 @@ import {
 } from "./characters.ts";
 import {
   type Base,
+  armorTraits,
   baseName,
   starters,
   bases,
@@ -26,9 +28,31 @@ import {
 } from "./items.ts";
 import { rarity } from "./orbs.ts";
 
-export function forClasses(base: Base) {
+export function forClasses(base: Base, role?: ClassName) {
+  const traits = armorTraits[base];
+  if (traits) {
+    const label = traits
+      .map((t) => ({ Might: "Str", Focus: "Int", Dexterity: "Dex" })[t])
+      .join(" + ");
+    return role ? label + " · " + effectiveness(role, base) + "%" : label;
+  }
   const names = classNames.filter((role) => compatible(role, base));
   return names.length === classNames.length ? "All classes" : names.join(" · ");
+}
+export function armorGuide(base: Base) {
+  if (!armorTraits[base]) return "";
+  return (
+    '<div class="class-guide"><b>Armor effectiveness</b>' +
+    [100, 66, 33]
+      .map((rate) => {
+        const names = classNames.filter(
+          (role) => effectiveness(role, base) === rate,
+        );
+        return names.length ? "<br>" + rate + "% · " + names.join(", ") : "";
+      })
+      .join("") +
+    "<p>Base attributes determine the share of stats and gear score. Rolled bonuses do not change the match.</p></div>"
+  );
 }
 export function classGuide(role: ClassName) {
   const c = classes[role];
@@ -88,11 +112,16 @@ function profile(b: Buyer) {
         required(it) +
         "</small>" +
         (it.unique ?? baseName(it)) +
+        (!compatible(roleOf(b), it.base)
+          ? "<br>Inactive · Class restricted"
+          : armorTraits[it.base]
+            ? "<br>" + forClasses(it.base, roleOf(b)) + " effective"
+            : "") +
         "<p>" +
         it.mods
           .map(
             (m) =>
-              bonus(m) +
+              effectiveBonus(m, effectiveness(roleOf(b), it.base) / 100) +
               (it.relic !== undefined ? "" : " (T" + band(m).tier + ")"),
           )
           .join(" · ") +

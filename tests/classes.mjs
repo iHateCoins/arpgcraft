@@ -6,6 +6,7 @@ import {
   roleOf,
   classNames,
   compatible,
+  effectiveness,
   upgrade,
   evaluate,
   generate,
@@ -105,7 +106,7 @@ test("each class can field equipment to defeat Gorath with legal opening rolls",
     w.buyers = [b];
     const weapon = starters.find((x) => catalogue[x].slot === c.hands[0]);
     const chest = starters.find(
-      (x) => catalogue[x].slot === "body" && compatible(role, x),
+      (x) => catalogue[x].slot === "body" && effectiveness(role, x) === 100,
     );
     b.gear = [
       piece(weapon, c.primary[0], "Haste", "Precision"),
@@ -170,7 +171,7 @@ test("every class can pass every region with attainable rolls and advance betwee
       starters.find((x) => catalogue[x].slot === h),
     );
     const chest = starters.find(
-      (x) => catalogue[x].slot === "body" && compatible(role, x),
+      (x) => catalogue[x].slot === "body" && effectiveness(role, x) === 100,
     );
     for (const [i, r] of regions.entries()) {
       b.level = r.level;
@@ -212,4 +213,68 @@ test("every class can pass every region with attainable rolls and advance betwee
       assert.equal(b.cleared, i + 1, role + " " + r.boss);
     }
   }
+});
+test("body affinity matches the wearer, including single-stat classes in hybrid gear", () => {
+  const bodies = [
+    "Quilted coat",
+    "Linen robe",
+    "Leather jerkin",
+    "Runebound mail",
+    "Brigand vest",
+    "Mistweave garb",
+  ];
+  const rates = {
+    Knight: [100, 33, 33, 100, 100, 33],
+    Sorcerer: [33, 100, 33, 100, 33, 100],
+    Battlemage: [66, 66, 33, 100, 66, 66],
+    Ranger: [33, 33, 100, 33, 100, 100],
+    Rogue: [66, 33, 66, 66, 100, 66],
+    Monk: [33, 66, 66, 66, 66, 100],
+  };
+  for (const role of classNames) {
+    const b = buyer(role);
+    b.links = [];
+    for (const [i, base] of bodies.entries()) {
+      const rate = rates[role][i];
+      assert.equal(effectiveness(role, base), rate);
+      const armor = piece(base, "Life", "ColdRes");
+      assert(compatible(role, base));
+      assert(upgrade(b, armor, 1));
+      const ring = piece("Copper ring", "Life");
+      const before = evaluate(b, [ring]);
+      const full = evaluate(b, [
+        ring,
+        { ...armor, base: bodies[rates[role].indexOf(100)] },
+      ]);
+      const actual = evaluate(b, [ring, armor]);
+      assert(Math.abs(actual.hp - before.hp - (5 * rate) / 100) < 1e-8);
+      assert(Math.abs(actual.resists.ColdRes - (15 * rate) / 100) < 1e-8);
+      assert.equal(
+        actual.gearScore,
+        Math.floor(
+          before.rawScore +
+            ((full.rawScore - before.rawScore) * rate) / 100 +
+            1e-9,
+        ),
+      );
+      assert.equal(armor.mods[0].value, 5);
+    }
+  }
+});
+test("a Knight receives reduced Ward, attributes, defenses and XP strength from a robe", () => {
+  const b = buyer("Knight");
+  b.links = [];
+  const robe = piece("Astral robe", "Ward", "Might", "Life");
+  const v = evaluate(b, [robe]);
+  assert(v);
+  assert(Math.abs(v.ward - 8 * 0.33) < 1e-8);
+  assert(Math.abs(v.attributes.Might - 7.65) < 1e-8);
+  assert(Math.abs(v.xpStrength - 18 * 0.33) < 1e-8);
+  assert.equal(evaluate({ ...b, level: 2 }, [robe]), null);
+  assert.equal(upgrade(b, piece("Ash spellbook", "Life"), 1), null);
+  assert.equal(upgrade(b, piece("Yew wand", "Life"), 1), null);
+  const fitted = piece("Quilted coat", "Life");
+  const mismatch = piece("Linen robe", "Life");
+  assert(upgrade(b, fitted, 1).gain > upgrade(b, mismatch, 1).gain);
+  assert(!upgrade({ ...b, gear: [fitted] }, mismatch, 1));
 });

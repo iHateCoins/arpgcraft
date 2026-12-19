@@ -30,6 +30,9 @@ export const bases = [
   "Sun war staff",
   "Astral robe",
   "Forest jerkin",
+  "Runebound mail",
+  "Brigand vest",
+  "Mistweave garb",
 ] as const;
 export type Base = (typeof bases)[number];
 export const stats = [
@@ -113,6 +116,9 @@ export const catalogue: Record<
   "Sun war staff": { slot: "staff", level: 3, cost: 11, power: 6 },
   "Astral robe": { slot: "body", level: 3, cost: 11, power: 6 },
   "Forest jerkin": { slot: "body", level: 3, cost: 11, power: 6 },
+  "Runebound mail": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Brigand vest": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Mistweave garb": { slot: "body", level: 1, cost: 5, power: 3 },
   "Glass pendant": { slot: "amulet", level: 1, cost: 5, power: 3 },
 };
 export const families: Record<
@@ -159,12 +165,28 @@ export function required(item: Item) {
   );
 }
 // New families keep their own weights and share the same tier ladder.
+export type Attribute = "Might" | "Focus" | "Dexterity";
+export const armorTraits: Partial<Record<Base, readonly Attribute[]>> = {
+  "Quilted coat": ["Might"],
+  "Linen robe": ["Focus"],
+  "Astral robe": ["Focus"],
+  "Leather jerkin": ["Dexterity"],
+  "Forest jerkin": ["Dexterity"],
+  "Runebound mail": ["Might", "Focus"],
+  "Brigand vest": ["Might", "Dexterity"],
+  "Mistweave garb": ["Focus", "Dexterity"],
+};
 export function bodyDefense(base: Base) {
+  if (base === "Mistweave garb") return "Ward";
   if (base === "Linen robe" || base === "Astral robe") return "Ward";
   if (base === "Leather jerkin" || base === "Forest jerkin") return "Dodge";
   return "Guard";
 }
+const hybrid = { Life: 5, FireRes: 2, ColdRes: 2, LightningRes: 2 };
 const profiles = {
+  "Runebound mail": { ...hybrid, Might: 4, Focus: 4, Guard: 4, Ward: 4 },
+  "Brigand vest": { ...hybrid, Might: 4, Dexterity: 4, Guard: 4, Dodge: 4 },
+  "Mistweave garb": { ...hybrid, Focus: 4, Dexterity: 4, Ward: 4, Dodge: 4 },
   book: {
     Focus: 6,
     Life: 3,
@@ -255,6 +277,12 @@ const profiles = {
 function profileFor(base: Base): Partial<Record<Stat, number>> | undefined {
   const slot = catalogue[base].slot;
   if (slot === "body") {
+    if (
+      base === "Runebound mail" ||
+      base === "Brigand vest" ||
+      base === "Mistweave garb"
+    )
+      return profiles[base];
     const key = bodyDefense(base);
     if (key !== "Guard") return profiles[key];
   }
@@ -351,6 +379,9 @@ const worn: Partial<Record<Base, string>> = {
   "Oak war staff": "Worn War Staff",
   "Linen robe": "Worn Robe",
   "Leather jerkin": "Worn Jerkin",
+  "Runebound mail": "Worn Rune Mail",
+  "Brigand vest": "Worn Vest",
+  "Mistweave garb": "Worn Mist Garb",
 };
 export const starters = bases.filter((base) => catalogue[base].level === 1);
 type Identity = Pick<Item, "base" | "level">;

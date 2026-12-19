@@ -21,4 +21,5 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M11 World progression | Six personal trials and shared bosses, regional supplies, gear score, recovery contracts, bound relics, map and reports. Tune first-clear pacing during playtesting. |
 | M11 follow-up · Advanced | Test each advanced material against eligible content |
 | M12 Classes | Six classes, 29 bases, class-specific modifiers, contract checks and six-region reachability tested. Monitor sale rates and hybrid progression during playtesting. |
+| M12.1 Armor | Single and dual attribute body bases, class match percentages, effective stats, scoring and shop guidance. |
 | M13 Alpha | Complete device, performance and long-save regression |

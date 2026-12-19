@@ -4,6 +4,7 @@ import {
   catalogue,
   required,
   bodyDefense,
+  armorTraits,
   type Slot,
   type Base,
   type Item,
@@ -180,9 +181,15 @@ export function pickSkill(random: () => number) {
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
 export function compatible(role: ClassName, base: Base) {
   const slot = catalogue[base].slot;
-  if (slot === "body")
-    return classes[role].defenses.some((d) => d === bodyDefense(base));
   return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
+}
+// Count the wearer's primary attributes, never the affixes rolled on the item.
+export function effectiveness(role: ClassName, base: Base) {
+  const traits = armorTraits[base];
+  if (!traits) return compatible(role, base) ? 100 : 0;
+  const primary = classes[role].primary;
+  const matches = primary.filter((stat) => traits.includes(stat)).length;
+  return matches === primary.length ? 100 : matches === 1 ? 66 : 33;
 }
 export function fittedSlot(slot: Slot) {
   return slot === "shield" || slot === "book" || slot === "quiver"
@@ -256,6 +263,24 @@ export function generate(seed: number, prior: Buyer[] = []) {
   });
 }
 export function evaluate(b: Buyer, gear = b.gear) {
+  const v = measure(b, gear, false);
+  if (!v) return null;
+  // Scale only the chest's marginal gear score, including its interactions
+  // with the rest of the build. Combat stats already use scaled rolls.
+  let total = v.rawScore;
+  if (v.partial) {
+    const without =
+      measure(
+        b,
+        gear.filter((it) => it !== v.partial),
+        true,
+      )?.rawScore ?? 0;
+    const maximum = measure(b, gear, true)?.rawScore ?? total;
+    total = without + (maximum - without) * v.fraction;
+  }
+  return { ...v, gearScore: Math.floor(total + 1e-9) };
+}
+function measure(b: Buyer, gear: Item[], full: boolean) {
   const v = {
     Dexterity: 0,
     Ward: 0,
@@ -280,40 +305,52 @@ export function evaluate(b: Buyer, gear = b.gear) {
     agile = spec.defenses.some((x) => x === "Dodge");
   let hit = 3,
     block = 3;
-  let strengthOfGear = 0;
+  let strengthOfGear = 0,
+    xpStrength = 0;
+  let partial: Item | undefined,
+    fraction = 1;
+  const bodyStats = { Guard: 0, Ward: 0, Dodge: 0 };
   const seen = new Map<string, number>();
   for (const item of gear) {
     const d = catalogue[item.base];
     if (required(item) > b.level) return null;
-    // Existing sorcerers can keep a legacy shield or coat until that slot is replaced.
+    // Keep old shield provenance until a spellbook replaces it. No usable stats.
     if (
       !compatible(role, item.base) &&
-      !(
-        role === "Sorcerer" &&
-        (d.slot === "shield" || item.base === "Quilted coat") &&
-        b.gear.includes(item)
-      )
+      !(role === "Sorcerer" && d.slot === "shield" && b.gear.includes(item))
     )
       return null;
     const slot = fittedSlot(d.slot);
     const count = (seen.get(slot) ?? 0) + 1;
     if (count > capacityFor(d.slot)) return null;
     seen.set(slot, count);
+    if (role === "Sorcerer" && d.slot === "shield") continue;
     if (hands.has(d.slot)) {
       if (d.slot === "shield") block = d.power;
       else if (d.slot === "book") v.Ward += d.power - 3;
       else hit += d.power - 3;
     }
-    if (d.slot === "body") v[bodyDefense(item.base)] += d.power - 3;
-    strengthOfGear += d.power - 3;
-    for (const m of item.mods) {
-      const resistance =
-        m.stat === "FireRes" ||
-        m.stat === "ColdRes" ||
-        m.stat === "LightningRes";
-      v[m.stat] += resistance ? resistValue(m.value) : m.value;
-      strengthOfGear += m.value;
+    const body = d.slot === "body";
+    const scale = body && !full ? effectiveness(role, item.base) / 100 : 1;
+    if (scale < 1) {
+      partial = item;
+      fraction = scale;
     }
+    if (body) bodyStats[bodyDefense(item.base)] += (d.power - 3) * scale;
+    let power = d.power - 3;
+    for (const m of item.mods) {
+      const value =
+        (m.stat.endsWith("Res") ? resistValue(m.value) : m.value) * scale;
+      if (
+        body &&
+        (m.stat === "Guard" || m.stat === "Dodge" || m.stat === "Ward")
+      )
+        bodyStats[m.stat] += value;
+      else v[m.stat] += value;
+      power += m.value;
+    }
+    strengthOfGear += power * scale;
+    if (item.relic === undefined) xpStrength += power * scale;
   }
   // Innate attributes let specialists equip their own weapons. A heavy shield
   // may depend on strength from other pieces. Never count its own bonus.
@@ -325,15 +362,9 @@ export function evaluate(b: Buyer, gear = b.gear) {
   for (const stat of spec.primary) attributes[stat] += 3;
   for (const item of gear) {
     const d = catalogue[item.base];
-    if (d.level < 3) continue;
-    const needs =
-      d.slot === "shield"
-        ? (["Might"] as const)
-        : d.slot === "body"
-          ? bodyDefense(item.base) === "Ward"
-            ? (["Focus"] as const)
-            : (["Dexterity"] as const)
-          : spec.primary;
+    if (d.level < 3 || d.slot === "body" || !compatible(role, item.base))
+      continue;
+    const needs = d.slot === "shield" ? (["Might"] as const) : spec.primary;
     for (const attr of needs)
       if (
         attributes[attr] -
@@ -345,12 +376,13 @@ export function evaluate(b: Buyer, gear = b.gear) {
   const has = (s: Support) => Number(b.links.includes(s));
   const caster = warded;
   const boost = 1 + 0.45 * has("Bulwark");
-  const guard = armored ? block + v.Guard * boost : 0;
-  const ward = warded ? v.Ward * boost : 0;
-  const dodge = agile ? v.Dodge * boost : 0;
+  const guard =
+    (armored ? block + v.Guard * boost : 0) + bodyStats.Guard * boost;
+  const ward = ((warded ? v.Ward : 0) + bodyStats.Ward) * boost;
+  const dodge = ((agile ? v.Dodge : 0) + bodyStats.Dodge) * boost;
   // Ward absorbs an opening hit. Dodge is expected avoidance rather than a second random roll.
   const evasion = dodge / (dodge + 25 + b.level);
-  const mitigation = armored ? guard : 3;
+  const mitigation = guard + (armored ? 0 : 3);
   const element =
     v.Ember *
     (0.35 +
@@ -388,22 +420,20 @@ export function evaluate(b: Buyer, gear = b.gear) {
     Math.min(10, v.Resolve) +
     (caster ? Math.min(15, v.Mana) * (1 + 0.6 * has("Depth")) : 0);
   const fit = offense + defense * 0.6 + sustain;
-  const gearScore = Math.max(
+  const rawScore = Math.max(
     0,
-    Math.floor(
-      strengthOfGear +
-        Math.min(
-          strengthOfGear,
-          Math.max(
-            0,
-            fit -
-              (3 +
-                (b.skill === "Shield bash" ? 3 : 0) +
-                (10 + b.level) * 1.24 * 0.6 +
-                5),
-          ),
+    strengthOfGear +
+      Math.min(
+        strengthOfGear,
+        Math.max(
+          0,
+          fit -
+            (3 +
+              (b.skill === "Shield bash" ? 3 : 0) +
+              (10 + b.level) * 1.24 * 0.6 +
+              5),
         ),
-    ),
+      ),
   );
   const score = fit + (b.setback ? resists[b.setback.stat] * 0.7 : 0);
   return {
@@ -411,7 +441,10 @@ export function evaluate(b: Buyer, gear = b.gear) {
     defense,
     sustain,
     score,
-    gearScore,
+    rawScore,
+    xpStrength,
+    partial,
+    fraction,
     hp,
     armed: seen.has(spec.hands[0]),
     armour: guard,
@@ -447,11 +480,11 @@ export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
     : matching.length < capacityFor(slot)
       ? [undefined]
       : matching;
-  const before = evaluate(b)?.score ?? 0;
+  const before = measure(b, b.gear, false)?.score ?? 0;
   let best: { gear: Item[]; old: Item | undefined; gain: number } | null = null;
   for (const old of choices) {
     const gear = b.gear.filter((g) => g !== old).concat(item);
-    const next = evaluate(b, gear);
+    const next = measure(b, gear, false);
     if (!next) continue;
     const gain = next.score - before;
     if (gain > 0 && price <= priceLimit(b, gain) && (!best || gain > best.gain))

@@ -4,6 +4,7 @@ import type { World } from "./game.ts";
 import {
   upgrade,
   classes,
+  effectiveness,
   roleOf,
   capacityFor,
   fittedSlot,
@@ -13,9 +14,10 @@ import {
 import {
   bases,
   starters,
-  bodyDefense,
+  armorTraits,
   catalogue,
   draw,
+  type Base,
   type Item,
 } from "./items.ts";
 import { rarity, orbs } from "./orbs.ts";
@@ -145,8 +147,24 @@ export function sample(w: World, t: number) {
 // Never pass a build into the generator. A drop is born fully rolled.
 export function discover(level: number, random: () => number): Item {
   const eligible = bases.filter((base) => catalogue[base].level <= level);
+  // Preserve the share of chest drops as we add hybrid variants.
+  const regular = eligible.filter((x) => armorTraits[x]?.length !== 2);
+  const roll = random() * regular.length;
+  let base = regular[Math.floor(roll)];
+  if (
+    catalogue[base].slot === "body" &&
+    catalogue[base].level === 1 &&
+    roll % 1 >= 0.5
+  ) {
+    const pair: Partial<Record<Base, Base>> = {
+      "Quilted coat": "Runebound mail",
+      "Leather jerkin": "Brigand vest",
+      "Linen robe": "Mistweave garb",
+    };
+    base = pair[base] ?? base;
+  }
   const it: Item = {
-    base: eligible[Math.floor(random() * eligible.length)],
+    base,
     level,
     spent: 0,
     mods: [],
@@ -277,7 +295,9 @@ export function orderFor(w: World) {
     const spec = classes[roleOf(b)];
     const defense = spec.defenses[first % spec.defenses.length];
     const body = starters.find(
-      (x) => catalogue[x].slot === "body" && bodyDefense(x) === defense,
+      (x) =>
+        armorTraits[x]?.length === spec.primary.length &&
+        effectiveness(roleOf(b), x) === 100,
     )!;
     const hands = spec.hands.map((h) =>
       bases.indexOf(starters.find((x) => catalogue[x].slot === h)!),
@@ -312,8 +332,10 @@ export function orderFor(w: World) {
           return contribution(x) - contribution(y);
         });
     const index = b.setback
-      ? (ordered.find((n) =>
-          [2, 6, 7, 10, 11, 12, 13, 16, 19, 20].includes(n),
+      ? (ordered.find(
+          (n) =>
+            catalogue[bases[n]].slot === "body" ||
+            [2, 6, 10, 11, 12, 13, 16].includes(n),
         ) ?? 11)
       : ordered[missing.length ? first % missing.length : 0];
     w.contract = index;

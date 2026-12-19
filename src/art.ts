@@ -11,8 +11,15 @@ export function orbIcon(id: Orb["id"]) {
 export function salvage(i: number, shape = "") {
   return `<span aria-hidden="true" class="gear salvage ${shape}" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`;
 }
-export function equipmentIcon(it: Pick<Item, "base" | "level">) {
+export function equipmentIcon(it: Pick<Item, "base" | "level">): string {
   const i = bases.indexOf(it.base);
+  if (i >= 29) {
+    const prototype = ["Quilted coat", "Leather jerkin", "Linen robe"] as const;
+    return equipmentIcon({ ...it, base: prototype[i - 29] }).replace(
+      'class="gear ',
+      'class="gear hybrid h' + i + " ",
+    );
+  }
   if (i >= 13) {
     const cell = ((i - 13) % 8) + (isWorn(it) ? 0 : 8);
     return `<span aria-hidden="true" class="gear class-art ${isWorn(it) ? "salvage" : ""}" style="background-position:${((cell % 4) * 100) / 3}% ${(Math.floor(cell / 4) * 100) / 3}%"></span>`;

@@ -9,11 +9,12 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Ward: {
     name: "Ward",
-    effect: "Absorbs incoming damage for Sorcerers, Battlemages and Monks.",
+    effect: "Absorbs incoming damage. Body armor scales with attribute match.",
   },
   Dodge: {
     name: "Dodge Rating",
-    effect: "Helps Rangers, Rogues and Monks avoid incoming damage.",
+    effect:
+      "Helps avoid incoming damage. Body armor scales with attribute match.",
   },
   FireRes: {
     name: "Fire Resistance",
@@ -50,8 +51,7 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
   },
   Guard: {
     name: "Armour",
-    effect:
-      "Protects Knights, Battlemages and Rogues. Also increases Shield Bash damage.",
+    effect: "Reduces incoming damage and increases Shield Bash damage.",
   },
   Ember: {
     name: "Fire Damage",
@@ -73,12 +73,18 @@ export const affixes: Record<Stat, { name: string; effect: string }> = {
 export const speedPercent = 5;
 
 export const resistValue = (n: number) => Math.min(45, n * 3);
-export function bonus({ stat, value }: Mod) {
+export function bonus(mod: Mod) {
+  return effectiveBonus(mod, 1);
+}
+export function effectiveBonus({ stat, value }: Mod, scale: number) {
+  const effective = (n: number) => Number((n * scale).toFixed(2));
   const name = affixes[stat].name;
-  if (stat.endsWith("Res")) return "+" + resistValue(value) + "% to " + name;
-  if (stat === "Haste") return value * speedPercent + "% increased " + name;
-  if (stat === "Ember") return "Adds " + value + " Fire Damage";
-  return "+" + value + " to " + name;
+  if (stat.endsWith("Res"))
+    return "+" + effective(resistValue(value)) + "% to " + name;
+  if (stat === "Haste")
+    return effective(value * speedPercent) + "% increased " + name;
+  if (stat === "Ember") return "Adds " + effective(value) + " Fire Damage";
+  return "+" + effective(value) + " to " + name;
 }
 
 export function rollRange(stat: Stat, min: number, max: number) {

@@ -38,11 +38,12 @@ export function journey(b: Buyer) {
     : r
       ? `${r.name} · Next up · ${b.trial === i ? r.boss : r.trial}`
       : "All regions cleared";
-  return `<div class="vitals"><b>Gear score ${v.gearScore} · HP ${v.hp}</b><p>${status}</p>
+  const show = (n: number) => Number(n.toFixed(2));
+  return `<div class="vitals"><b>Gear score ${v.gearScore} · HP ${show(v.hp)}</b><p>${status}</p>
  ${b.level < 100 ? "XP " + (b.xp ?? 0) + " / " + (200 + b.level * 10) + " · " : ""}Deaths ${b.deaths ?? 0} · Bosses ${i}/6<br>
- Str ${v.attributes.Might} · Int ${v.attributes.Focus} · Dex ${v.attributes.Dexterity}<br>
- Armour ${Math.round(v.armour)} · Ward ${Math.round(v.ward)} · Dodge ${Math.round(v.evasion * 100)}%<br>Physical ${Math.round(v.physical)} · Spell ${Math.round(v.spell)}<br>
- Fire ${v.resists.FireRes}% · Cold ${v.resists.ColdRes}% · Lightning ${v.resists.LightningRes}%</div>`;
+ Str ${show(v.attributes.Might)} · Int ${show(v.attributes.Focus)} · Dex ${show(v.attributes.Dexterity)}<br>
+ Armour ${show(v.armour)} · Ward ${show(v.ward)} · Dodge ${Math.round(v.evasion * 100)}%<br>Physical ${Math.round(v.physical)} · Spell ${Math.round(v.spell)}<br>
+ Fire ${show(v.resists.FireRes)}% · Cold ${show(v.resists.ColdRes)}% · Lightning ${show(v.resists.LightningRes)}%</div>`;
 }
 type Battle = NonNullable<Realm["raids"][number]["last"]>;
 function report(title: string, x: Battle, id: string) {
