@@ -1,3 +1,4 @@
+import { attack } from "./campaign.ts";
 import type { Buyer } from "./characters.ts";
 import type { Fight, Hero, profile, zones } from "./run.ts";
 type Stats = NonNullable<ReturnType<typeof profile>>;
@@ -113,7 +114,12 @@ export function step(
     f.hp += gain;
     log.healed += gain;
   };
-  if (f.elapsed % 20 === 0) heal(v.regen);
+  if (f.elapsed % 20 === 0)
+    heal(
+      z.boss && z.region === 2 && f.foe <= z.hp / 2
+        ? Math.floor(v.regen / 2)
+        : v.regen,
+    );
   for (const [i, e] of a.enemies.entries()) {
     e.x = Math.max(16 + i * 13, e.x - 3);
     if (e.stun) e.stun--;
@@ -258,15 +264,22 @@ export function step(
       event("Dodged");
       continue;
     }
-    const kind =
-      z.pattern[
-        (e.id + Math.floor((f.turn + i * 6) / 20) - 1) % z.pattern.length
-      ];
+    const { kind, power, pierce } = attack(
+      z,
+      e.hp / z.hp,
+      Math.floor((f.turn + i * 6) / 20),
+      e.id,
+    );
     const raw = Math.max(
       1,
-      Math.round(z.hit * (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3)),
+      Math.round(
+        z.hit * power * (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3),
+      ),
     );
-    const factor = kind === "physical" ? v.reduction : 1 - v.resist[kind] / 100;
+    const factor =
+      kind === "physical"
+        ? v.reduction + (1 - v.reduction) * pierce
+        : 1 - v.resist[kind] / 100;
     const damage = Math.max(1, Math.round(raw * factor));
     log.blocked[kind] += raw - damage;
     const absorbed = Math.min(a.ward, damage);

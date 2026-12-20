@@ -51,8 +51,40 @@ export const materials = [
     effect: "Favors Ward, Cold Resistance and Lightning Resistance.",
     stats: ["Ward", "ColdRes", "LightningRes"],
   },
+  {
+    name: "Pale Resin",
+    region: "Hollow Woods",
+    effect: "Favors Dexterity, Dodge and Cold Resistance.",
+    stats: ["Dexterity", "Dodge", "ColdRes"],
+  },
+  {
+    name: "Royal Iron",
+    region: "Fallen Keep",
+    effect: "Favors Strength, Armour and Maximum Life.",
+    stats: ["Might", "Guard", "Life"],
+  },
+  {
+    name: "Heartcoal",
+    region: "Ashen Wastes",
+    effect: "Favors Fire Damage, Fire Resistance and Attack Speed.",
+    stats: ["Ember", "FireRes", "Haste"],
+  },
+  {
+    name: "Star Dust",
+    region: "Shattered Citadel",
+    effect: "Favors all three elemental resistances.",
+    stats: ["ColdRes", "FireRes", "LightningRes"],
+  },
 ];
 export const relicName = "Fang of Gorath";
+export const relics = [
+  relicName,
+  "Widow’s Coil",
+  "Pale Promise",
+  "Seal of the Keep",
+  "Mordren’s Heart",
+  "Last Star",
+];
 export const price = 9;
 export type Receipt = {
   name: string;
@@ -183,10 +215,10 @@ export function rollDrop(
   boost = false,
 ) {
   const roll = random();
-  const rare = roll < 0.015 + zone * 0.015 + (boost ? 0.03 : 0);
+  const rare = roll < 0.015 + zone * 0.0025 + (boost ? 0.03 : 0);
   const count = rare
     ? 3 + Math.floor(random() * 3)
-    : roll < 0.34 + zone * 0.03
+    : roll < 0.34 + zone * 0.005
       ? 1 + Number(random() < 0.2)
       : 0;
   if (rare) it.rare = true;
@@ -197,7 +229,7 @@ export function rollDrop(
 export function validReceipts(rows: Receipt[]) {
   return (
     Array.isArray(rows) &&
-    rows.length <= 10 &&
+    rows.length <= 26 &&
     rows.every(
       (r) =>
         typeof r.name === "string" &&

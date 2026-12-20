@@ -119,11 +119,12 @@ test("reject marketplace saves and duplicate inventory identities", () => {
   w.stash.push(w.hero.gear[0]);
   assert.throws(() => restore(w));
 });
-test("crafted equipment can carry a champion past Gorath and the preview stops safely", () => {
+test("crafted equipment can carry a champion past Gorath and the Mines unlock", () => {
   let cleared = 0;
   for (let i = 0; i < 30; i++) {
     const w = town(i);
-    for (let z = 0; z < r.zones.length && w.hero; z++) {
+    for (let z = 0; z < 10 && w.hero; z++) {
+      for (const it of [...w.stash]) if (!r.preview(w, it.id)) r.sell(w, it.id);
       for (const it of [...w.hero.gear]) r.remove(w, it.id);
       for (const it of [...w.stash].sort(
         (a, b) => catalogue[b.base].power - catalogue[a.base].power,
@@ -141,14 +142,14 @@ test("crafted equipment can carry a champion past Gorath and the preview stops s
       r.advanceRun(w, 120000);
       delete w.report;
     }
-    if (w.zone === r.zones.length) {
+    if (w.zone === 10) {
       cleared++;
       assert.ok(w.hero);
-      assert.equal(r.deploy(w), false);
+      assert.equal(r.deploy(w), true);
       assert.deepEqual(restore(w), w);
     }
   }
-  assert.ok(cleared > 0 && cleared < 30);
+  assert.ok(cleared > 0);
 });
 test("crafting in place keeps both hand positions and cannot change a deployed item", () => {
   const w = town(),

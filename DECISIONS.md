@@ -2,6 +2,14 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18 · Campaign tuning
+
+- Six regions of ten zones. Preview destinations 0–5 migrate to 0, 1, 9, 10, 11 and 12. Adjust the living champion’s level accordingly and preserve prior Foundry returns separately from victories.
+- Each boss has a distinct attack or recovery mechanic and a 5% chance to drop its ring. Each region supplies a local reroll material. Higher item levels open the existing modifier tiers and set equip requirements.
+- Recovery from Resolve has diminishing returns. Two-handed training adds damage as the champion levels. Item counts, combat duration and relative class strength remain playtest targets.
+- In 120 deterministic scenarios per policy, two single-enchantment runs, 66 extensively crafted runs and 102 fully upgraded crafted runs reached victory. All policies choose gear using a heuristic and sell spare equipment. The per-zone averages for the latter two sum to roughly 41 and 33 minutes of combat. This is below the proposed 95–129 minutes. Measure actual workshop time before extending fights.
+- Recording victory returns gear and stores the name. Full legacy records and difficulty selection remain M19 work.
+
 ## M17 · Preview tuning
 
 - Permanent gold purchases persist across runs. The five branches and 27 nodes are defined in src/tree.ts. Test costs and effects are adjustable. At recruitment, purchases can improve the current offers. Once hired, a champion keeps all links for life.

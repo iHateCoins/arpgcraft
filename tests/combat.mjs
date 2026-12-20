@@ -49,7 +49,7 @@ test("fire, poison and chaining inflict actual additional damage", () => {
   }
 });
 test("Ward depletes first, fire resistance prevents damage and reports reconcile", () => {
-  const w = battle("Coal storm", 3, [
+  const w = battle("Coal storm", 10, [
     ["Ward", 5],
     ["FireRes", 5],
     ["Resolve", 2],
@@ -99,7 +99,7 @@ test("M14 mid-fight saves migrate once, preserving bank, wounds, haul and partia
   w.gold = 8;
   w.fight.hp = 26;
   const x = load(w);
-  assert.equal(x.format, "artificer-run/4");
+  assert.equal(x.format, "artificer-run/5");
   assert.deepEqual(load(x), x);
   advanceRun(x, 100);
   assert.equal(x.fight.arena.enemies[0].hp, 20);
@@ -113,9 +113,9 @@ test("all skills survive serialization during and after combat across all encoun
       const w = battle(skill, zone, [], 7246);
       advanceRun(w, 2372);
       const restored = load(w);
-      for (let i = 0; i < 1500 && restored.fight; i++)
+      for (let i = 0; i < 30000 && restored.fight; i++)
         advanceRun(restored, 100);
-      advanceRun(w, 150000);
+      advanceRun(w, 3000000);
       assert.ok(w.report);
       assert.deepEqual(load(w), restored);
       assert.equal(
@@ -140,11 +140,11 @@ test("a cleared Borderlands save reaches the Mines with banked goods intact", ()
   w.format = "artificer-run/1";
   w.gold = 37;
   const x = load(w);
-  assert.equal(x.zone, 3);
+  assert.equal(x.zone, 10);
   assert.equal(x.gold, 37);
   assert.equal(x.fight, undefined);
   assert.ok(deploy(x));
   advanceRun(x, 120000);
-  assert.equal(x.latest.zone, 3);
+  assert.equal(x.latest.zone, 10);
   assert.ok(x.gold >= 37);
 });

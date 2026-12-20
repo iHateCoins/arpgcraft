@@ -874,3 +874,35 @@ nav button {
 .roots.limits > li > ul > li:last-child {
   flex: 2;
 }
+.route {
+  margin: 8px 0;
+  text-align: left;
+  border: 1px solid #755438;
+  background: #110d0d;
+}
+.route summary {
+  padding: 14px;
+  color: #f3cc93;
+  cursor: pointer;
+}
+.route div,
+.route > small {
+  display: block;
+  padding: 7px 12px;
+  border-top: 1px solid #493327;
+}
+.route .here {
+  background: #48311f;
+  border-left: 3px solid #eda648;
+  color: #ffdd91;
+}
+.omen {
+  display: block;
+  color: #ffc37e;
+  margin: 8px 0;
+  font: 15px Georgia;
+}
+#meters > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

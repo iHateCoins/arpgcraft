@@ -94,14 +94,14 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
   w.tree.owned = ["link5"];
   assert.throws(() => reload(w));
 });
-test("Foundry exit preserves gear and overflow exactly once", () => {
+test("Campaign exit preserves gear and overflow exactly once", () => {
   const w = rich();
   r.recruit(w, 0);
   assert.ok(!r.graduate(w));
   for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, starters[0]));
   assert.ok(!r.purchase(w, starters[0]));
-  w.zone = 5;
-  w.hero.level = 6;
+  w.zone = 60;
+  w.hero.level = 61;
   const gear = w.hero.gear.slice();
   assert.ok(r.graduate(w));
   assert.ok(!r.graduate(w));

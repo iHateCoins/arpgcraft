@@ -45,7 +45,7 @@ export function sprite(c: ClassName) {
 }
 const wolf = `<svg viewBox="0 0 42 30" class="wolf" shape-rendering="crispEdges"><path fill="#171624" d="M5 10V3h2v2h2v2h4V3h2v3h2v4h13v2h5V9h3V7h3v9h-3v2h-5v6h3v3h-6v-3h-2v-5H16v6h-2v3H9v-3h3v-7H7v-2H1v-4h3v-2z"/><path fill="#64535a" d="M5 10h3V8h6v2h5v2h11v2h-9v2h-4v-2h-3v3h-3v-3H9v-3H5z"/><path fill="#ff6132" d="M6 10h4v2H6z"/><path fill="#ffdcac" d="M5 16h2v2H5zM8 16h1v3H8z"/></svg>`;
 // Draw once, then scroll the layers as encounters advance.
-export function landscape(canvas: HTMLCanvasElement, mine = false) {
+export function landscape(canvas: HTMLCanvasElement, region = 0) {
   const ctx = canvas.getContext("2d")!;
   let n = 38;
   const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -91,7 +91,7 @@ export function landscape(canvas: HTMLCanvasElement, mine = false) {
       }
     }
   }
-  if (mine) {
+  if (region === 1) {
     // Fractured slate walls, receding timbers and hanging brass lanterns.
     const light = ctx.createLinearGradient(0, 0, 0, 165);
     light.addColorStop(0, "#080a12");
@@ -139,6 +139,60 @@ export function landscape(canvas: HTMLCanvasElement, mine = false) {
     for (let i = 0; i < 85; i++)
       box(rand() * 660, 42 + rand() * 110, 1, 1, "#f9d8aead");
   }
+  if (region >= 2) {
+    const [skyTop, horizon, far, near, glow] = [
+      [],
+      [],
+      ["#081427", "#74b3a5", "#23504d", "#0c2026", "#b6fff2"],
+      ["#211936", "#d79774", "#594055", "#211b31", "#ffd899"],
+      ["#390f20", "#ff923d", "#902d25", "#290f1a", "#ffda62"],
+      ["#100e2c", "#a98ce1", "#524678", "#211932", "#89faff"],
+    ][region];
+    const air = ctx.createLinearGradient(0, 0, 0, 165);
+    air.addColorStop(0, skyTop);
+    air.addColorStop(0.76, horizon);
+    air.addColorStop(1, near);
+    ctx.fillStyle = air;
+    ctx.fillRect(0, 0, 660, 165);
+    for (let i = 0; i < 190; i++) box(rand() * 660, rand() * 120, 1, 1, glow);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(210, 53, region === 4 ? 30 : 19, 0, Math.PI * 2);
+    ctx.fill();
+    if (region === 5) {
+      ctx.fillStyle = skyTop;
+      ctx.beginPath();
+      ctx.arc(210, 53, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const layer of [0, 1]) {
+      const shade = layer ? near : far;
+      for (let x = -10; x < 670; x += 24 + Math.floor(rand() * 28)) {
+        const y = Math.floor(24 + rand() * 72 + layer * 30);
+        if (region === 2) {
+          box(x, y, 6, 165 - y, shade);
+          for (let i = 0; i < 8; i++)
+            box(x - 2 * i, y + i * 7, 4 + 4 * i, 10, shade);
+          for (let i = 0; i < 6; i++)
+            box(x + rand() * 32, rand() * 80 + 70, 2, 2, glow);
+        } else if (region === 4) {
+          for (let i = y; i < 165; i += 3)
+            box(x - (i - y) * 0.55, i, 3 + (i - y) * 1.4, 4, shade);
+          for (let i = 0; i < 6; i++)
+            box(x + rand() * 32, rand() * 90 + 70, 1, 3, glow);
+        } else {
+          const lift = region === 5 ? Math.floor(rand() * 42) : 0;
+          box(x, y, 21, 165 - y - lift, shade);
+          for (let i = 0; i < 3; i++) box(x + i * 8, y - 6, 5, 7, shade);
+          if (region === 5)
+            for (let i = 0; i < 12; i++)
+              box(x + i * 0.8, y - i * 2, 21 - i * 1.6, 3, shade);
+          for (let i = y + 10; i < 150 - lift; i += 17)
+            box(x + 8, i, 3, 7, glow);
+        }
+      }
+    }
+  }
   for (let i = 0; i < 9; i++) {
     const x = 37 + rand() * 560;
     box(x, 143, 2, 22, "#180e0a");
@@ -153,11 +207,52 @@ export function landscape(canvas: HTMLCanvasElement, mine = false) {
   for (let i = 0; i < 1200; i++)
     box(rand() * 660, 163 + rand() * 32, rand() * 10, rand() * 3, "#db977529");
 }
+function creature(region: number, boss: boolean) {
+  if (!region) return wolf;
+  const [metal, light] = [
+    ["", ""],
+    ["#b28869", "#ff972b"],
+    ["#80a89c", "#adffea"],
+    ["#89788d", "#f6be73"],
+    ["#b84929", "#ffd757"],
+    ["#967aad", "#99eafa"],
+  ][region];
+  const dark = "#171323";
+  const bodies = [
+    "",
+    '<path d="M5 25L9 14L18 10L11 10L4 18L8 7L22 9L32 4L40 10L38 18L32 20L40 27L30 23L26 16L16 18L13 27L13 17Z"/><path fill="' +
+      metal +
+      '" d="M23 10L32 6L38 11L32 14ZM9 15L16 11L10 18L6 24ZM26 14L34 16L36 21Z"/><path fill="' +
+      light +
+      '" d="M13 13H17V15H13ZM19 12H21V14H19ZM27 10H34V12H27Z"/>',
+    '<path d="M3 18L9 5L15 10L19 2L29 5L35 16L29 14L39 27L26 23L24 29L17 24L10 28L14 17Z"/><path fill="' +
+      metal +
+      '" d="M10 15L20 4L27 6L19 7L14 15ZM20 16L26 13L34 24L25 20L23 26Z"/><path fill="' +
+      light +
+      '" d="M15 10H20V12H15ZM5 18H8V21H5ZM34 10H36V12H34Z"/>',
+    '<path d="M12 27L16 13L12 10L17 8V3H27V9L34 11L39 28L29 24V29H24V21H20V28Z"/><path fill="' +
+      metal +
+      '" d="M16 8L18 4H26V7ZM15 12H29L24 19H18ZM27 10H33V15H27ZM5 4L14 19L12 21L4 8ZM9 21L16 16L17 18L10 23Z"/><path fill="' +
+      light +
+      '" d="M16 8H23V10H16ZM20 13H23V17H20Z"/>',
+    '<path d="M1 17L9 9L8 4L17 10L22 3L38 1L31 11L41 13L32 21L40 25L25 24L21 29L17 20L7 17L4 20Z"/><path fill="' +
+      metal +
+      '" d="M15 13L24 5L34 3L24 10L34 13L21 17ZM4 16L10 11L15 13ZM24 20L32 17L29 21Z"/><path fill="' +
+      light +
+      '" d="M8 13H12V15H8ZM21 12L26 7L24 13ZM13 17H16V20H13Z"/>',
+    '<path d="M6 23L11 8L16 12L22 3L28 10L35 6L32 16L39 28L25 23L21 30L17 22L9 27L14 16Z"/><path fill="' +
+      metal +
+      '" d="M12 11L20 15L15 21ZM24 13L33 9L27 16L34 24L24 20L21 26Z"/><path fill="' +
+      light +
+      '" d="M17 10H24V12H17ZM21 14L24 17L21 21L18 17ZM4 9H6V12H4ZM36 4H38V7H36Z"/>',
+  ];
+  return `<svg class="wolf" viewBox="0 -5 42 35" shape-rendering="crispEdges" fill="${dark}">${bodies[region]}${boss ? `<path fill="${light}" d="M13 -4L18 0L21 -5L24 0L29 -4L27 2H15Z"/>` : ""}</svg>`;
+}
 export function battlefield(w: Workshop) {
   const pack = Array.from(
     { length: zones[w.zone].pack },
     (_, i) =>
-      `<div class="beast ${w.zone === 2 ? "boss" : ""}" style="--rank:${i}"><small></small>${wolf}</div>`,
+      `<div class="beast ${zones[w.zone].boss ? "boss" : ""}" style="--rank:${i}"><small></small>${zones[w.zone].region === 1 && zones[w.zone].index < 2 ? wolf : creature(zones[w.zone].region, zones[w.zone].boss)}</div>`,
   ).join("");
-  return `<div class="battle region${w.zone}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
+  return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
 }

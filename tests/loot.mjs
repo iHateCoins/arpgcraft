@@ -191,11 +191,11 @@ test("regional materials reroll magic only, keep piece ID and never create unsup
   const w = workshop();
   purchase(w, "Copper ring");
   const it = w.stash.at(-1);
-  w.materials = [1, 1];
+  w.materials.fill(1);
   assert.ok(!temper(w, it.id, 0));
   craft(w, it.id, 0);
   craft(w, it.id, 1);
-  for (const i of [0, 1]) {
+  for (const i of [0, 1, 2, 3, 4, 5]) {
     assert.ok(temper(w, it.id, i));
     assert.equal(w.materials[i], 0);
     assert.equal(it.mods.length, 2);
@@ -207,25 +207,25 @@ test("regional materials reroll magic only, keep piece ID and never create unsup
 test("scaling drops and regional exclusivity hold through reload, including boss uniques", () => {
   let unique = 0;
   for (let i = 0; i < 100; i++)
-    for (let zone = 0; zone < 5; zone++) {
+    for (const zone of [0, 1, 9, 10, 11]) {
       const w = workshop(i);
       w.zone = zone;
       w.hero.level = zone + 1;
       w.rules = [rule("Dismantle")];
       deploy(w);
       w.fight.arena.ward = 5000;
-      advanceRun(w, 200000);
+      advanceRun(w, 600000);
       assert.ok(!w.report.dead);
       const n = w.recent.length;
-      assert.ok(zone >= 3 ? n >= 5 && n <= 8 : n >= 3 && n <= 5);
+      assert.ok(zone >= 10 ? n >= 5 && n <= 8 : n >= 3 && n <= 5);
       assert.ok(
         w.report.materials.length &&
-          w.report.materials.every((m) => m === Number(zone >= 3)),
+          w.report.materials.every((m) => m === Number(zone >= 10)),
       );
       assert.ok(w.stash.every((g) => g.unique === relicName));
       unique += w.stash.length;
       if (w.stash.length) {
-        assert.equal(zone, 2);
+        assert.equal(zone, 9);
         assert.equal(w.report.receipts[0].action, "Keep");
         assert.ok(!craft(w, w.stash[0].id, 0));
       }

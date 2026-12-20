@@ -1,12 +1,14 @@
 import * as r from "../src/run.ts";
 import { catalogue } from "../src/items.ts";
 for (let policy of ["starter", "equip", "craft"]) {
-  let a = r.zones.map(() => 0);
+  let a = r.zones.slice(0, 10).map(() => 0);
   for (let i = 0; i < 300; i++) {
     let w = r.startRun(i * 9824181);
     r.recruit(w, 0);
-    for (let j = 0; j < r.zones.length && w.hero; j++) {
+    for (let j = 0; j < a.length && w.hero; j++) {
       if (policy !== "starter") {
+        for (const it of [...w.stash])
+          if (!r.preview(w, it.id)) r.sell(w, it.id);
         for (let it of [...w.hero.gear]) r.remove(w, it.id);
         for (let it of [...w.stash].sort(
           (a, b) => catalogue[b.base].power - catalogue[a.base].power,
@@ -26,7 +28,7 @@ for (let policy of ["starter", "equip", "craft"]) {
         }
       }
       if (!r.deploy(w)) break;
-      r.advanceRun(w, 120000);
+      r.advanceRun(w, 1800000);
       w = r.readRun(JSON.stringify(w));
       if (!w.report.dead) a[j]++;
       delete w.report;

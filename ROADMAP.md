@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M17 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M18 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -10,8 +10,8 @@
 | M14.1 · Skill clarity | Inspect active skills, compatible weapons and support contributions. All 42 legal starter combinations tested. |
 | M15 · Combat | Playable. All 14 skills, packs, typed damage, detailed reports and the first Forgotten Mines encounter. Device testing and further tuning remain open. |
 | M16 · Loot and crafting | Playable through Lower Foundry. Worn gear merchant, regional materials, salvage and ordered filters shipped. |
-| M17 · Artificer tree | Playable. 27 permanent nodes, five branches, up to five supports, validated exclusions and safe overflow. Foundry exit is optional. Costs and balance remain provisional. |
-| M18 · Campaign | Populate all six regions, escalating zones and individual bosses. Test every class through The Crownless. |
+| M17 · Artificer tree | Playable. 27 permanent nodes, five branches, up to five supports, validated exclusions and safe overflow. M18 replaces the temporary Foundry exit. Costs and balance remain provisional. |
+| M18 · Campaign | Playable through all 60 zones. Every class cleared The Crownless in simulation. Pacing and class tuning remain open. |
 | M19 · Legacy | Complete memorials, retirement, equipment return and selectable New Game+ tiers with randomized regional modifiers. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |
