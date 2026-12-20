@@ -1,0 +1,188 @@
+import { compatible, effectiveness, type ClassName } from "./characters.ts";
+import {
+  bases,
+  catalogue,
+  stats,
+  draw,
+  pool,
+  type Item,
+  type Mod,
+} from "./items.ts";
+import { rarity, orbs } from "./orbs.ts";
+import type { Piece, Workshop } from "./run.ts";
+export const actions = ["Keep", "Sell", "Dismantle"] as const;
+export const rarities = ["Normal", "Magic", "Rare", "Unique"] as const;
+export const fits = ["Any", "Full", "Partial", "Unusable"] as const;
+export type Rule = {
+  action: (typeof actions)[number];
+  quality: string;
+  base: string;
+  fit: (typeof fits)[number];
+  min: number;
+  max: number;
+  stat: string;
+  tier: number;
+  count: number;
+  enabled: boolean;
+};
+export const blank = (): Rule => ({
+  action: "Keep",
+  quality: "Any",
+  base: "Any",
+  fit: "Any",
+  min: 1,
+  max: 100,
+  stat: "Any",
+  tier: 0,
+  count: 0,
+  enabled: true,
+});
+export const materials = [
+  {
+    name: "Cinder Salt",
+    region: "Borderlands",
+    effect: "Favors Fire Damage, Fire Resistance and Maximum Life.",
+    stats: ["Ember", "FireRes", "Life"],
+  },
+  {
+    name: "Stormglass",
+    region: "Forgotten Mines",
+    effect: "Favors Ward, Cold Resistance and Lightning Resistance.",
+    stats: ["Ward", "ColdRes", "LightningRes"],
+  },
+];
+export const relicName = "Fang of Gorath";
+export const price = 9;
+export type Receipt = {
+  name: string;
+  action: Rule["action"];
+  coins: number;
+  glyph: number;
+};
+const between = (n: number, a: number, b: number) =>
+  Number.isInteger(n) && a <= n && n <= b;
+export function validRule(r: Rule) {
+  return (
+    !!r &&
+    actions.includes(r.action) &&
+    ["Any", ...rarities].includes(r.quality) &&
+    ["Any", ...bases].includes(r.base) &&
+    fits.includes(r.fit) &&
+    between(r.min, 1, 100) &&
+    between(r.max, r.min, 100) &&
+    ["Any", ...stats].includes(r.stat) &&
+    between(r.tier, 0, 10) &&
+    between(r.count, 0, 6) &&
+    typeof r.enabled === "boolean"
+  );
+}
+export function match(it: Item, r: Rule, job: ClassName) {
+  const level = it.level ?? catalogue[it.base].level;
+  const fit = !compatible(job, it.base)
+    ? "Unusable"
+    : effectiveness(job, it.base) === 100
+      ? "Full"
+      : "Partial";
+  return (
+    r.enabled &&
+    (r.quality === "Any" || r.quality === rarity(it)) &&
+    (r.base === "Any" || r.base === it.base) &&
+    (r.fit === "Any" || r.fit === fit) &&
+    level >= r.min &&
+    level <= r.max &&
+    it.mods.length >= r.count &&
+    ((r.stat === "Any" && !r.tier) ||
+      it.mods.some(
+        (m) =>
+          (r.stat === "Any" || m.stat === r.stat) &&
+          (!r.tier || (m.tier ?? 10) <= r.tier),
+      ))
+  );
+}
+export function decision(
+  it: Item & { starter?: boolean },
+  job: ClassName,
+  rules: Rule[],
+) {
+  if (it.unique || it.locked || it.starter) return "Keep";
+  return rules.find((r) => match(it, r, job))?.action ?? "Keep";
+}
+export const value = (it: Item & { starter?: boolean }) =>
+  it.starter || it.locked ? 0 : it.unique ? 20 : 2 + it.mods.length;
+export function recover(it: Piece, random: () => number) {
+  if (it.starter || it.locked) return -1;
+  const quality = rarity(it);
+  if (random() >= { Normal: 0.1, Magic: 0.3, Rare: 0.75, Unique: 1 }[quality])
+    return -1;
+  const options =
+    quality === "Unique"
+      ? [3, 4, 5, 6, 7, 8]
+      : quality === "Rare"
+        ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8]
+        : [0, 1, 2];
+  return options[Math.floor(random() * options.length)];
+}
+export function destroy(w: Workshop, id: number, random: () => number) {
+  const index = w.stash.findIndex((it) => it.id === id);
+  if (index < 0 || w.fight || !value(w.stash[index])) return null;
+  const glyph = recover(w.stash.splice(index, 1)[0], random);
+  if (glyph >= 0) w.stock[glyph]++;
+  return glyph;
+}
+// A regional material rerolls a magic item. All legal families can still win.
+export function eligible(it: Item, i: number) {
+  return (
+    !!materials[i] &&
+    !it.locked &&
+    rarity(it) === "Magic" &&
+    pool({ ...it, mods: [] }).some((m) => materials[i].stats.includes(m.stat))
+  );
+}
+export function infuse(
+  w: Workshop,
+  id: number,
+  i: number,
+  random: () => number,
+) {
+  const it = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === id);
+  if (!it || w.fight || !w.materials[i] || !eligible(it, i)) return false;
+  const next = { ...it, mods: [] as Mod[] };
+  const n = it.mods.length;
+  for (let j = 0; j < n; j++) {
+    if (!pool(next).length) break;
+    let m = draw(next, random);
+    for (let k = 0; k < 2 && !materials[i].stats.includes(m.stat); k++)
+      m = draw(next, random);
+    next.mods.push(m);
+  }
+  it.mods = next.mods;
+  it.crafted = true;
+  w.materials[i]--;
+  return true;
+}
+export function rollDrop(it: Piece, zone: number, random: () => number) {
+  const roll = random();
+  const rare = roll < 0.015 + zone * 0.015;
+  const count = rare
+    ? 3 + Math.floor(random() * 3)
+    : roll < 0.34 + zone * 0.03
+      ? 1 + Number(random() < 0.2)
+      : 0;
+  if (rare) it.rare = true;
+  const type = rare ? "rare" : "magic";
+  while (it.mods.length < count && pool(it, type).length)
+    it.mods.push(draw(it, random, type));
+}
+export function validReceipts(rows: Receipt[]) {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 10 &&
+    rows.every(
+      (r) =>
+        typeof r.name === "string" &&
+        actions.includes(r.action) &&
+        between(r.coins, 0, 20) &&
+        between(r.glyph, -1, orbs.length - 1),
+    )
+  );
+}

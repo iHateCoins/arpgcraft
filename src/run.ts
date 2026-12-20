@@ -1,4 +1,19 @@
 import {
+  decision,
+  destroy,
+  infuse,
+  price,
+  recover,
+  relicName,
+  rollDrop,
+  validRule,
+  validReceipts,
+  value,
+  type Rule,
+  type Receipt,
+} from "./loot.ts";
+export { value } from "./loot.ts";
+import {
   encounter,
   step,
   checkLog,
@@ -22,7 +37,6 @@ import {
   starters,
   stats,
   band,
-  draw,
   itemName,
   type Base,
   type Item,
@@ -70,12 +84,24 @@ export const zones = [
     pattern: ["fire", "lightning", "cold", "fire"] as const,
     hint: "Packs of three. Fire, lightning and cold bypass armour. Bring Ward and resistances.",
   },
+  {
+    name: "Lower Foundry",
+    enemy: "Forge hound",
+    count: 7,
+    hp: 108,
+    hit: 12,
+    pack: 3,
+    pattern: ["fire", "physical", "lightning", "fire"] as const,
+    hint: "Molten bites and sparks. Bring Fire Resistance, Lightning Resistance and armour.",
+  },
 ];
-type Piece = Item & { id: number; starter: boolean };
+export type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
 export type Hero = Candidate & { level: number; gear: Piece[] };
 type Haul = { items: Piece[]; gold: number; glyphs: number[] };
 export type Fight = Haul & {
+  materials: number[];
+  target: number;
   arena: Encounter;
   hp: number;
   foe: number;
@@ -87,6 +113,8 @@ export type Fight = Haul & {
   taken: number;
 };
 type Report = {
+  materials?: number[];
+  receipts?: Receipt[];
   log?: RecordStats;
   skill?: Buyer["skill"];
   support?: Buyer["links"][number];
@@ -102,13 +130,18 @@ type Report = {
   taken: number;
 };
 export type Workshop = {
-  format: "artificer-run/2";
+  format: "artificer-run/3";
+  lootSeed: number;
+  filters: boolean;
+  rules: Rule[];
+  materials: number[];
   seed: number;
   serial: number;
   offers: Candidate[];
   hero?: Hero;
   zone: number;
   stash: Piece[];
+  recent?: Item[];
   gold: number;
   stock: number[];
   fight?: Fight;
@@ -166,7 +199,11 @@ function offer(w: Workshop) {
 }
 export function startRun(seed: number): Workshop {
   const w: Workshop = {
-    format: "artificer-run/2",
+    format: "artificer-run/3",
+    lootSeed: (seed ^ 0x7afcbe71) >>> 0,
+    filters: true,
+    rules: [],
+    materials: [0, 0],
     seed: seed >>> 0,
     serial: 0,
     offers: [],
@@ -396,7 +433,30 @@ export function buy(w: Workshop, i: number) {
   w.stock[i]++;
   return true;
 }
-export const value = (it: Piece) => (it.starter ? 0 : 2 + it.mods.length);
+function lootRandom(w: Workshop) {
+  w.lootSeed = (Math.imul(w.lootSeed, 1664525) + 1013904223) >>> 0;
+  return w.lootSeed / 4294967296;
+}
+export function dismantle(w: Workshop, id: number) {
+  return destroy(w, id, () => lootRandom(w));
+}
+export function temper(w: Workshop, id: number, i: number) {
+  return infuse(w, id, i, () => random(w));
+}
+export function purchase(w: Workshop, base: Base) {
+  if (w.fight || !starters.includes(base) || w.gold < price) return false;
+  const it = piece(w, base);
+  it.spent = price;
+  w.gold -= price;
+  w.stash.push(it);
+  return true;
+}
+function dropCount(w: Workshop) {
+  return w.zone < 3
+    ? 3 + Math.floor(lootRandom(w) * 3)
+    : 5 + Math.floor(lootRandom(w) * 4);
+}
+
 export function sell(w: Workshop, id: number) {
   const i = w.stash.findIndex((g) => g.id === id);
   if (w.fight || i < 0 || !value(w.stash[i])) return false;
@@ -409,6 +469,8 @@ export function deploy(w: Workshop) {
   w.fight = {
     hp: v.hp,
     arena: encounter(v.ward),
+    materials: [],
+    target: dropCount(w),
     foe: zones[w.zone].hp,
     items: [],
     gold: 0,
@@ -423,28 +485,52 @@ export function deploy(w: Workshop) {
   return true;
 }
 function loot(w: Workshop, f: Fight) {
-  f.gold += 2 + Math.floor(random(w) * 3);
-  if (f.glyphs.length === 0 || random(w) < 0.4)
-    f.glyphs.push(pick(w, [0, 0, 1, 2, 3, 4]));
-  const boss = w.zone === 2;
-  const quantity = boss
-    ? 4
-    : Number(f.kills <= 3 || (f.items.length < 5 && random(w) < 0.5));
-  for (let i = 0; i < quantity; i++) {
-    const pool =
-      w.zone === 1 && i === 0 && f.kills === 1
-        ? bases.filter((b) => catalogue[b].level === 3)
-        : starters;
-    const useful = pool.filter((b) => compatible(role(w.hero!), b));
-    const it = piece(w, pick(w, random(w) < 0.85 ? useful : pool));
-    if (random(w) < 0.4) it.mods.push(draw(it, () => random(w)));
+  const rng = () => lootRandom(w);
+  const choose = <T>(list: readonly T[]) =>
+    list[Math.floor(rng() * list.length)];
+  f.gold += 2 + Math.floor(rng() * 3);
+  if (!f.glyphs.length || rng() < 0.4)
+    f.glyphs.push(
+      choose(
+        w.zone >= 2 ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 0, 1, 2, 3, 4],
+      ),
+    );
+  const region = Number(w.zone >= 3);
+  if (rng() < 0.16 || (!f.materials.length && f.kills === zones[w.zone].count))
+    f.materials.push(region);
+  const due = Math.ceil((f.target * f.kills) / zones[w.zone].count);
+  while (f.items.length < due) {
+    if (w.zone === 2 && !f.items.length && rng() < 0.05) {
+      const ring = piece(w, "Copper ring");
+      ring.unique = relicName;
+      ring.mods = [
+        { stat: "Life", value: 5, tier: 10 },
+        { stat: "Haste", value: 4, tier: 10 },
+        { stat: "FireRes", value: 5, tier: 10 },
+      ];
+      f.items.push(ring);
+      continue;
+    }
+    const high =
+      w.zone > 0 && (f.items.length === 0 || rng() < (region ? 0.5 : 0.15));
+    const pool = high
+      ? bases.filter((b) => catalogue[b].level === 3)
+      : starters;
+    const it = piece(
+      w,
+      choose(
+        rng() < 0.8 ? pool.filter((b) => compatible(role(w.hero!), b)) : pool,
+      ),
+    );
+    rollDrop(it, w.zone, rng);
     f.items.push(it);
   }
 }
 function finish(w: Workshop, f: Fight, dead: boolean) {
   const hero = w.hero!;
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
-  const report = {
+  const report: Report = {
+    materials: f.materials,
     name: hero.name,
     skill: hero.skill,
     support: hero.links[0],
@@ -470,7 +556,25 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   } else {
     w.gold += gold;
     for (const g of glyphs) w.stock[g]++;
-    w.stash.push(...f.items);
+    for (const i of f.materials) w.materials[i]++;
+    w.recent = f.items.map(({ base, level, mods, rare, unique }) => ({
+      base,
+      level,
+      spent: 0,
+      mods: mods.map((m) => ({ ...m })),
+      ...(rare ? { rare } : {}),
+      ...(unique ? { unique } : {}),
+    }));
+    report.receipts = f.items.map((it) => {
+      const action = decision(it, role(hero), w.filters ? w.rules : []);
+      const coins = action === "Sell" ? value(it) : 0;
+      const glyph =
+        action === "Dismantle" ? recover(it, () => lootRandom(w)) : -1;
+      if (action === "Keep") w.stash.push(it);
+      w.gold += coins;
+      if (glyph >= 0) w.stock[glyph]++;
+      return { name: itemName(it), action, coins, glyph };
+    });
     w.zone++;
     hero.level++;
   }
@@ -507,7 +611,20 @@ export function readRun(raw: string): Workshop {
     return v;
   });
   const legacy = (w.format as string) === "artificer-run/1";
-  if (legacy) w.format = "artificer-run/2";
+  if (legacy || (w.format as string) === "artificer-run/2") {
+    w.format = "artificer-run/3";
+    w.lootSeed = (w.seed ^ 0x7afcbe71) >>> 0;
+    w.filters = true;
+    w.rules = [];
+    w.materials = [0, 0];
+    if (w.fight) {
+      w.fight.materials = [];
+      w.fight.target = Math.max(w.fight.items.length, dropCount(w));
+    }
+  }
+  const regional = (v: number[]) =>
+    Array.isArray(v) && v.every((i) => i === 0 || i === 1);
+
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   const valid = (h: Candidate) =>
     names.includes(h.name) &&
@@ -518,6 +635,8 @@ export function readRun(raw: string): Workshop {
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
   const report = (r: Report) =>
+    (r.materials === undefined || regional(r.materials)) &&
+    (r.receipts === undefined || validReceipts(r.receipts)) &&
     (!r.log ||
       (checkLog(r.log) &&
         skillNames.includes(r.skill!) &&
@@ -531,7 +650,14 @@ export function readRun(raw: string): Workshop {
   const f = w.fight,
     h = w.hero;
   if (
-    w.format !== "artificer-run/2" ||
+    w.format !== "artificer-run/3" ||
+    !nat(w.lootSeed) ||
+    typeof w.filters !== "boolean" ||
+    !Array.isArray(w.rules) ||
+    !w.rules.every(validRule) ||
+    !Array.isArray(w.materials) ||
+    w.materials.length !== 2 ||
+    !w.materials.every(nat) ||
     ![w.serial, w.seed, w.zone, w.gold].every(nat) ||
     w.zone > zones.length ||
     !Array.isArray(w.stock) ||
@@ -540,6 +666,20 @@ export function readRun(raw: string): Workshop {
     !w.hall.every(report) ||
     (w.report && !report(w.report)) ||
     (w.latest && !report(w.latest)) ||
+    (w.recent !== undefined &&
+      (!Array.isArray(w.recent) ||
+        w.recent.length > 8 ||
+        !w.recent.every(
+          (it) =>
+            bases.includes(it.base) &&
+            it.level === catalogue[it.base].level &&
+            (!it.unique || it.unique === relicName) &&
+            Array.isArray(it.mods) &&
+            it.mods.every(
+              (m) =>
+                stats.includes(m.stat) && nat(m.value) && nat(m.tier ?? 10),
+            ),
+        ))) ||
     !Array.isArray(w.stash) ||
     !Array.isArray(w.offers) ||
     !w.offers.every(valid) ||
@@ -560,7 +700,12 @@ export function readRun(raw: string): Workshop {
           f.taken,
           f.gold,
         ].every(nat) ||
+        !regional(f.materials) ||
+        !nat(f.target) ||
+        f.target < 3 ||
+        f.target > 8 ||
         !Array.isArray(f.items) ||
+        f.items.length > f.target ||
         typeof f.remainder !== "number" ||
         !f.hp ||
         !f.foe ||
@@ -580,7 +725,8 @@ export function readRun(raw: string): Workshop {
       ids.has(it.id) ||
       !bases.includes(it.base) ||
       it.book?.owner !== "Artificer" ||
-      it.unique !== undefined ||
+      (it.unique !== undefined &&
+        (it.unique !== relicName || it.base !== "Copper ring")) ||
       !nat(it.spent) ||
       !it.mods.every(
         (m) =>

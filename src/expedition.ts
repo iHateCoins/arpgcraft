@@ -1,3 +1,7 @@
+import { panel, editor, readEditor, previewRules } from "./rules.ts";
+import { eligible, materials, price } from "./loot.ts";
+import { starters } from "./items.ts";
+import { purchase, dismantle, temper } from "./run.ts";
 import { effects, kinds, reach, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import {
@@ -55,7 +59,7 @@ function details(h: Hero, starting = false) {
  }
  </section>`;
 }
-const key = "artificer-run/2";
+const key = "artificer-run/3";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -66,7 +70,9 @@ let blocked = false;
 function load() {
   try {
     const data =
-      localStorage.getItem(key) ?? localStorage.getItem("artificer-run/1");
+      localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/2") ??
+      localStorage.getItem("artificer-run/1");
     if (data) return readRun(data);
   } catch {
     blocked = true;
@@ -119,23 +125,29 @@ const row = (it: Piece) =>
   );
 type Profile = NonNullable<ReturnType<typeof profile>>;
 const area = () =>
-  w.zone === 3
-    ? "Forgotten Mines · Entrance"
+  w.zone >= 3
+    ? "Forgotten Mines · " + (w.zone - 2) + " / 2"
     : "Borderlands · " + (w.zone + 1) + " / 3";
 const protection = (
   v: Profile,
 ) => `<details class="defenses"><summary>Ward ${v.ward} · Dodge ${Math.round(v.dodge * 100)}% · Resistances</summary>
  <p>Fire ${v.resist.fire}% · Cold ${v.resist.cold}% · Lightning ${v.resist.lightning}%</p><small>Ward absorbs damage before life. Guard reduces physical hits. Recover ${v.regen} life every 2s.</small></details>`;
+function trader() {
+  return `<div class="merchant"><h2>Town merchant</h2></div><p class="tip">Normal Worn equipment · Delivered to stash</p>${starters.map((base, i) => btn("purchase " + i, equipmentIcon({ base }) + "<span>" + itemName({ base }) + "</span>" + cost(price), "item", w.gold < price)).join("")}`;
+}
+function supplies() {
+  return `<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply"><b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
+}
 function workshop() {
   const h = w.hero!,
     v = profile(h)!,
     z = zones[w.zone];
-  const list = tab === "Gear" ? h.gear : w.stash;
+  const list = tab === "Gear" ? h.gear : [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}
- <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.count} × ${z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>Ember Shaft cleared</h2><p>You have reached the end of the Mines preview. Your champion and equipment are safe here.</p>"}</section>
+ <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.count} × ${z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>Lower Foundry cleared</h2><p>You have reached the end of the Mines preview. Your champion and equipment are safe here.</p>"}</section>
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
- <nav>${["Gear", "Stash", "Glyphs"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
- ${tab === "Glyphs" ? orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `<p class="tip">${tab === "Gear" ? "Tap gear to forge or store it." : list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`;
+ <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
+ ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div><p class="tip">${tab === "Gear" ? "Tap gear to forge or store it." : list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`;
 }
 function screen() {
   dialog.close();
@@ -155,7 +167,7 @@ function screen() {
           ? workshop()
           : offers());
   if (w.fight) {
-    landscape(document.querySelector("canvas")!, w.zone === 3);
+    landscape(document.querySelector("canvas")!, w.zone >= 3);
     update();
   }
 }
@@ -210,8 +222,9 @@ function inspect(id: number, message = "") {
  ${message ? '<p class="result">' + message + "</p>" : ""}
  <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
  <h3>Forge</h3><div class="glyphs">${orbs.map((o, i) => (accepts(it, o) ? btn("cast " + id + " " + i, orbIcon(o.id) + `<span>${o.name} × ${w.stock[i]}<small>${o.effect}</small></span>`, "item", !w.stock[i]) : "")).join("")}</div>
- <p class="tip">Tap a glyph to consume one.</p>${actions}
- ${!wearing && value(it) ? btn("sell " + id, "Sell for " + cost(value(it))) : ""}`);
+ ${materials.map((m, i) => (eligible(it, i) ? btn("temper " + id + " " + i, m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small>", "", !w.materials[i]) : "")).join("")}
+ <p class="tip">${it.unique ? "Unique · Fixed modifiers" : "Tap a material to consume one."}</p>${actions}
+ ${!wearing && value(it) ? `<div class="pair">${btn("sell " + id, "Sell for " + cost(value(it)))}${btn("break " + id, "Dismantle")}</div>` : ""}`);
 }
 function breakdown(l: RecordStats) {
   const main = kinds.reduce((a, b) => (l.damage[b] > l.damage[a] ? b : a));
@@ -237,13 +250,22 @@ function breakdown(l: RecordStats) {
  <h3>Last events · newest first</h3>
  ${l.events.map((e) => "<small>" + e + "</small>").join("")}</details>`;
 }
+function materialList(ids: number[]) {
+  return materials
+    .map((m, i) => {
+      const count = ids.filter((id) => id === i).length;
+      return count ? " · " + m.name + " × " + count : "";
+    })
+    .join("");
+}
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
  <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : "Zone cleared · Level " + (r.zone + 2)}</p>
  <p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
- ${cost(r.gold)}<p>${r.items.join(" · ") || "No equipment"}</p>
+ ${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
+ ${r.receipts ? `<div class="delivery"><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name}</small></div>`).join("")}</div>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
  ${r.glyphs.map((i) => orbIcon(orbs[i].id) + orbs[i].name).join("<br>")}</div>`;
 }
 const fightScreen = () =>
@@ -283,7 +305,7 @@ function update() {
   document.querySelector("canvas")!.style.transform =
     "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
   document.querySelector("#detail")!.innerHTML =
-    `${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+    `${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
 function pop(id: string, n: number) {
   if (!n) return;
@@ -367,7 +389,7 @@ function menu() {
     "<h2>Workshop records</h2><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn("hall", "Hall of Remembrance · " + w.hall.length) +
       btn("export", "Export backup") +
-      btn("import", "Import M14 or M15 backup") +
+      btn("import", "Import M14–M16 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -392,7 +414,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M15 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M16 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -405,7 +427,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M15.json";
+    a.download = "Last-Artificer-M16.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -436,6 +458,88 @@ document.addEventListener("click", (e) => {
   if (a === "recruit") recruit(w, selection);
   if (a === "tab") tab = b;
   if (a === "item") return inspect(n);
+  if (a === "rules-edit") return modal(editor(w, n));
+  if (a === "rules-preview") return modal(previewRules(w));
+  if (a === "rules") return modal(panel(w));
+  if (a.startsWith("rules-") && !w.fight) {
+    const r = w.rules[n];
+    if (a === "rules-save") {
+      const rule = readEditor(dialog, r);
+      if (!rule) {
+        document.querySelector("#invalid")!.textContent =
+          "Use whole levels from 1 to 100, minimum first.";
+        return;
+      }
+      w.rules[n] = rule;
+    } else if (a === "rules-delete") w.rules.splice(n, 1);
+    else if (a === "rules-toggle") w.filters = !w.filters;
+    else if (a === "rules-switch") r.enabled = !r.enabled;
+    else if (a === "rules-up" || a === "rules-down") {
+      const next = n + (a === "rules-up" ? -1 : 1);
+      if (w.rules[next])
+        [w.rules[n], w.rules[next]] = [w.rules[next], w.rules[n]];
+    }
+    save();
+    screen();
+    return modal(panel(w));
+  }
+  if (a === "purchase") {
+    if (purchase(w, starters[n])) {
+      save();
+      screen();
+      return modal(
+        "<h2>Sent to stash</h2>" +
+          equipmentIcon({ base: starters[n] }) +
+          itemName({ base: starters[n] }) +
+          btn("tab Stash", "Open stash"),
+      );
+    }
+    return;
+  }
+  if (a === "temper") {
+    const ok = temper(w, n, m);
+    save();
+    screen();
+    return inspect(
+      n,
+      ok ? materials[m].name + " consumed" : "No material used",
+    );
+  }
+  if (a === "break" || a === "sell") {
+    const it = w.stash.find((g) => g.id === n);
+    if (!it) return;
+    return modal(
+      "<h2>" +
+        title(it) +
+        "</h2><p>" +
+        (mods(it) || rarity(it)) +
+        "</p><p>" +
+        (a === "break"
+          ? "Destroy for a chance at one random glyph. Higher rarity improves recovery."
+          : "Sell permanently for " + cost(value(it)) + ".") +
+        "</p>" +
+        btn(
+          a === "break" ? "confirmBreak " + n : "confirmSell " + n,
+          a === "break" ? "Dismantle item" : "Confirm sale",
+          "primary",
+        ),
+    );
+  }
+  if (a === "confirmBreak") {
+    const glyph = dismantle(w, n);
+    save();
+    screen();
+    return modal(
+      glyph === null
+        ? "Item unavailable"
+        : glyph < 0
+          ? "<h2>Dismantled</h2><p>No glyph recovered.</p>"
+          : "<h2>Glyph recovered</h2>" +
+            orbIcon(orbs[glyph].id) +
+            orbs[glyph].name,
+    );
+  }
+
   if (a === "cast") {
     const ok = craft(w, n, m);
 
@@ -452,7 +556,7 @@ document.addEventListener("click", (e) => {
     remove(w, n);
     tab = "Stash";
   }
-  if (a === "sell") sell(w, n);
+  if (a === "confirmSell") sell(w, n);
   if (a === "depart") {
     const v = profile(w.hero!)!,
       z = zones[w.zone];
@@ -462,7 +566,7 @@ document.addEventListener("click", (e) => {
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2><p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small><p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear and carried loot will be lost.</p>` +
+      `<h2>${z.name}</h2><p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear and carried loot will be lost.</p>` +
         btn("deploy", "Enter zone", "primary"),
     );
   }
