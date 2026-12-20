@@ -122,6 +122,22 @@ export const nodes = [
     "Future recruits get two supports. Opens Aegis, Mending and Surety.",
   ],
   [
+    "lining",
+    3,
+    "Reinforced lining",
+    120,
+    "link2",
+    "Future recruits gain 85 life plus 4 per point of Maximum Life on gear, up to 180 extra life.",
+  ],
+  [
+    "edge",
+    3,
+    "Honed edge",
+    245,
+    "lining",
+    "Future recruits gain 16 damage per hit plus 1 per point of their primary attributes on gear, up to 39 extra damage.",
+  ],
+  [
     "link3",
     3,
     "Third support",

@@ -56,6 +56,7 @@ function details(h: Hero, starting = false) {
  <h3>${info.job} · ${starting ? "Starting kit" : "Required gear"}</h3>
  <p>${info.weapon} · ${v.armed ? "Ready" : "Incomplete"}</p>
  <small>Damage scales with ${info.primary} on gear.${classes[role(h)].hands.length === 1 ? " Two-handed training adds " + Math.floor(h.level * 0.48) + " damage at this level." : ""}</small>
+ ${h.training ? `<small>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " hit" : ""}</small>` : ""}
  <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
  <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
  <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${v.interval / 10}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
@@ -80,7 +81,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/5";
+const key = "artificer-run/5.1";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -92,6 +93,7 @@ function load() {
   try {
     const data =
       localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/5") ??
       localStorage.getItem("artificer-run/4") ??
       localStorage.getItem("artificer-run/3") ??
       localStorage.getItem("artificer-run/2") ??
@@ -129,9 +131,131 @@ const treeButton = () =>
     "branch 3",
     "Artificer tree · " + w.tree.owned.length + " / " + nodes.length + "  ›",
   );
+function lesson(h: Hero, v: Profile) {
+  if (w.zone > 9 || tab !== "Gear" || !v.armed) return "";
+  const tip = (text: string, act: string, label: string) =>
+    btn(act, `<small>${text}</small>${label} ›`, "lesson");
+  const primary = description(h.skill, h.links[0]).primary;
+  const weapon = h.gear.find(
+    (it) => catalogue[it.base].slot === classes[role(h)].hands[0],
+  );
+  const spare = w.stash.find((it) => preview(w, it.id));
+  const magic = h.gear.find((it) => accepts(it, orbs[1]));
+  const armor = h.gear.find((it) => eligible(it, 0));
+  const fire = v.resist.fire;
+  const guard = Math.round((1 - v.reduction) * 100);
+  if (w.zone === 0 && weapon && !weapon.mods.length) {
+    if (w.stock[0])
+      return tip(
+        `An Enchantment Glyph adds a random bonus. ${primary} powers ${h.skill}.`,
+        "item " + weapon.id,
+        "Enchant " + itemName(weapon),
+      );
+    return w.gold >= orbs[0].cost
+      ? tip(
+          "Buy an Enchantment Glyph for your weapon.",
+          "guide Glyphs",
+          "Open glyphs",
+        )
+      : tip(
+          "Cinder Road can be cleared with starter gear. Your first haul replenishes the forge.",
+          "build",
+          "Check your skill",
+        );
+  }
+  if (w.zone <= 1 && spare)
+    return tip(
+      "An empty slot can take this find. Check the stat changes before equipping.",
+      "item " + spare.id,
+      "Compare " + itemName(spare),
+    );
+  if (w.zone === 1)
+    return tip(
+      "Your skill and supports stay linked for life. Check which bonuses help your skill.",
+      "build",
+      "Inspect " + h.skill,
+    );
+  if (w.zone === 2 && magic && w.stock[1])
+    return tip(
+      "An Enhancement Glyph adds a second modifier and keeps the first.",
+      "item " + magic.id,
+      "Improve " + itemName(magic),
+    );
+  if (w.zone === 2 || w.zone === 3)
+    return tip(
+      "Only equipped gear travels. Save useful spares for your next champion or sell unwanted finds for gold.",
+      "guide Stash",
+      "Review stash",
+    );
+  if (w.zone === 4 && !w.tree.owned.includes("link2"))
+    return tip(
+      "Gold and upgrades survive death. Second support gives your next recruits another linked ability.",
+      "node link2",
+      "See Second support",
+    );
+  if (w.zone === 5)
+    return tip(
+      `Your hit deals ${v.attack} damage. Look for ${primary} and attack speed to finish fights sooner.`,
+      "build",
+      "Check skill bonuses",
+    );
+  if (w.zone === 6 && armor && w.materials[0])
+    return tip(
+      "Cinder Salt rerolls every modifier on magic gear. It favors life, fire damage and fire resistance.",
+      "item " + armor.id,
+      "Inspect " + itemName(armor),
+    );
+  if (w.zone === 7 || w.zone === 6)
+    return tip(
+      `Fire bypasses Guard. You have ${fire}% Fire Resistance. Check spare gear for life and resistance.`,
+      "guide Stash",
+      "Compare equipment",
+    );
+  if (w.zone >= 8)
+    return tip(
+      `${v.hp} life · ${v.ward} Ward · ${guard}% Guard · ${fire}% Fire Resistance`,
+      "plan",
+      "Prepare for Gorath",
+    );
+  return "";
+}
+function nextLesson() {
+  if (
+    !w.hall.length ||
+    w.latest?.zone === undefined ||
+    w.latest.zone > 9 ||
+    !w.latest.dead
+  )
+    return "";
+  const next = nodes.find(
+    (n) =>
+      ["link2", "lining", "edge"].includes(n[0]) &&
+      !w.tree.owned.includes(n[0]),
+  );
+  return next
+    ? btn(
+        "node " + next[0],
+        `<small>Your workshop kept ${w.gold} gold. Upgrade before choosing to benefit this recruit.</small>${next[2]} · ${next[3]} gold ›`,
+        "lesson",
+      )
+    : "";
+}
+function loss(r: NonNullable<Workshop["report"]>) {
+  if (!r.dead || r.zone > 9 || w.report !== r) return "";
+  const fire = r.log?.damage.fire ?? 0,
+    physical = r.log?.damage.physical ?? 0;
+  const tip =
+    fire > physical
+      ? "Fire bypassed Guard. Cinder Salt can roll Fire Resistance on magic gear."
+      : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
+        ? "Try increasing hit damage and speed to shorten the fight."
+        : "Look for Maximum Life and a defense suited to your class. Leave a spare set in the stash.";
+  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Safe at home · ${w.gold} gold · ${w.stash.length + w.overflow.length} items · ${w.tree.owned.length} upgrades</small></aside>`;
+}
+
 const offers =
   () => `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Your workshop endures.</p></section>
-${treeButton()}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
+${nextLesson()}${treeButton()}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
 <p class="note">Links last for life. Tap a recruit to inspect each effect.</p>${w.hall.length + w.graduates.length + w.victories.length ? btn("hall", "Hall of Remembrance · " + (w.hall.length + w.graduates.length + w.victories.length)) : ""}`;
 type Piece = Workshop["stash"][number];
 const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
@@ -196,7 +320,7 @@ function workshop() {
     z = zones[w.zone];
   const list = tab === "Gear" ? h.gear : [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
- <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Your champion can return home with their equipment.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
+ <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${lesson(h, v)}${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Your champion can return home with their equipment.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
  ${btn("road", "Campaign · " + w.zone + " / 60 cleared  ›", "log-button")}
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
@@ -315,7 +439,7 @@ function materialList(ids: number[]) {
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
  <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
- <p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
+ ${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
  ${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
@@ -452,7 +576,7 @@ function menu() {
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18 backup") +
+      btn("import", "Import M14–M18.1 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -470,6 +594,19 @@ document.addEventListener("click", (e) => {
     dialog.close();
     last = 0;
     return;
+  }
+  if (a === "guide") {
+    tab = b;
+    screen();
+    document.querySelector("nav")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (a === "plan" && w.hero) {
+    const v = profile(w.hero)!;
+    const hit = zones[9].hit;
+    return modal(
+      `<h2>Wolf Den</h2><p>${zones[9].hint}</p><h3>During Blood frenzy</h3><p>Typical physical hit · ${Math.round(hit * 1.6 * (v.reduction + (1 - v.reduction) * 0.45))}<br>Typical fire hit · ${Math.round(hit * 1.6 * (1 - v.resist.fire / 100))}</p><small>Before Dodge and Ward. Each blow varies.</small><p>Life and Ward buy time. Fire Resistance softens the third hit. Damage and speed shorten the frenzy.</p>${btn("guide Stash", "Compare gear")}${btn("build", "Check " + w.hero.skill)}`,
+    );
   }
   if (a === "branch") return modal(treeView(w, n));
   if (a === "node") return modal(nodeView(w, b as NodeId));
@@ -523,7 +660,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.1 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -536,7 +673,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.json";
+    a.download = "Last-Artificer-M18.1.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -559,7 +696,7 @@ document.addEventListener("click", (e) => {
       "<h2>" +
         h.name +
         "</h2>" +
-        details(starterHero(h), true) +
+        details(starterHero(h, { serial: 0, tree: w.tree }), true) +
         "<small>Fixed for life. All equipped gear and carried loot are lost on death.</small>" +
         btn("recruit", "Recruit " + h.name, "primary"),
     );

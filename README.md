@@ -1,6 +1,14 @@
 # The Last Artificer
 
-## M18 · Road to the Crownless
+## M18.1 · Learning the Borderlands
+
+Look for the gold-edged prompt under the next destination on the Gear tab. Tap it to inspect a relevant piece, compare finds or review your build. Fang Pass previews the damage types in the Wolf Den. **Prepare for Gorath** estimates the physical and fire hits your champion would take in his second phase.
+
+Death destroys equipped gear and the current haul. The recap shows how much life Gorath had left and what stayed at home. Choose permanent upgrades before hiring the next recruit. Second support opens Reinforced lining, which scales with Maximum Life on gear. Honed edge scales with the class’s primary attributes. Both apply only to future hires.
+
+Run `node tools/opening.mjs 300` to compare first attempts and repeated attempts with earned purchases. The simulation recruits the first candidate, scores gear for the next zone and sells spares. Human players can save spares, choose a different recruit or spend their gold differently.
+
+### Road to the Crownless
 
 Open **Campaign** below the destination to scout the 60 zones. Each region ends with one boss. Review the damage types and the boss mechanic before deploying. Each zone still needs a manual departure. On return, tap the item count to inspect larger deliveries.
 
@@ -33,7 +41,7 @@ After Ember Shaft, the Lower Foundry awaits. Review Guard and fire and lightning
 
 After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
 
-M18 uses its own browser save. On first launch at the same origin it can copy an existing M14–M17 save. Otherwise use the menu to import an M14–M18 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. In-progress encounters use the new tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
+M18.1 uses its own browser save. On first launch at the same origin it can copy an existing M14–M18 save. Otherwise use the menu to import an M14–M18.1 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. In-progress encounters use the new tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
 Tap a recruit to see required weapons, skill behavior and the effect of each support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear without each support in turn. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
@@ -41,7 +49,7 @@ Your workshop survives. Each champion has one life. Pick one of three recruits, 
 
 Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Your stash, workshop gold, glyphs and Hall of Remembrance survive.
 
-The menu can export a backup before a full reset. Reset clears the entire M18 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
+The menu can export a backup before a full reset. Reset clears the entire M18.1 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
 
 With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, `npm run build` to type-check and build, then `node tools/standalone.mjs` for a self-contained HTML copy. Run `node tools/borderlands.mjs` to compare starter gear, equipping loot and crafting across 300 seeded runs per strategy.
 

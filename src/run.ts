@@ -67,7 +67,11 @@ import { zones, regions } from "./campaign.ts";
 export { zones } from "./campaign.ts";
 export type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
-export type Hero = Candidate & { level: number; gear: Piece[] };
+export type Hero = Candidate & {
+  level: number;
+  gear: Piece[];
+  training?: number;
+};
 type Haul = { items: Piece[]; gold: number; glyphs: number[] };
 export type Fight = Haul & {
   materials: number[];
@@ -85,6 +89,7 @@ export type Fight = Haul & {
 type Report = {
   materials?: number[];
   receipts?: Receipt[];
+  remaining?: number;
   log?: RecordStats;
   skill?: Buyer["skill"];
   links?: Buyer["links"];
@@ -277,7 +282,7 @@ export const role = (h: Candidate) => skills[h.skill].role;
 // Preview uses a private ID counter so opening a candidate never changes the run.
 export function starterHero(
   c: Candidate,
-  w: Pick<Workshop, "serial"> = { serial: 0 },
+  w: Pick<Workshop, "serial"> & Partial<Pick<Workshop, "tree">> = { serial: 0 },
 ): Hero {
   const gear = classes[skills[c.skill].role].hands.map((slot) =>
     piece(
@@ -286,7 +291,12 @@ export function starterHero(
       true,
     ),
   );
-  return { ...c, level: 1, gear };
+  const training = w.tree?.owned.includes("edge")
+    ? 2
+    : w.tree?.owned.includes("lining")
+      ? 1
+      : 0;
+  return { ...c, level: 1, gear, ...(training ? { training } : {}) };
 }
 type Combat = NonNullable<ReturnType<typeof evaluate>>;
 // Five skills already scale inside evaluate. Keep these bonuses local to expeditions.
@@ -377,26 +387,41 @@ export function profile(h: Hero, gear = h.gear) {
       gear.filter((it) => catalogue[it.base].slot === slot).length >=
       spec.hands.filter((s) => s === slot).length,
   );
-  const attack = Math.round(
-    (6 +
-      v.baseHit +
-      h.level +
-      (spec.hands.length === 1 ? Math.floor(h.level * 0.48) : 0) +
-      techniques[h.skill].bonus(v)) *
-      (1 +
-        0.18 *
-          h.links.filter((s) => ["Drive", "Depth", "Cinders"].includes(s))
-            .length) +
-      Number(has("Surety")),
-  );
+  const lining = h.training
+    ? Math.min(180, 85 + Math.floor(v.rolls.Life * 4))
+    : 0;
+  const edge =
+    h.training === 2
+      ? Math.min(
+          39,
+          16 + Math.floor(spec.primary.reduce((n, k) => n + v.rolls[k], 0)),
+        )
+      : 0;
+  const attack =
+    edge +
+    Math.round(
+      (6 +
+        v.baseHit +
+        h.level +
+        (spec.hands.length === 1 ? Math.floor(h.level * 0.48) : 0) +
+        techniques[h.skill].bonus(v)) *
+        (1 +
+          0.18 *
+            h.links.filter((s) => ["Drive", "Depth", "Cinders"].includes(s))
+              .length) +
+        Number(has("Surety")),
+    );
   const interval = Math.max(
     3,
     Math.round((has("Tempo") ? 8 : 9) / (1 + v.rolls.Haste * 0.05)),
   );
-  const hp = Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
+  const hp =
+    lining + Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
   const reduction = 1 / (1 + v.mitigation * 0.06);
   return {
     attack,
+    lining,
+    edge,
     interval,
     hp,
     reduction,
@@ -561,7 +586,9 @@ function loot(w: Workshop, f: Fight) {
   if (!f.glyphs.length || rng() < 0.4)
     f.glyphs.push(
       choose(
-        w.zone >= 9 ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 0, 1, 2, 3, 4],
+        w.zone >= 9
+          ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8]
+          : [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4],
       ),
     );
   if (f.kills === 1 && owns(w, "cache")) f.glyphs.push(choose([0, 1, 2, 3, 4]));
@@ -627,6 +654,9 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     f.gold += 3 * Number(owns(w, "purse")) + 5 * Number(owns(w, "windfall"));
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
+    ...(dead && w.zone === 9
+      ? { remaining: Math.ceil((100 * f.foe) / zones[9].hp) }
+      : {}),
     materials: f.materials,
     name: hero.name,
     skill: hero.skill,
@@ -767,6 +797,8 @@ export function readRun(raw: string): Workshop {
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
   const report = (r: Report) =>
+    (r.remaining === undefined ||
+      (r.dead && r.zone === 9 && nat(r.remaining) && r.remaining <= 100)) &&
     (r.materials === undefined || regional(r.materials)) &&
     (r.receipts === undefined || validReceipts(r.receipts)) &&
     (!r.log ||
@@ -836,7 +868,15 @@ export function readRun(raw: string): Workshop {
     new Set(w.offers.map(role)).size !== w.offers.length ||
     w.offers.length !== (h ? 0 : 3) ||
     (!h && w.zone !== 0) ||
-    (h && (!Array.isArray(h.gear) || !valid(h) || h.level !== w.zone + 1)) ||
+    (h &&
+      ((h.training !== undefined &&
+        !(
+          (h.training === 1 && owns(w, "lining")) ||
+          (h.training === 2 && owns(w, "edge"))
+        )) ||
+        !Array.isArray(h.gear) ||
+        !valid(h) ||
+        h.level !== w.zone + 1)) ||
     (f &&
       (!h ||
         w.report ||

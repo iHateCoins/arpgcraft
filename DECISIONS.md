@@ -2,6 +2,12 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18.1 · First attempts
+
+- Keep fresh victories possible. Neither the number of deaths nor attempt number modifies combat. Gorath tests physical mitigation, Fire Resistance and burst survival. The last Borderlands encounters lead into his attack types. Advanced glyphs appear less often before the Den. Regional bosses also gain health and damage.
+- Second support opens two optional gold purchases for future hires. Reinforced lining rewards Maximum Life on equipment. Honed edge rewards primary attributes. Purchases never alter the current champion. Current saves use a separate browser key and copy accessible M18 progress.
+- With 300 identical starting seeds per strategy, a single enchantment per normal piece yielded 69 Den arrivals and no wins. More extensive crafting yielded 273 arrivals, five first-attempt Gorath wins and four campaign wins. Buying Recruitment upgrades between attempts gave 117 cumulative Gorath wins by attempt three, 185 by four and 259 by six. These are simulated policies, not player forecasts. All six classes cleared with a fully unlocked tree. The class gap and low attrition after Gorath on exceptional first runs remain open.
+
 ## M18 · Campaign tuning
 
 - Six regions of ten zones. Preview destinations 0–5 migrate to 0, 1, 9, 10, 11 and 12. Adjust the living champion’s level accordingly and preserve prior Foundry returns separately from victories.

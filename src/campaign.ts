@@ -8,7 +8,7 @@ export const regions = [
     paths:
       "Cinder Road|The Broken Watch|Red Pasture|Charcoal Ford|The Tollhouse|Wolfpine Hill|The Old Cairns|Blighted Trail|Fang Pass|Wolf Den",
     power: "Blood frenzy",
-    hint: "Below half life, Gorath strikes harder. Stack Guard and life.",
+    hint: "Every third strike deals fire damage. At half life he hits 60% harder and pierces 45% of Guard. Bring life, Guard and Fire Resistance.",
   },
   {
     name: "Forgotten Mines",
@@ -70,7 +70,7 @@ const patterns: Kind[][] = [
   ["fire", "cold", "lightning"],
 ];
 const bossKinds: Kind[][] = [
-  ["physical"],
+  ["physical", "physical", "fire"],
   ["physical", "fire", "lightning"],
   ["cold"],
   ["physical"],
@@ -82,21 +82,24 @@ export const zones = regions.flatMap((r, region) =>
     const boss = index === 9,
       group = Math.floor(index / 3),
       stage = region * 10 + index;
-    const pattern: Kind[] = boss
-      ? bossKinds[region]
-      : stage === 0
-        ? ["physical"]
-        : stage === 1
-          ? ["physical", "fire"]
-          : stage === 11
-            ? ["fire", "physical", "lightning", "fire"]
-            : group === 0
-              ? patterns[region]
-              : [
-                  patterns[region][group - 1],
-                  patterns[region][group],
-                  patterns[region][group],
-                ];
+    const pattern: Kind[] =
+      stage === 8
+        ? ["physical", "physical", "fire"]
+        : boss
+          ? bossKinds[region]
+          : stage === 0
+            ? ["physical"]
+            : stage === 1
+              ? ["physical", "fire"]
+              : stage === 11
+                ? ["fire", "physical", "lightning", "fire"]
+                : group === 0
+                  ? patterns[region]
+                  : [
+                      patterns[region][group - 1],
+                      patterns[region][group],
+                      patterns[region][group],
+                    ];
     const pack = boss ? 1 : region === 0 ? 2 : 3;
     const count = boss
       ? 1
@@ -108,24 +111,28 @@ export const zones = regions.flatMap((r, region) =>
             ? 6 + group * 2
             : (region + 1 + group) * 3;
     const hp = boss
-      ? [2500, 10600, 29000, 58000, 106000, 162000][region]
+      ? [6300, 20500, 46000, 79000, 126000, 190000][region]
       : stage === 0
         ? 43
         : stage === 1
           ? 53
           : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const hit = boss
-      ? [15, 22, 29, 36, 46, 56][region]
+      ? [38, 49, 54, 60, 66, 76][region]
       : stage === 0
         ? 6
         : stage === 1
           ? 8
-          : Math.round(7 + stage * 0.48);
+          : stage >= 5 && stage <= 8
+            ? [12, 14, 16, 18][stage - 5]
+            : Math.round(7 + stage * 0.48);
     const hint = boss
       ? r.hint
-      : stage === 0
-        ? "Light physical attacks. Enchant your weapon before leaving."
-        : "Prepare for " + [...new Set(pattern)].join(" and ") + " damage.";
+      : stage === 8
+        ? "Bloodfangs mix bites and fire. Gorath breathes fire every third strike."
+        : stage === 0
+          ? "Light physical attacks. Your first clear brings gear and glyphs."
+          : "Prepare for " + [...new Set(pattern)].join(" and ") + " damage.";
     return {
       region,
       index,
@@ -149,7 +156,10 @@ export function attack(z: Zone, life: number, n: number, id = 0) {
   if (z.boss)
     switch (z.region) {
       case 0:
-        if (life <= 0.5) power = 1.6;
+        if (life <= 0.5) {
+          power = 1.6;
+          pierce = 0.45;
+        }
         break;
       case 1:
         if (n % 3 === 0) power = 2;

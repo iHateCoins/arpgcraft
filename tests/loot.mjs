@@ -213,7 +213,7 @@ test("scaling drops and regional exclusivity hold through reload, including boss
       w.hero.level = zone + 1;
       w.rules = [rule("Dismantle")];
       deploy(w);
-      w.fight.arena.ward = 5000;
+      w.fight.arena.ward = 50000;
       advanceRun(w, 600000);
       assert.ok(!w.report.dead);
       const n = w.recent.length;

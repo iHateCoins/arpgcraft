@@ -23,6 +23,9 @@ test("six regions have unique routes and six distinct boss mechanics", () => {
     assert.ok(z.pattern.length && z.count && z.hp && z.hit);
   }
   assert.equal(attack(zones[9], 0.5, 2).power, 1.6);
+  assert.equal(attack(zones[9], 0.5, 2).pierce, 0.45);
+  assert.equal(attack(zones[9], 0.51, 2).pierce, 0);
+  assert.equal(attack(zones[9], 1, 3).kind, "fire");
   assert.deepEqual(attack(zones[19], 0.8, 3), {
     kind: "lightning",
     power: 2,

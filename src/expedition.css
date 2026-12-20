@@ -906,3 +906,26 @@ nav button {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+button.lesson,
+.debrief {
+  background: linear-gradient(120deg, #262529, #16191c);
+  border: 1px solid #87704d;
+  border-left: 3px solid #e6b968;
+  padding: 10px 12px;
+  color: #ffda95;
+  text-align: left;
+  font-size: 15px;
+  margin: 8px 0;
+  line-height: 1.35;
+}
+.lesson small,
+.debrief small {
+  display: block;
+  font: 14px/1.35 Georgia;
+  color: #e5d5bf;
+  margin: 2px 0 5px;
+}
+.debrief p {
+  margin: 8px 0;
+  font-size: 15px;
+}

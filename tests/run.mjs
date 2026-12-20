@@ -1,3 +1,4 @@
+import { outfit } from "../tools/outfit.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as r from "../src/run.ts";
@@ -119,37 +120,48 @@ test("reject marketplace saves and duplicate inventory identities", () => {
   w.stash.push(w.hero.gear[0]);
   assert.throws(() => restore(w));
 });
-test("crafted equipment can carry a champion past Gorath and the Mines unlock", () => {
-  let cleared = 0;
-  for (let i = 0; i < 30; i++) {
-    const w = town(i);
-    for (let z = 0; z < 10 && w.hero; z++) {
-      for (const it of [...w.stash]) if (!r.preview(w, it.id)) r.sell(w, it.id);
-      for (const it of [...w.hero.gear]) r.remove(w, it.id);
-      for (const it of [...w.stash].sort(
-        (a, b) => catalogue[b.base].power - catalogue[a.base].power,
-      )) {
-        if (!r.preview(w, it.id)) continue;
-        if (!it.mods.length && !r.craft(w, it.id, 4)) {
-          if (!w.stock[0]) r.buy(w, 0);
-          r.craft(w, it.id, 0);
-        }
-        r.craft(w, it.id, 1);
-        r.craft(w, it.id, 3);
-        r.equip(w, it.id);
-      }
+test("a workshop can beat Gorath after setbacks using only earned gold and gear", () => {
+  let w = r.startRun(9824181);
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    for (const id of ["link2", "lining", "edge", "link3", "link4", "link5"])
+      r.invest(w, id);
+    assert.ok(r.recruit(w, 0));
+    for (const z of r.zones.slice(0, 10)) {
+      outfit(w, z, "prepare");
       assert.ok(r.deploy(w));
-      r.advanceRun(w, 120000);
+      r.advanceRun(w, 1800000);
+      assert.ok(w.report);
+      w = restore(w);
+      if (attempt === 1 && z.boss) {
+        assert.ok(w.report.dead && w.report.remaining > 0);
+        assert.ok(w.gold >= 65);
+      }
       delete w.report;
+      if (!w.hero) break;
     }
-    if (w.zone === 10) {
-      cleared++;
-      assert.ok(w.hero);
-      assert.equal(r.deploy(w), true);
+    if (w.hero) {
+      assert.ok(attempt > 1);
+      assert.equal(w.zone, 10);
+      assert.ok(w.hero.links.length > 1);
+      assert.ok(r.deploy(w));
       assert.deepEqual(restore(w), w);
+      return;
     }
   }
-  assert.ok(cleared > 0);
+  assert.fail("The Mines should be reachable");
+});
+test("a champion can win the Den on merit without a forced loss counter", () => {
+  const w = town(41);
+  for (const z of r.zones.slice(0, 10)) {
+    outfit(w, z, "prepare");
+    assert.ok(r.deploy(w));
+    r.advanceRun(w, 1800000);
+    assert.ok(!w.report.dead);
+    delete w.report;
+  }
+  assert.equal(w.zone, 10);
+  assert.equal(w.hall.length, 0);
+  assert.deepEqual(w.tree.owned, []);
 });
 test("crafting in place keeps both hand positions and cannot change a deployed item", () => {
   const w = town(),

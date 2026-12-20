@@ -148,3 +148,27 @@ test("recovery, glyph conservation, guaranteed extra loot and gold", () => {
   assert.equal(w.report.gold, extra.report.gold + 8);
   assert.deepEqual(reload(w), w);
 });
+test("Recruitment training follows the next hire and scales with specific modifiers", () => {
+  const w = rich();
+  buy(w, "link2", "lining");
+  const offer = r.starterHero(w.offers[0], { serial: 0, tree: w.tree });
+  r.recruit(w, 0);
+  const hero = w.hero;
+  assert.deepEqual(r.profile(hero), r.profile(offer));
+  assert.equal(r.profile(hero).lining, 85);
+  buy(w, "edge");
+  assert.equal(r.profile(hero).edge, 0);
+  assert.deepEqual(reload(w), w);
+  hero.gear[0].mods = [{ stat: "Life", value: 3, tier: 10 }];
+  assert.equal(r.profile(hero).lining, 97);
+  const next = { ...hero, training: 2 };
+  assert.equal(r.profile(next).edge, 16);
+  next.gear[0].mods = ["Might", "Focus", "Dexterity"].map((stat) => ({
+    stat,
+    value: 3,
+    tier: 10,
+  }));
+  assert.ok(r.profile(next).edge >= 19);
+  w.hero.training = 3;
+  assert.throws(() => reload(w));
+});
