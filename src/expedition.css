@@ -481,10 +481,8 @@ canvas {
 .bolt {
   position: absolute;
   top: 68%;
-  left: 39%;
   width: 19px;
   height: 4px;
-  opacity: 0;
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 10px 2px currentColor;
@@ -613,7 +611,6 @@ canvas {
   z-index: 5;
 }
 .bolt {
-  color: #ffb061;
   transition: left 0.1s linear;
 }
 #hurt {

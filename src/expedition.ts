@@ -1,3 +1,4 @@
+import { renderShots } from "./projectiles.ts";
 import { forecast } from "./combat.ts";
 import {
   regions,
@@ -500,9 +501,7 @@ function update() {
           : "") + enemy.hp;
     el.classList.toggle("burning", !!enemy.ailment);
   });
-  const bolt = document.querySelector<HTMLElement>(".bolt")!;
-  bolt.style.opacity = a.shots.length ? "1" : "0";
-  if (a.shots.length) bolt.style.left = 25 + a.shots[0].x * 0.7 + "%";
+  renderShots(document.querySelector<HTMLElement>(".projectiles")!, a.shots);
   const meter = (label: string, hp: number, total: number) =>
     `<div>${label} · ${hp}<div class="bar"><div style="width:${(100 * hp) / total}%"></div></div></div>`;
   document.querySelector("#meters")!.innerHTML =
@@ -524,13 +523,6 @@ function pop(id: string, n: number) {
   if (id === "hit") {
     const hero = w.hero!,
       kind = role(hero);
-    const bolt = document.querySelector<HTMLElement>(".bolt")!;
-    bolt.style.color =
-      skills[hero.skill].color === "red"
-        ? "#ff9c49"
-        : skills[hero.skill].color === "blue"
-          ? "#72daff"
-          : "#c2efa0";
     if (kind !== "Sorcerer" && kind !== "Ranger") {
       document
         .querySelector(".fighter .strike")!
@@ -553,6 +545,7 @@ function pop(id: string, n: number) {
     ],
     600,
   );
+  if (id === "hit" && ["Ranger", "Sorcerer"].includes(role(w.hero!))) return;
   document
     .querySelector(id === "hit" ? ".fighter" : ".beast")!
     .animate(
@@ -602,7 +595,7 @@ function menu() {
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.2 backup") +
+      btn("import", "Import M14–M18.2.1 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -691,7 +684,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.2 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.2.1 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -704,7 +697,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.2.json";
+    a.download = "Last-Artificer-M18.2.1.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

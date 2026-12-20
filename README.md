@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.2.1 · Ranged combat
+
+Each projectile has its own graphic, including overlapping shots from fast attacks. This visual fix shares the M18.2 save format and keeps combat timing and damage unchanged.
+
 ## M18.2 · Fang Pass and the Wolf Den
 
 The Fang Alpha and Gorath attack in a repeating sequence of claw, pounce and fire breath. Each point of damage prevented by Guard, Fire Resistance, Ward, Dodge or stagger charges three damage for an automatic riposte. Survive the breath to release it. Gorath hits 25% harder at half life and below.

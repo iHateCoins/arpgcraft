@@ -1,5 +1,5 @@
 import { activeZone, duel } from "./campaign.ts";
-import { type ClassName } from "./characters.ts";
+import { skills, type ClassName } from "./characters.ts";
 import { role, zones, type Workshop } from "./run.ts";
 const palette = {
   Knight: ["#ad3928", "#a5b6c1", "#ffd789"],
@@ -250,10 +250,13 @@ function creature(region: number, boss: boolean) {
   return `<svg class="wolf" viewBox="0 -5 42 35" shape-rendering="crispEdges" fill="${dark}">${bodies[region]}${boss ? `<path fill="${light}" d="M13 -4L18 0L21 -5L24 0L29 -4L27 2H15Z"/>` : ""}</svg>`;
 }
 export function battlefield(w: Workshop) {
+  const color = { red: "#ff9c49", blue: "#72daff", green: "#c2efa0" }[
+    skills[w.hero!.skill].color
+  ];
   const pack = Array.from(
     { length: activeZone(w).pack },
     (_, i) =>
       `<div class="beast ${zones[w.zone].boss || duel(activeZone(w)) ? "boss" : ""}" style="--rank:${i}"><small></small>${zones[w.zone].region === 1 && zones[w.zone].index < 2 ? wolf : creature(zones[w.zone].region, zones[w.zone].boss)}</div>`,
   ).join("");
-  return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
+  return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
 }
