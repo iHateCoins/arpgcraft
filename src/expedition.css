@@ -489,3 +489,58 @@ canvas {
   background: currentColor;
   box-shadow: 0 0 10px 2px currentColor;
 }
+.build {
+  padding: 5px 0;
+  text-align: inherit;
+  border: 0;
+  border-bottom: 1px dotted #ae8956;
+  background: none;
+  box-shadow: none;
+  min-height: 40px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--gold);
+}
+.guide {
+  text-align: left;
+  font-size: 15px;
+  margin: 8px 0 14px;
+}
+.guide p {
+  margin: 4px 0;
+}
+.guide h2 {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 11px;
+  font-size: 20px;
+}
+.guide h2 small {
+  display: inline;
+  margin-left: 5px;
+}
+.change {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.change span {
+  flex: 1;
+}
+.change b {
+  color: #a4dabc;
+}
+.forge-help summary {
+  font-size: 14px;
+  padding: 10px 0;
+  color: var(--gold);
+  cursor: pointer;
+}
+@media (max-width: 365px) {
+  .build {
+    font-size: 12px;
+  }
+  .guide {
+    font-size: 14px;
+  }
+}

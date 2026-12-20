@@ -101,3 +101,9 @@ The initial preview samples three different classes without replacement. The ski
 The same forge operates directly on stash and equipped pieces at home. A separate forge slot is unnecessary. Life refills for each deployment and each successful return raises level by one. Combat uses simplified physical hits, critical strikes and mitigation. The later combat pass will expand skill behavior. Run duration targets apply to the full campaign. The three-zone preview stops at the workshop after Gorath.
 
 Use a dedicated localStorage key and a separate JSON format for this slice. Only foreground ticks advance fights. Old towns remain in their original storage. Export before resetting or changing browser origins.
+
+## M14.1 skill clarity
+
+Each skill has an explicit list of compatible supports. Recruitment, imported builds and the combat profile validate the link. Drive requires a Strength class and Depth requires a Ward class. Bulwark scales the wearer's defenses, so it works with a bow or two daggers. Socket colors identify individual gems. Matching colors are optional.
+
+Show weapon readiness and compare the equipped build with a support-free calculation on the same items. The calculation never edits the recruit. A candidate uses a temporary copy of their exact starting kit. M14.1 retains the M14 save format and the one-target fight model. Skills that previously differed only by a flat damage point now have gear-based bonuses. Attack speed rolls still affect hit strength while Tempo also changes the attack interval. Revisit timing and multi-target attacks in M15.

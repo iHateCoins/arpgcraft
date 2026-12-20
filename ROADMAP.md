@@ -2,11 +2,12 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M14 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M14.1 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
 | M14 · Roguelite foundation | Playable through Gorath. Automated portrait, save and foreground checks passed. Physical iPhone testing remains open. |
+| M14.1 · Skill clarity | Inspect active skills, compatible weapons and support contributions. All 42 legal starter combinations tested. |
 | M15 · Combat | All six classes and their fixed builds behave distinctly. Combat reports explain equipment effects and deaths. |
 | M16 · Loot and crafting | Scale drops, add merchant and dismantling choices, regional materials and persistent free filters. Verify safe deposit and full stash handling. |
 | M17 · Artificer tree | Spend gold on permanent fixed-price nodes. Verify exclusions and future support links without stranding recruitment. |

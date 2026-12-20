@@ -1,6 +1,9 @@
 import "./expedition.css";
 import {
   startRun,
+  starterHero,
+  techniques,
+  type Hero,
   recruit,
   role,
   profile,
@@ -23,14 +26,33 @@ import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
 import { sprite, battlefield, landscape } from "./side.ts";
-const supportText = {
-  Bulwark: "Gain 12 life and stronger defenses.",
-  Tempo: "Attack faster. Haste grants extra speed.",
-  Keen: "Raise critical strike chance from 8% to 26%.",
-  Cinders: "Deal 18% more damage. Fire rolls hit harder.",
-  Drive: "Deal 18% more damage. Strength adds extra damage.",
-  Depth: "Deal 18% more damage. Mana improves sustain for casters.",
-};
+import { description, supportChanges } from "./links.ts";
+function details(h: Hero, starting = false) {
+  const support = h.links[0],
+    info = description(h.skill, support),
+    v = profile(h)!;
+  const gem = (color: string) => `<span class="socket ${color}"></span>`;
+  return `<section class="guide">
+ <h3>${info.job} · ${starting ? "Starting kit" : "Required gear"}</h3>
+ <p>${info.weapon} · ${v.armed ? "Ready" : "Incomplete"}</p>
+ <small>Damage scales with ${info.primary} on gear.</small>
+ <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
+ <p>${techniques[h.skill].text}</p>
+ <h2>${gem(supports[support])}${support} <small>Support</small></h2>
+ <p>${info.effect}</p>
+ <h3>${support} with ${starting ? "starting" : "current"} gear</h3>
+ ${
+   v.armed
+     ? supportChanges(h)
+         .map(
+           ([stat, before, after]) =>
+             `<div class="change"><span>${stat}</span> ${before} → <b>${after}</b></div>`,
+         )
+         .join("")
+     : "<p>Equip the full weapon set to see combat values.</p>"
+ }
+ </section>`;
+}
 const key = "artificer-run/1";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
@@ -73,7 +95,7 @@ const link = (c: Workshop["offers"][number]) =>
 const offers =
   () => `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Your workshop endures.</p></section>
 <section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
-<p class="note">Their skill and support stay linked for life.<br>Tap a recruit to inspect their starting kit.</p>${w.hall.length ? btn("hall", "Hall of Remembrance · " + w.hall.length) : ""}`;
+<p class="note">Their skill and support stay linked for life.<br>Tap a recruit to see how their skill and support work.</p>${w.hall.length ? btn("hall", "Hall of Remembrance · " + w.hall.length) : ""}`;
 type Piece = Workshop["stash"][number];
 const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
   `<div class="stats">${[
@@ -97,7 +119,7 @@ function workshop() {
     v = profile(h)!,
     z = zones[w.zone];
   const list = tab === "Gear" ? h.gear : w.stash;
-  return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${link(h)}</div></section>${stats(v)}
+  return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}
  <section class="destination">${z ? `${pill("Borderlands · " + (w.zone + 1) + " / 3")}<h2>${z.name}</h2><p>${z.count} × ${z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>Gorath defeated</h2><p>You have cleared the Borderlands preview. Your champion and equipment are safe here.</p>"}</section>
  <nav>${["Gear", "Stash", "Glyphs"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
  ${tab === "Glyphs" ? orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `<p class="tip">${tab === "Gear" ? "Tap gear to forge or store it." : list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`;
@@ -159,6 +181,7 @@ function inspect(id: number, message = "") {
  <p>${it.mods.map((m) => bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
  <small>${fit ? fit + "% effective" : "Incompatible"}${it.starter ? " · Starter · No resale" : ""}</small>
  ${message ? '<p class="result">' + message + "</p>" : ""}
+ <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
  <h3>Forge</h3><div class="glyphs">${orbs.map((o, i) => (accepts(it, o) ? btn("cast " + id + " " + i, orbIcon(o.id) + `<span>${o.name} × ${w.stock[i]}<small>${o.effect}</small></span>`, "item", !w.stock[i]) : "")).join("")}</div>
  <p class="tip">Tap a glyph to consume one.</p>${actions}
  ${!wearing && value(it) ? btn("sell " + id, "Sell for " + cost(value(it))) : ""}`);
@@ -172,7 +195,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
  ${r.glyphs.map((i) => orbIcon(orbs[i].id) + orbs[i].name).join("<br>")}</div>`;
 }
 const fightScreen = () =>
-  `<div class="fight">${pill("Borderlands · " + (w.zone + 1) + " / 3")}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
+  `<div class="fight">${pill("Borderlands · " + (w.zone + 1) + " / 3")}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
 function update() {
   const f = w.fight!,
     z = zones[w.zone],
@@ -184,7 +207,7 @@ function update() {
   document.querySelector("canvas")!.style.transform =
     "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
   document.querySelector("#detail")!.innerHTML =
-    `<h3>${link(h)}</h3>${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><h3>Carried loot</h3>${cost(f.gold)} ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+    `${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><h3>Carried loot</h3>${cost(f.gold)} ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
 function pop(id: string, n: number) {
   if (!n) return;
@@ -339,21 +362,16 @@ document.addEventListener("click", (e) => {
     w = fresh();
     tab = "Gear";
   }
+  if (a === "build" && w.hero) return modal(details(w.hero));
   if (a === "pick") {
     const h = w.offers[n];
     selection = n;
     return modal(
-      sprite(role(h)) +
-        pill(role(h) + " · Level 1") +
-        "<h2>" +
+      "<h2>" +
         h.name +
         "</h2>" +
-        link(h) +
-        "<p>" +
-        supportText[h.links[0]] +
-        "</p><p>" +
-        classes[role(h)].weapons +
-        " · Worn</p><p>This build is fixed for life. Anything carried or worn is lost on death.</p>" +
+        details(starterHero(h), true) +
+        "<small>Fixed for life. All equipped gear and carried loot are lost on death.</small>" +
         btn("recruit", "Recruit " + h.name, "primary"),
     );
   }

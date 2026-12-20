@@ -1,6 +1,8 @@
 # The Last Artificer
 
-## M14 · Borderlands preview
+## M14.1 · Borderlands preview
+
+Tap a recruit to see required weapons, skill behavior and the effect of their support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear and no support. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
 Your workshop survives. Each champion has one life. Pick one of three recruits, tap an equipped item under Gear and use an Enchantment Glyph. Each champion starts with the required Worn weapons and offhand. You can craft in place. Stash items let you compare equipment before swapping.
 

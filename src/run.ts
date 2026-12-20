@@ -49,7 +49,7 @@ export const zones = [
 ];
 type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
-type Hero = Candidate & { level: number; gear: Piece[] };
+export type Hero = Candidate & { level: number; gear: Piece[] };
 type Haul = { items: Piece[]; gold: number; glyphs: number[] };
 type Fight = Haul & {
   hp: number;
@@ -126,7 +126,12 @@ function offer(w: Workshop) {
     return {
       name: people.splice(Math.floor(random(w) * people.length), 1)[0],
       skill,
-      links: [pick(w, skills[skill].options)],
+      links: [
+        pick(
+          w,
+          skills[skill].options.filter((s) => validLink(skill, s)),
+        ),
+      ],
     };
   });
 }
@@ -145,7 +150,11 @@ export function startRun(seed: number): Workshop {
   w.offers = offer(w);
   return w;
 }
-function piece(w: Workshop, base: Base, starter = false): Piece {
+function piece(
+  w: Pick<Workshop, "serial">,
+  base: Base,
+  starter = false,
+): Piece {
   const id = ++w.serial;
   return {
     id,
@@ -160,6 +169,16 @@ function piece(w: Workshop, base: Base, starter = false): Piece {
 export function recruit(w: Workshop, i: number) {
   const c = w.offers[i];
   if (w.hero || !c || w.report) return false;
+  w.hero = starterHero(c, w);
+  w.offers = [];
+  return true;
+}
+export const role = (h: Candidate) => skills[h.skill].role;
+// Preview uses a private ID counter so opening a candidate never changes the run.
+export function starterHero(
+  c: Candidate,
+  w: Pick<Workshop, "serial"> = { serial: 0 },
+): Hero {
   const gear = classes[skills[c.skill].role].hands.map((slot) =>
     piece(
       w,
@@ -167,29 +186,85 @@ export function recruit(w: Workshop, i: number) {
       true,
     ),
   );
-  w.hero = { ...c, level: 1, gear };
-  w.offers = [];
-  return true;
+  return { ...c, level: 1, gear };
 }
-export const role = (h: Candidate) => skills[h.skill].role;
-// Initial per-hit bonuses. Keep the skill catalogue order independent of damage.
-const impact: Record<Buyer["skill"], number> = {
-  Cleave: 0,
-  "Ash arc": 1,
-  Starfall: 0,
-  "Coal storm": 1,
-  "Shield bash": 0,
-  "Spirit call": 1,
-  "Rune cleave": 0,
-  "Ember sweep": 1,
-  "Piercing shot": 0,
-  "Flame volley": 1,
-  "Twin strike": 0,
-  "Shadow step": 1,
-  "Storm palm": 0,
-  "Sun wheel": 1,
+type Combat = NonNullable<ReturnType<typeof evaluate>>;
+// Five skills already scale inside evaluate. Keep these bonuses local to expeditions.
+export const techniques: Record<
+  Buyer["skill"],
+  { text: string; bonus: (v: Combat) => number }
+> = {
+  Cleave: {
+    text: "Swing your sword into one foe. Every 3 Strength on gear adds 1 extra damage.",
+    bonus: (v) => Math.floor(v.rolls.Might / 3),
+  },
+  "Ash arc": {
+    text: "Strike with a burning blade for +1 damage. Fire Damage on gear scales the strike.",
+    bonus: () => 1,
+  },
+  Starfall: {
+    text: "Call a star down on one foe. Maximum Mana adds damage to each hit.",
+    bonus: () => 0,
+  },
+  "Coal storm": {
+    text: "Blast one foe with embers for +1 damage. Fire Damage on gear strengthens the blast.",
+    bonus: () => 1,
+  },
+  "Shield bash": {
+    text: "Slam the enemy with your shield. Armour increases both damage and protection.",
+    bonus: () => 0,
+  },
+  "Spirit call": {
+    text: "Send a spirit to strike for +1 damage. Maximum Life on gear powers its attack.",
+    bonus: () => 1,
+  },
+  "Rune cleave": {
+    text: "Strike with your axe. Every 3 Ward adds 1 damage to the blow.",
+    bonus: (v) => Math.floor(v.ward / 3),
+  },
+  "Ember sweep": {
+    text: "Sweep your axe through one foe for +1 damage and 1 more per 2 Fire Damage.",
+    bonus: (v) => 1 + Math.floor(v.rolls.Ember / 2),
+  },
+  "Piercing shot": {
+    text: "Fire a single arrow. Every 2 Critical Strike Rating adds 1 damage, even on normal hits.",
+    bonus: (v) => Math.floor(v.rolls.Precision / 2),
+  },
+  "Flame volley": {
+    text: "Fire a volley at one foe. It lands as one hit with +1 damage and 1 more per 2 Fire Damage.",
+    bonus: (v) => 1 + Math.floor(v.rolls.Ember / 2),
+  },
+  "Twin strike": {
+    text: "Both daggers land one combined hit. Every 15% increased Attack and Cast Speed adds 1 damage.",
+    bonus: (v) => Math.floor(v.rolls.Haste / 3),
+  },
+  "Shadow step": {
+    text: "Dart in for a dagger hit with +1 damage. Every 3 Dodge Rating adds 1 more.",
+    bonus: (v) => 1 + Math.floor(v.dodge / 3),
+  },
+  "Storm palm": {
+    text: "Channel a strike through your staff. Every 3 Intelligence on gear adds 1 damage.",
+    bonus: (v) => Math.floor(v.rolls.Focus / 3),
+  },
+  "Sun wheel": {
+    text: "Spin your staff into a single hit with +1 damage. Every 3 Dexterity on gear adds 1 more.",
+    bonus: (v) => 1 + Math.floor(v.rolls.Dexterity / 3),
+  },
 };
+export function validLink(skill: Buyer["skill"], link: Buyer["links"][number]) {
+  const spec = classes[skills[skill].role];
+  return (
+    skills[skill].options.some((s) => s === link) &&
+    (link !== "Drive" || spec.primary.some((s) => s === "Might")) &&
+    (link !== "Depth" || spec.defenses.some((s) => s === "Ward"))
+  );
+}
 export function profile(h: Hero, gear = h.gear) {
+  if (
+    h.links.length > 1 ||
+    (h.links.length === 1 && !validLink(h.skill, h.links[0]))
+  )
+    return null;
   if (gear.some((it) => !compatible(role(h), it.base))) return null;
   const b = { ...h, gear, coins: 0, thrift: 0 };
   const v = evaluate(b);
@@ -202,7 +277,7 @@ export function profile(h: Hero, gear = h.gear) {
       spec.hands.filter((s) => s === slot).length,
   );
   const attack = Math.round(
-    (6 + v.offense + h.level + impact[h.skill]) *
+    (6 + v.offense + h.level + techniques[h.skill].bonus(v)) *
       (["Drive", "Depth", "Cinders"].includes(support) ? 1.18 : 1),
   );
   const interval = support === "Tempo" ? 8 : 9;
@@ -401,7 +476,7 @@ export function readRun(raw: string): Workshop {
     skillNames.includes(h.skill) &&
     Array.isArray(h.links) &&
     h.links.length === 1 &&
-    skills[h.skill].options.some((s) => s === h.links[0]);
+    validLink(h.skill, h.links[0]);
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
   const report = (r: Report) =>
