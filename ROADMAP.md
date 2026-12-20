@@ -1,6 +1,21 @@
-# Milestones
+# The Last Artificer · Roadmap
 
-M0 shipped the opening prototype. M1 now has eight leagues of week-four reference data. Runtime tuning is reserved for M5–M7.
+## Roguelite development
+
+[M14 design and acceptance checks](M14.md) govern new development. The following milestones are planned. M13.1 remains the playable marketplace release. Population economy passes M13.2–M13.4 are parked.
+
+| Milestone | Completion check |
+| --- | --- |
+| M14 · Roguelite foundation | Recruit one of three, equip, deploy, clear, return, die and recruit again. Verify foreground-only play and isolated saves. |
+| M15 · Combat | All six classes and their fixed builds behave distinctly. Combat reports explain equipment effects and deaths. |
+| M16 · Loot and crafting | Scale drops, add merchant and dismantling choices, regional materials and persistent free filters. Verify safe deposit and full stash handling. |
+| M17 · Artificer tree | Spend gold on permanent fixed-price nodes. Verify exclusions and future support links without stranding recruitment. |
+| M18 · Campaign | Populate all six regions, escalating zones and individual bosses. Test every class through The Crownless. |
+| M19 · Legacy | Complete memorials, retirement, equipment return and selectable New Game+ tiers with randomized regional modifiers. |
+| M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
+| M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |
+
+## Marketplace history through M13.1
 
 | Phase | Completion check |
 | --- | --- |
@@ -24,13 +39,3 @@ M0 shipped the opening prototype. M1 now has eight leagues of week-four referenc
 | M12.1 Armor | Single and dual attribute body bases, class match percentages, effective stats, scoring and shop guidance. |
 | M12.2 Glyphs | Rename nine crafting materials and preserve stock and transaction history. |
 | M13.1 Glyph costs | Fixed prices, investment display, old inventory accounting and repeatable simulations. |
-| M13.2 Adventurers | Measure purchasing power, income from finds and stalled demand. |
-| M13.3 Progression | Tune population and gear gates at 20, 75 and 200 items per day. |
-| M13.4 Economy | Repeat long simulations across seeds and play styles. |
-| M14 Equipment | Base progression, quality and implicit modifiers. |
-| M15 Regions | Special materials discovered only by adventurers hunting the corresponding area. |
-| M16 Adventurers | Personality and buying behavior. |
-| M17 Forge | Glyph artwork and animations. |
-| M18 Research | Market research, lower priority. |
-| M19 Chronicle | World history, lower priority. |
-| Alpha | Complete device, performance and long-save regression. |

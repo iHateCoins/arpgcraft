@@ -1,5 +1,7 @@
 # Design target
 
+This document describes the marketplace prototype. See [M14](M14.md) for the current design.
+
 One player supplies nearly all enchanted gear. Enjoy short manual crafting sessions with a persistent world. No employees, combat controls, stamina or mandatory resets.
 
 Start with two scrolls. Exchange one for a low base and one for an orb. Make the cheapest cycle recoverable through an immediate merchant sale. Advanced attempts can lose money. A listing locks the item until sale or withdrawal. Contracts arrive over time and pay immediately when fulfilled.

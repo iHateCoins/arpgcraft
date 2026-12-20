@@ -1,5 +1,7 @@
 # The Last Artificer
 
+**Next milestone** — [M14 · Roguelite foundation](M14.md) pairs one permanent workshop with one adventurer at a time. See the [revised roadmap](ROADMAP.md). The playable build below is still M13.1.
+
 You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
 
 ## M13.1 prototype

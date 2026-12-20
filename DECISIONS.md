@@ -1,5 +1,7 @@
 # Design decisions
 
+**M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
+
 - The Last Artificer is the sole owner and manufacturer. Secondary trade circulates earlier work.
 - Independent skill sockets keep replacing equipment manageable.
 - Itemized random crafting lets progression unlock materials without bench recipes.
