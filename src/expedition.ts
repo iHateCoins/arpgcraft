@@ -1,4 +1,12 @@
-import { regions, attack } from "./campaign.ts";
+import { forecast } from "./combat.ts";
+import {
+  regions,
+  attack,
+  activeZone,
+  duel,
+  moves,
+  riposteScale,
+} from "./campaign.ts";
 import {
   treeView,
   nodeView,
@@ -81,7 +89,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/5.1";
+const key = "artificer-run/5.2";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -93,6 +101,7 @@ function load() {
   try {
     const data =
       localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/5.1") ??
       localStorage.getItem("artificer-run/5") ??
       localStorage.getItem("artificer-run/4") ??
       localStorage.getItem("artificer-run/3") ??
@@ -215,7 +224,7 @@ function lesson(h: Hero, v: Profile) {
     return tip(
       `${v.hp} life · ${v.ward} Ward · ${guard}% Guard · ${fire}% Fire Resistance`,
       "plan",
-      "Prepare for Gorath",
+      w.zone === 8 ? "Preview the Fang Alpha" : "Prepare for Gorath",
     );
   return "";
 }
@@ -245,11 +254,15 @@ function loss(r: NonNullable<Workshop["report"]>) {
   const fire = r.log?.damage.fire ?? 0,
     physical = r.log?.damage.physical ?? 0;
   const tip =
-    fire > physical
-      ? "Fire bypassed Guard. Cinder Salt can roll Fire Resistance on magic gear."
-      : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
-        ? "Try increasing hit damage and speed to shorten the fight."
-        : "Look for Maximum Life and a defense suited to your class. Leave a spare set in the stash.";
+    (r.zone === 8 || r.zone === 9) && r.log?.riposte !== undefined
+      ? r.log.last === "fire"
+        ? "The breath broke through. Try Fire Resistance or Ward to survive it and release your riposte."
+        : "The bite got through. Guard, Ward or Dodge can prevent damage and charge a stronger riposte."
+      : fire > physical
+        ? "Fire bypassed Guard. Cinder Salt can roll Fire Resistance on magic gear."
+        : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
+          ? "Try increasing hit damage and speed to shorten the fight."
+          : "Look for Maximum Life and a defense suited to your class. Leave a spare set in the stash.";
   return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Safe at home · ${w.gold} gold · ${w.stash.length + w.overflow.length} items · ${w.tree.owned.length} upgrades</small></aside>`;
 }
 
@@ -372,6 +385,13 @@ function inspect(id: number, message = "") {
           if (!v) return "";
           const change = (n: number) => (n > 0 ? "+" : "") + n;
           const extra = Object.entries({
+            ...([8, 9].includes(w.zone)
+              ? {
+                  "Riposte per cycle":
+                    forecast(zones[w.zone], v).counter -
+                    forecast(zones[w.zone], before).counter,
+                }
+              : {}),
             Ward: v.ward - before.ward,
             "Fire %": v.resist.fire - before.resist.fire,
             "Cold %": v.resist.cold - before.resist.cold,
@@ -414,6 +434,7 @@ function breakdown(l: RecordStats) {
   return `<details class="report"><summary>Combat breakdown</summary>
  ${l.damage[main] ? `<p class="result">Most life lost to ${main} damage. ${protection} prevented ${l.blocked[main]} damage.</p>` : ""}
  <p>${l.hits} accurate attacks · ${l.criticals} critical · ${l.misses} missed</p>
+ ${l.riposte ? "<p>Riposte · " + l.riposte + " damage returned</p>" : ""}
  <p>${l.secondary} damage to extra targets · ${l.ongoing} over time</p>
  <p>${l.dodged} dodged · ${l.staggered} interrupted · ${l.healed} life restored</p>
  <h3>Incoming damage</h3>
@@ -438,8 +459,8 @@ function materialList(ids: number[]) {
 }
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
- <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
- ${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
+ <p>${r.dead ? "Killed by " + (r.zone === 8 && r.log?.riposte === undefined ? "Bloodfang" : zones[r.zone].enemy) + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
+ ${r.log?.riposte ? `<strong class="counter">Riposte · ${r.log.riposte} damage returned</strong>` : ""}${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
  ${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
@@ -455,9 +476,14 @@ const fightScreen = () =>
   `<div class="fight">${pill(area())}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
 function update() {
   const f = w.fight!,
-    z = zones[w.zone],
+    z = activeZone(w),
     h = w.hero!;
   const a = f.arena;
+  const next = Math.floor(f.turn / 20) % 3;
+  const phase = z.boss && f.foe * 2 <= z.hp ? "Frenzy · " : "";
+  const rhythm = duel(z)
+    ? `<div class="rhythm">${moves.map((move, i) => `<span class="${next === i ? "next" : ""}">${move}</span>`).join("")}</div><small class="counter">${phase}Riposte · ${a.charge * riposteScale} charged · ${a.log.riposte} dealt</small>`
+    : "";
   const units = document.querySelectorAll<HTMLElement>(".beast");
   units.forEach((el, i) => {
     const enemy = a.enemies[i];
@@ -488,7 +514,7 @@ function update() {
   document.querySelector("canvas")!.style.transform =
     "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
   document.querySelector("#detail")!.innerHTML =
-    `${z.boss ? `<strong class="omen">${regions[z.region].power} · Next hit ${attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1).kind}</strong>` : ""}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+    `${rhythm || (z.boss ? `<strong class="omen">${z.classic ? "Blood frenzy" : regions[z.region].power} · Next hit ${attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1).kind}</strong>` : "")}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
 function pop(id: string, n: number) {
   if (!n) return;
@@ -576,7 +602,7 @@ function menu() {
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.1 backup") +
+      btn("import", "Import M14–M18.2 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -603,10 +629,15 @@ document.addEventListener("click", (e) => {
   }
   if (a === "plan" && w.hero) {
     const v = profile(w.hero)!;
-    const hit = zones[9].hit;
-    return modal(
-      `<h2>Wolf Den</h2><p>${zones[9].hint}</p><h3>During Blood frenzy</h3><p>Typical physical hit · ${Math.round(hit * 1.6 * (v.reduction + (1 - v.reduction) * 0.45))}<br>Typical fire hit · ${Math.round(hit * 1.6 * (1 - v.resist.fire / 100))}</p><small>Before Dodge and Ward. Each blow varies.</small><p>Life and Ward buy time. Fire Resistance softens the third hit. Damage and speed shorten the frenzy.</p>${btn("guide Stash", "Compare gear")}${btn("build", "Check " + w.hero.skill)}`,
-    );
+    const z = zones[w.zone];
+    const round = forecast(z, v),
+      frenzy = forecast(z, v, 0.5);
+    return modal(`<h2>${z.enemy}</h2><p>${z.hint}</p><h3>Incoming hits with this gear</h3>
+    ${round.hits.map((hit, i) => `<div class="change"><span>${hit.name} · ${hit.kind}</span><b>${hit.damage}${z.boss ? " → " + frenzy.hits[i].damage : ""}</b></div>`).join("")}
+    <div class="change counter"><span>Riposte</span><b>${round.counter}${z.boss ? " → " + frenzy.counter : ""}</b></div>
+    <small>${z.boss ? "Opening → frenzy at half life. " : ""}Typical rolls before Dodge, stagger and Ward.</small>
+    <p>Each point prevented adds three to your next riposte. Dodge, stagger and Ward count too. Your champion strikes back automatically after each breath.</p>
+    ${btn("guide Stash", "Compare gear")}${btn("build", "Check " + w.hero.skill)}`);
   }
   if (a === "branch") return modal(treeView(w, n));
   if (a === "node") return modal(nodeView(w, b as NodeId));
@@ -660,7 +691,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.1 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.2 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -673,7 +704,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.1.json";
+    a.download = "Last-Artificer-M18.2.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

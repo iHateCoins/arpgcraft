@@ -22,9 +22,11 @@ test("six regions have unique routes and six distinct boss mechanics", () => {
     assert.equal(z.boss, n % 10 === 9);
     assert.ok(z.pattern.length && z.count && z.hp && z.hit);
   }
-  assert.equal(attack(zones[9], 0.5, 2).power, 1.6);
-  assert.equal(attack(zones[9], 0.5, 2).pierce, 0.45);
-  assert.equal(attack(zones[9], 0.51, 2).pierce, 0);
+  assert.equal(
+    attack(zones[9], 0.5, 2).power,
+    1.25 * attack(zones[9], 1, 2).power,
+  );
+  assert.equal(attack(zones[9], 0.5, 2).pierce, 0);
   assert.equal(attack(zones[9], 1, 3).kind, "fire");
   assert.deepEqual(attack(zones[19], 0.8, 3), {
     kind: "lightning",
@@ -88,5 +90,49 @@ test("boss loot, six regional materials, full storage and final victory survive 
       assert.ok(!r.graduate(w));
       assert.equal(reload(w).victories.length, 1);
     } else assert.ok(!r.graduate(w));
+  }
+});
+test("Fang Alpha and Gorath return prevented damage only after surviving breath, including through reload", () => {
+  for (const zone of [8, 9]) {
+    const w = town(zone);
+    r.deploy(w);
+    w.fight.arena.ward = 3000;
+    r.advanceRun(w, 5900);
+    const a = w.fight.arena;
+    assert.ok(a.charge > 0);
+    assert.equal(a.log.riposte, 0);
+    const copy = reload(w);
+    r.advanceRun(w, 100);
+    r.advanceRun(copy, 100);
+    assert.deepEqual(w, copy);
+    assert.equal(a.charge, 0);
+    const l = a.log;
+    assert.equal(
+      l.riposte,
+      3 * (l.blocked.physical + l.blocked.fire + l.absorbed),
+    );
+    assert.equal(w.fight.foe + w.fight.dealt, zones[zone].hp);
+    r.advanceRun(w, 60000);
+    assert.ok(!w.report.dead);
+    assert.equal(w.report.dealt, zones[zone].hp);
+    assert.equal(w.report.kills, 1);
+    assert.deepEqual(reload(w), w);
+  }
+});
+test("M18.1 Fang Pass and Wolf Den fights retain saved opponents", () => {
+  for (const zone of [8, 9]) {
+    const w = town(zone);
+    r.deploy(w);
+    const f = w.fight;
+    delete f.arena.charge;
+    delete f.arena.log.riposte;
+    f.foe = zone === 9 ? 6300 : 240;
+    if (zone === 8) f.kills = 2;
+    const old = reload(w);
+    assert.equal(old.fight.classic, true);
+    r.advanceRun(old, 300);
+    assert.equal(old.fight.arena.enemies.length, zone === 9 ? 1 : 2);
+    assert.equal(old.fight.foe, f.foe);
+    assert.deepEqual(reload(old), old);
   }
 });

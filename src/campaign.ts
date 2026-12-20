@@ -7,8 +7,8 @@ export const regions = [
     loot: [3, 5],
     paths:
       "Cinder Road|The Broken Watch|Red Pasture|Charcoal Ford|The Tollhouse|Wolfpine Hill|The Old Cairns|Blighted Trail|Fang Pass|Wolf Den",
-    power: "Blood frenzy",
-    hint: "Every third strike deals fire damage. At half life he hits 60% harder and pierces 45% of Guard. Bring life, Guard and Fire Resistance.",
+    power: "Riposte",
+    hint: "Claw, pounce, fire breath. Prevent damage to build a riposte. Survive the breath to strike back. Below half life Gorath hits 25% harder.",
   },
   {
     name: "Forgotten Mines",
@@ -100,36 +100,31 @@ export const zones = regions.flatMap((r, region) =>
                       patterns[region][group],
                       patterns[region][group],
                     ];
-    const pack = boss ? 1 : region === 0 ? 2 : 3;
-    const count = boss
-      ? 1
-      : stage === 0
-        ? 5
-        : stage === 11
-          ? 7
-          : region === 0
-            ? 6 + group * 2
-            : (region + 1 + group) * 3;
+    const pack = boss || stage === 8 ? 1 : region === 0 ? 2 : 3;
+    const count =
+      boss || stage === 8
+        ? 1
+        : stage === 0
+          ? 5
+          : stage === 11
+            ? 7
+            : region === 0
+              ? 6 + group * 2
+              : (region + 1 + group) * 3;
     const hp = boss
-      ? [6300, 20500, 46000, 79000, 126000, 190000][region]
-      : stage === 0
-        ? 43
-        : stage === 1
-          ? 53
-          : Math.round(54 + stage * 10 + stage * stage * 1.65);
+      ? [3900, 20500, 46000, 79000, 126000, 190000][region]
+      : region === 0
+        ? [43, 53, 76, 94, 122, 152, 165, 203, 1850][stage]
+        : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const hit = boss
-      ? [38, 49, 54, 60, 66, 76][region]
-      : stage === 0
-        ? 6
-        : stage === 1
-          ? 8
-          : stage >= 5 && stage <= 8
-            ? [12, 14, 16, 18][stage - 5]
-            : Math.round(7 + stage * 0.48);
+      ? [57, 49, 54, 60, 66, 76][region]
+      : region === 0
+        ? [6, 8, 10, 12, 14, 17, 20, 23, 33][stage]
+        : Math.round(7 + stage * 0.48);
     const hint = boss
       ? r.hint
       : stage === 8
-        ? "Bloodfangs mix bites and fire. Gorath breathes fire every third strike."
+        ? "Guard blunts two bites. Fire Resistance softens the breath. Survive all three to return triple the damage prevented."
         : stage === 0
           ? "Light physical attacks. Your first clear brings gear and glyphs."
           : "Prepare for " + [...new Set(pattern)].join(" and ") + " damage.";
@@ -138,7 +133,7 @@ export const zones = regions.flatMap((r, region) =>
       index,
       name,
       boss,
-      enemy: boss ? r.boss : r.foes[group],
+      enemy: stage === 8 ? "Fang Alpha" : boss ? r.boss : r.foes[group],
       count,
       hp,
       hit,
@@ -148,12 +143,37 @@ export const zones = regions.flatMap((r, region) =>
     };
   }),
 );
-export type Zone = (typeof zones)[number];
+export type Zone = (typeof zones)[number] & { classic?: boolean };
+// Fights already underway at import retain their original wave and damage model.
+export function activeZone(w: {
+  zone: number;
+  fight?: { classic?: boolean };
+}): Zone {
+  const z = zones[w.zone],
+    i = w.zone;
+  if (!z || !w.fight?.classic || i < 2 || i > 9) return z;
+  return {
+    ...z,
+    classic: true,
+    enemy: i === 8 ? "Bloodfang" : z.enemy,
+    pack: i === 8 ? 2 : z.pack,
+    count: i === 8 ? 10 : z.count,
+    hp: i === 9 ? 6300 : Math.round(54 + i * 10 + i * i * 1.65),
+    hit: [6, 8, 8, 8, 9, 12, 14, 16, 18, 38][i],
+  };
+}
+export const riposteScale = 3;
+
+export const duel = (z: Zone) => !z.classic && z.region === 0 && z.index >= 8;
+export const moves = ["Claw", "Pounce", "Fire breath"] as const;
 export function attack(z: Zone, life: number, n: number, id = 0) {
   let kind = z.pattern[(id + n - 1) % z.pattern.length],
     power = 1,
     pierce = 0;
-  if (z.boss)
+  if (duel(z)) {
+    power = [0.8, 1.1, 1.85][(n - 1) % 3];
+    if (z.boss && life <= 0.5) power *= 1.25;
+  } else if (z.boss)
     switch (z.region) {
       case 0:
         if (life <= 0.5) {

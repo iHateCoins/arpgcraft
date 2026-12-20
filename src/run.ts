@@ -63,7 +63,7 @@ import {
 } from "./items.ts";
 import { accepts, applyOrb, orbs } from "./orbs.ts";
 
-import { zones, regions } from "./campaign.ts";
+import { zones, regions, activeZone } from "./campaign.ts";
 export { zones } from "./campaign.ts";
 export type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
@@ -74,6 +74,7 @@ export type Hero = Candidate & {
 };
 type Haul = { items: Piece[]; gold: number; glyphs: number[] };
 export type Fight = Haul & {
+  classic?: boolean;
   materials: number[];
   target: number;
   arena: Encounter;
@@ -595,10 +596,10 @@ function loot(w: Workshop, f: Fight) {
   const { region, boss } = zones[w.zone];
   if (
     rng() < (owns(w, "prospect") ? 0.26 : 0.16) ||
-    (!f.materials.length && f.kills === zones[w.zone].count)
+    (!f.materials.length && f.kills === activeZone(w).count)
   )
     f.materials.push(region);
-  const due = Math.ceil((f.target * f.kills) / zones[w.zone].count);
+  const due = Math.ceil((f.target * f.kills) / activeZone(w).count);
   while (f.items.length < due) {
     if (boss && !f.items.length && rng() < 0.05) {
       const ring = piece(w, "Copper ring");
@@ -655,7 +656,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
     ...(dead && w.zone === 9
-      ? { remaining: Math.ceil((100 * f.foe) / zones[9].hp) }
+      ? { remaining: Math.ceil((100 * f.foe) / activeZone(w).hp) }
       : {}),
     materials: f.materials,
     name: hero.name,
@@ -711,7 +712,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
 export function advanceRun(w: Workshop, ms: number) {
   const f = w.fight;
   if (!f || !Number.isFinite(ms) || ms <= 0) return;
-  const z = zones[w.zone],
+  const z = activeZone(w),
     v = profile(w.hero!)!;
   f.remainder += ms;
   while (f.remainder >= 100) {
@@ -814,6 +815,17 @@ export function readRun(raw: string): Workshop {
     [r.kills, r.elapsed, r.gold, r.dealt, r.taken].every(nat);
   const f = w.fight,
     h = w.hero;
+  if (f) {
+    if (f.classic !== undefined && typeof f.classic !== "boolean")
+      throw Error("Invalid encounter");
+    if (f.arena?.charge === undefined) {
+      if (w.zone >= 2 && w.zone <= 9) f.classic = true;
+      if (f.arena) {
+        f.arena.charge = 0;
+        f.arena.log.riposte = 0;
+      }
+    }
+  }
   if (
     w.format !== "artificer-run/5" ||
     !Array.isArray(w.victories) ||
@@ -900,7 +912,7 @@ export function readRun(raw: string): Workshop {
         typeof f.remainder !== "number" ||
         !f.hp ||
         !f.foe ||
-        f.kills >= zones[w.zone].count ||
+        f.kills >= activeZone(w).count ||
         !indices(f.glyphs) ||
         !(f.remainder >= 0 && f.remainder < 100)))
   )
@@ -949,7 +961,7 @@ export function readRun(raw: string): Workshop {
       f.hp = Math.min(v.hp, f.hp);
       f.arena.log.damage.physical = f.taken;
     }
-    if (!checkArena(f, zones[w.zone])) throw Error("Invalid encounter");
+    if (!checkArena(f, activeZone(w))) throw Error("Invalid encounter");
   }
   return w;
 }

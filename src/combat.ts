@@ -1,8 +1,8 @@
-import { attack } from "./campaign.ts";
+import { attack, duel, moves, riposteScale, type Zone } from "./campaign.ts";
 import type { Buyer } from "./characters.ts";
-import type { Fight, Hero, profile, zones } from "./run.ts";
+import type { Fight, Hero, profile } from "./run.ts";
 type Stats = NonNullable<ReturnType<typeof profile>>;
-type Zone = (typeof zones)[number];
+
 type Skill = Buyer["skill"];
 type Damage = "physical" | "fire" | "cold" | "lightning";
 type Enemy = {
@@ -52,6 +52,7 @@ export function reach(skill: Skill) {
 }
 export function record() {
   return {
+    riposte: 0,
     hits: 0,
     misses: 0,
     criticals: 0,
@@ -74,6 +75,7 @@ export function encounter(ward: number) {
     shots: [] as Shot[],
     ward,
     next: 0,
+    charge: 0,
     shotsFired: 0,
     log: record(),
   };
@@ -92,6 +94,29 @@ function wave(f: Fight, z: Zone) {
       stun: 0,
     });
   a.next = f.elapsed + 3;
+}
+function damageAfterDefense(
+  v: Stats,
+  kind: Damage,
+  pierce: number,
+  raw: number,
+) {
+  const factor =
+    kind === "physical"
+      ? v.reduction + (1 - v.reduction) * pierce
+      : 1 - v.resist[kind] / 100;
+  return Math.max(1, Math.round(raw * factor));
+}
+export function forecast(z: Zone, v: Stats, life = 1) {
+  let charge = 0;
+  const hits = moves.map((name, i) => {
+    const { kind, power, pierce } = attack(z, life, i + 1);
+    const raw = Math.round(z.hit * power);
+    const damage = damageAfterDefense(v, kind, pierce, raw);
+    charge += raw - damage;
+    return { name, kind, damage };
+  });
+  return { hits, counter: charge * riposteScale };
 }
 export function step(
   f: Fight,
@@ -254,15 +279,18 @@ export function step(
   f.foe = a.enemies[0].hp;
   for (const [i, e] of a.enemies.entries()) {
     if (e.x > 44 || (f.turn + i * 6) % 20 !== 0) continue;
-    if (e.stun) {
-      log.staggered++;
-      event("Stagger stopped an attack");
-      continue;
-    }
-    if (v.dodge && random() < v.dodge) {
-      log.dodged++;
-      event("Dodged");
-      continue;
+    const cycle = duel(z),
+      move = Math.floor(f.turn / 20) - 1;
+    const skipped = e.stun || (v.dodge && random() < v.dodge);
+    if (skipped) {
+      if (e.stun) {
+        log.staggered++;
+        event("Stagger stopped an attack");
+      } else {
+        log.dodged++;
+        event("Dodged");
+      }
+      if (!cycle) continue;
     }
     const { kind, power, pierce } = attack(
       z,
@@ -276,12 +304,8 @@ export function step(
         z.hit * power * (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3),
       ),
     );
-    const factor =
-      kind === "physical"
-        ? v.reduction + (1 - v.reduction) * pierce
-        : 1 - v.resist[kind] / 100;
-    const damage = Math.max(1, Math.round(raw * factor));
-    log.blocked[kind] += raw - damage;
+    const damage = skipped ? 0 : damageAfterDefense(v, kind, pierce, raw);
+    if (!skipped) log.blocked[kind] += raw - damage;
     const absorbed = Math.min(a.ward, damage);
     a.ward -= absorbed;
     log.absorbed += absorbed;
@@ -290,15 +314,37 @@ export function step(
     log.damage[kind] += taken;
     f.hp -= taken;
     f.taken += taken;
-    event(
-      z.enemy +
-        " · " +
-        kind +
-        " −" +
-        taken +
-        (absorbed ? " · Ward " + absorbed : ""),
-    );
+    if (!skipped)
+      event(
+        (cycle ? moves[move % 3] : z.enemy) +
+          " · " +
+          kind +
+          " −" +
+          taken +
+          (absorbed ? " · Ward " + absorbed : ""),
+      );
     if (!f.hp) return;
+    if (cycle) {
+      a.charge += raw - taken;
+      if (move % 3 === 2) {
+        const counter = Math.min(e.hp, a.charge * riposteScale);
+        a.charge = 0;
+        if (counter) {
+          e.hp -= counter;
+          f.foe = e.hp;
+          f.dealt += counter;
+          log.riposte += counter;
+          event("Riposte · " + counter);
+          if (!e.hp) {
+            f.kills++;
+            drop();
+            a.enemies = [];
+            a.shots = [];
+            return;
+          }
+        }
+      }
+    }
   }
 }
 export function checkLog(log: RecordStats) {
@@ -312,6 +358,7 @@ export function checkLog(log: RecordStats) {
     Object.entries(record()).every(
       ([key, value]) =>
         typeof value !== "number" ||
+        (key === "riposte" && !(key in log)) ||
         nat(log[key as keyof RecordStats] as number),
     )
   );
@@ -321,7 +368,7 @@ export function checkArena(f: Fight, z: Zone) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return (
     checkLog(a.log) &&
-    [a.ward, a.next, a.shotsFired].every(nat) &&
+    [a.ward, a.next, a.shotsFired, a.charge].every(nat) &&
     Array.isArray(a.enemies) &&
     a.enemies.length <= z.pack &&
     a.enemies.length + f.kills <= z.count &&

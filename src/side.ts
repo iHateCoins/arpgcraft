@@ -1,3 +1,4 @@
+import { activeZone, duel } from "./campaign.ts";
 import { type ClassName } from "./characters.ts";
 import { role, zones, type Workshop } from "./run.ts";
 const palette = {
@@ -250,9 +251,9 @@ function creature(region: number, boss: boolean) {
 }
 export function battlefield(w: Workshop) {
   const pack = Array.from(
-    { length: zones[w.zone].pack },
+    { length: activeZone(w).pack },
     (_, i) =>
-      `<div class="beast ${zones[w.zone].boss ? "boss" : ""}" style="--rank:${i}"><small></small>${zones[w.zone].region === 1 && zones[w.zone].index < 2 ? wolf : creature(zones[w.zone].region, zones[w.zone].boss)}</div>`,
+      `<div class="beast ${zones[w.zone].boss || duel(activeZone(w)) ? "boss" : ""}" style="--rank:${i}"><small></small>${zones[w.zone].region === 1 && zones[w.zone].index < 2 ? wolf : creature(zones[w.zone].region, zones[w.zone].boss)}</div>`,
   ).join("");
   return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
 }

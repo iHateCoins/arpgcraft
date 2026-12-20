@@ -2,6 +2,12 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18.2 · Distributing early difficulty
+
+- Keep the opening two zones. Raise pressure from Red Pasture onward. The Fang Alpha replaces the last Bloodfang pack. Gorath has 3,900 life, down from 6,300, with a stronger fire breath and a 25% damage increase in phase two. Guard remains fully effective. Both encounters automatically return three times the damage prevented over each complete cycle. The hero must survive the breath.
+- With 300 matched seeds and the same extensive crafting policy, Den arrivals fell from 273 to 153. First wins rose from five to 15. Median fight times fell from 45.2 to 18 seconds for wins and 22 to 12 seconds for losses. The win samples are small. Across six attempts with earned Recruitment purchases, 258 workshops cleared, compared with 259 previously.
+- Single-enchantment runs reached the Den only five times in 300 starts. Watch for players struggling to learn the second modifier before Charcoal Ford. Simulations use the first recruit, sell spares and do not directly optimize for the new counterattack.
+
 ## M18.1 · First attempts
 
 - Keep fresh victories possible. Neither the number of deaths nor attempt number modifies combat. Gorath tests physical mitigation, Fire Resistance and burst survival. The last Borderlands encounters lead into his attack types. Advanced glyphs appear less often before the Den. Regional bosses also gain health and damage.

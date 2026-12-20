@@ -929,3 +929,30 @@ button.lesson,
   margin: 8px 0;
   font-size: 15px;
 }
+.rhythm {
+  display: flex;
+  gap: 4px;
+  margin: 8px auto 5px;
+}
+.rhythm span {
+  background: #191517;
+  border: 1px solid #523e30;
+  flex: 1;
+  padding: 9px 0;
+  font: 14px Georgia;
+  color: #cfbfa5;
+}
+.rhythm .next {
+  background: #51251c;
+  color: #ffe5a7;
+  border-color: #ffa562;
+  box-shadow: inset 0 0 12px #ba54284a;
+}
+.rhythm .next::before {
+  content: "› ";
+  font-weight: bold;
+}
+.counter,
+.counter b {
+  color: #9dddc7;
+}
