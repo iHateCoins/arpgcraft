@@ -1,0 +1,334 @@
+import type { Buyer } from "./characters.ts";
+import type { Fight, Hero, profile, zones } from "./run.ts";
+type Stats = NonNullable<ReturnType<typeof profile>>;
+type Zone = (typeof zones)[number];
+type Skill = Buyer["skill"];
+type Damage = "physical" | "fire" | "cold" | "lightning";
+type Enemy = {
+  id: number;
+  hp: number;
+  x: number;
+  ailment: number;
+  power: number;
+  stun: number;
+};
+type Shot = { x: number; power: number; passed: number[] };
+export const kinds = ["physical", "fire", "cold", "lightning"] as const;
+export const effects: Record<Skill, string> = {
+  Cleave: "Cuts a second nearby foe for 60% damage.",
+  "Ash arc": "Scorches the target and splashes a nearby foe.",
+  "Shield bash": "Every third slam staggers its target.",
+  Starfall: "Hits at range and blasts nearby enemies.",
+  "Coal storm": "Launches burning coals that ignite the target.",
+  "Spirit call": "Sends a spirit that restores 1 life on impact.",
+  "Rune cleave": "Catches enemies in a wide arc for half damage.",
+  "Ember sweep": "Burns the target and sweeps nearby foes.",
+  "Piercing shot": "Arrows pass through the pack, losing 30% damage per hit.",
+  "Flame volley": "Splits off burning arrows against other enemies.",
+  "Twin strike":
+    "Strikes with both daggers and stacks poison up to three times.",
+  "Shadow step": "Closes distance instantly and poisons its victim.",
+  "Storm palm": "Lightning chains from the target to the next foe.",
+  "Sun wheel": "Scorches enemies within reach and heals 1 life on hit.",
+};
+export function reach(skill: Skill) {
+  switch (skill) {
+    case "Starfall":
+    case "Coal storm":
+    case "Spirit call":
+    case "Piercing shot":
+    case "Flame volley":
+    case "Shadow step":
+      return 85;
+    case "Storm palm":
+    case "Sun wheel":
+    case "Rune cleave":
+    case "Ember sweep":
+      return 43;
+    default:
+      return 27;
+  }
+}
+export function record() {
+  return {
+    hits: 0,
+    misses: 0,
+    criticals: 0,
+    dodged: 0,
+    healed: 0,
+    absorbed: 0,
+    secondary: 0,
+    ongoing: 0,
+    staggered: 0,
+    damage: { physical: 0, fire: 0, cold: 0, lightning: 0 },
+    blocked: { physical: 0, fire: 0, cold: 0, lightning: 0 },
+    last: "physical" as Damage,
+    events: [] as string[],
+  };
+}
+export type RecordStats = ReturnType<typeof record>;
+export function encounter(ward: number) {
+  return {
+    enemies: [] as Enemy[],
+    shots: [] as Shot[],
+    ward,
+    next: 0,
+    shotsFired: 0,
+    log: record(),
+  };
+}
+export type Encounter = ReturnType<typeof encounter>;
+function wave(f: Fight, z: Zone) {
+  const a = f.arena;
+  const size = Math.min(z.pack, z.count - f.kills);
+  for (let i = 0; i < size; i++)
+    a.enemies.push({
+      id: f.kills + i,
+      hp: i === 0 ? f.foe : z.hp,
+      x: 48 + i * 18,
+      ailment: 0,
+      power: 0,
+      stun: 0,
+    });
+  a.next = f.elapsed + 3;
+}
+export function step(
+  f: Fight,
+  h: Hero,
+  v: Stats,
+  z: Zone,
+  random: () => number,
+  drop: () => void,
+) {
+  const a = f.arena,
+    log = a.log,
+    skill = h.skill;
+  if (!a.enemies.length) wave(f, z);
+  const event = (msg: string) => {
+    log.events.unshift(msg);
+    log.events.length = Math.min(6, log.events.length);
+  };
+  const heal = (by: number) => {
+    const gain = Math.max(0, Math.min(v.hp - f.hp, by));
+    f.hp += gain;
+    log.healed += gain;
+  };
+  if (f.elapsed % 20 === 0) heal(v.regen);
+  for (const [i, e] of a.enemies.entries()) {
+    e.x = Math.max(16 + i * 13, e.x - 3);
+    if (e.stun) e.stun--;
+  }
+  const hurt = (
+    e: Enemy,
+    n: number,
+    source: "direct" | "secondary" | "ongoing",
+  ) => {
+    const hit = Math.min(e.hp, Math.max(1, Math.round(n)));
+    e.hp -= hit;
+    f.dealt += hit;
+    if (source !== "direct") log[source] += hit;
+  };
+  const toxin = skill === "Twin strike" || skill === "Shadow step";
+  const burns =
+    h.links[0] === "Cinders" ||
+    [
+      "Ash arc",
+      "Coal storm",
+      "Ember sweep",
+      "Flame volley",
+      "Sun wheel",
+    ].includes(skill);
+  const strike = (e: Enemy, n: number, secondary = false) => {
+    if (e.hp <= 0) return;
+    hurt(e, n, secondary ? "secondary" : "direct");
+    if (toxin || burns) {
+      const packet = Math.max(1, Math.round(n * 0.08));
+      e.power = toxin
+        ? Math.min(packet * 3, e.power + packet)
+        : Math.max(e.power, packet);
+      // Fast reapplications must never postpone the next damage pulse.
+      e.ailment =
+        e.ailment > 0 && e.ailment % 10 < 5 ? 20 + (e.ailment % 10) : 25;
+    }
+    if (secondary) return;
+    if (skill === "Spirit call" || skill === "Sun wheel") heal(1);
+    if (skill === "Shield bash" && log.hits % 3 === 0) {
+      e.stun = 10;
+      event("Shield bash · stagger");
+    }
+    const splash =
+      skill === "Cleave"
+        ? 0.6
+        : skill === "Rune cleave"
+          ? 0.5
+          : skill === "Storm palm"
+            ? 0.65
+            : skill === "Starfall"
+              ? 0.55
+              : skill === "Flame volley"
+                ? 0.45
+                : ["Ash arc", "Ember sweep", "Sun wheel"].includes(skill)
+                  ? 0.35
+                  : 0;
+    if (!splash) return;
+    const radius =
+      skill === "Cleave" || skill === "Ash arc"
+        ? 18
+        : skill === "Storm palm" || skill === "Flame volley"
+          ? 80
+          : 32;
+    for (const other of a.enemies) {
+      if (other === e || other.hp <= 0 || Math.abs(other.x - e.x) > radius)
+        continue;
+      strike(other, n * splash, true);
+      if (skill === "Storm palm" || skill === "Cleave" || skill === "Ash arc")
+        break;
+    }
+  };
+  const target = a.enemies[0];
+  if (f.elapsed >= a.next && target.x <= reach(skill)) {
+    a.next = f.elapsed + v.interval;
+    if (random() >= v.accuracy) {
+      log.misses++;
+      event(skill + " missed");
+    } else {
+      const crit = random() < v.crit;
+      log.hits++;
+      if (crit) {
+        log.criticals++;
+        event("Critical · " + skill);
+      }
+      const power = v.attack * (crit ? 2 : 1);
+      if (
+        ["Coal storm", "Spirit call", "Piercing shot", "Flame volley"].includes(
+          skill,
+        )
+      ) {
+        a.shots.push({ x: 0, power, passed: [] });
+        a.shotsFired++;
+      } else strike(target, power);
+    }
+  }
+  for (const bolt of a.shots) {
+    bolt.x += 14;
+    for (const e of a.enemies) {
+      if (!e.hp || bolt.passed.includes(e.id) || e.x > bolt.x) continue;
+      strike(e, bolt.power, !!bolt.passed.length);
+      bolt.passed.push(e.id);
+      if (skill !== "Piercing shot") {
+        bolt.x = 100;
+        break;
+      }
+      bolt.power *= 0.7;
+    }
+  }
+  a.shots = a.shots.filter((s) => s.x < 90);
+  for (const e of a.enemies) {
+    if (e.ailment && e.hp) {
+      e.ailment--;
+      if (e.ailment % 10 === 0) {
+        const amount = Math.min(e.hp, e.power);
+        hurt(e, e.power, "ongoing");
+        event((toxin ? "Poison" : "Burn") + " · " + amount);
+      }
+      if (!e.ailment) e.power = 0;
+    }
+    if (!e.hp) {
+      f.kills++;
+      drop();
+    }
+  }
+  a.enemies = a.enemies.filter((e) => e.hp);
+  if (!a.enemies.length) {
+    a.shots = [];
+    f.foe = z.hp;
+    f.turn = 0;
+    return;
+  }
+  f.foe = a.enemies[0].hp;
+  for (const [i, e] of a.enemies.entries()) {
+    if (e.x > 44 || (f.turn + i * 6) % 20 !== 0) continue;
+    if (e.stun) {
+      log.staggered++;
+      event("Stagger stopped an attack");
+      continue;
+    }
+    if (v.dodge && random() < v.dodge) {
+      log.dodged++;
+      event("Dodged");
+      continue;
+    }
+    const kind =
+      z.pattern[
+        (e.id + Math.floor((f.turn + i * 6) / 20) - 1) % z.pattern.length
+      ];
+    const raw = Math.max(
+      1,
+      Math.round(z.hit * (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3)),
+    );
+    const factor = kind === "physical" ? v.reduction : 1 - v.resist[kind] / 100;
+    const damage = Math.max(1, Math.round(raw * factor));
+    log.blocked[kind] += raw - damage;
+    const absorbed = Math.min(a.ward, damage);
+    a.ward -= absorbed;
+    log.absorbed += absorbed;
+    const taken = Math.min(f.hp, damage - absorbed);
+    log.last = kind;
+    log.damage[kind] += taken;
+    f.hp -= taken;
+    f.taken += taken;
+    event(
+      z.enemy +
+        " · " +
+        kind +
+        " −" +
+        taken +
+        (absorbed ? " · Ward " + absorbed : ""),
+    );
+    if (!f.hp) return;
+  }
+}
+export function checkLog(log: RecordStats) {
+  const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  return (
+    kinds.includes(log.last) &&
+    Array.isArray(log.events) &&
+    log.events.length <= 6 &&
+    log.events.every((s) => typeof s === "string") &&
+    kinds.every((k) => nat(log.damage[k]) && nat(log.blocked[k])) &&
+    Object.entries(record()).every(
+      ([key, value]) =>
+        typeof value !== "number" ||
+        nat(log[key as keyof RecordStats] as number),
+    )
+  );
+}
+export function checkArena(f: Fight, z: Zone) {
+  const a = f.arena;
+  const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  return (
+    checkLog(a.log) &&
+    [a.ward, a.next, a.shotsFired].every(nat) &&
+    Array.isArray(a.enemies) &&
+    a.enemies.length <= z.pack &&
+    a.enemies.length + f.kills <= z.count &&
+    a.enemies.every(
+      (e) =>
+        [e.id, e.hp, e.x, e.ailment, e.power, e.stun].every(nat) &&
+        e.hp > 0 &&
+        e.hp <= z.hp &&
+        e.x <= 100,
+    ) &&
+    Array.isArray(a.shots) &&
+    a.shots.length <= 8 &&
+    a.shots.every(
+      (s) =>
+        nat(s.x) &&
+        s.x < 90 &&
+        Number.isFinite(s.power) &&
+        s.power > 0 &&
+        Array.isArray(s.passed) &&
+        s.passed.every(nat),
+    )
+  );
+}

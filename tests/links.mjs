@@ -73,6 +73,6 @@ test("skill scaling follows the actual equipment and Bulwark works with a bow", 
   h.gear[0].mods.push({ stat: "Dodge", value: 4 });
   assert.deepEqual(
     supportChanges(h).map((x) => x[0]),
-    ["Life", "Guard"],
+    ["Life", "Dodge"],
   );
 });

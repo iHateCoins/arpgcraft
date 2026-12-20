@@ -1,6 +1,10 @@
 # The Last Artificer
 
-## M14.1 · Borderlands preview
+## M15 · Advanced combat and the Ember Shaft
+
+After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
+
+M15 uses its own browser save. On first launch at the same origin it can copy an existing M14 save. Otherwise use the menu to import an M14 or M15 JSON backup. A champion who cleared Gorath waits for deployment. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
 Tap a recruit to see required weapons, skill behavior and the effect of their support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear and no support. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
@@ -8,11 +12,11 @@ Your workshop survives. Each champion has one life. Pick one of three recruits, 
 
 Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Your stash, workshop gold, glyphs and Hall of Remembrance survive.
 
-This preview ends safely at the workshop after Cinder Road, The Broken Watch and Gorath. The menu can export a backup before a full reset. Reset clears the entire M14 workshop, including its history. Only M14 backups work here. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
+This preview ends at the workshop after clearing Ember Shaft. The menu can export a backup before a full reset. Reset clears the entire M15 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
 
 With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, `npm run build` to type-check and build, then `node tools/standalone.mjs` for a self-contained HTML copy. Run `node tools/borderlands.mjs` to compare starter gear, equipping loot and crafting across 300 seeded runs per strategy.
 
-See [the design](M14.md) and [roadmap](ROADMAP.md). Advanced combat, filters, dismantling, the skill tree and later regions are planned.
+See [the design](M14.md) and [roadmap](ROADMAP.md). Loot filters, dismantling, the skill tree and later regions are planned.
 
 ## Archived marketplace prototype · M13.1
 

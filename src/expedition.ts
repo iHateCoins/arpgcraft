@@ -1,3 +1,4 @@
+import { effects, kinds, reach, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import {
   startRun,
@@ -37,7 +38,8 @@ function details(h: Hero, starting = false) {
  <p>${info.weapon} · ${v.armed ? "Ready" : "Incomplete"}</p>
  <small>Damage scales with ${info.primary} on gear.</small>
  <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
- <p>${techniques[h.skill].text}</p>
+ <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
+ <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${v.interval / 10}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
  <h2>${gem(supports[support])}${support} <small>Support</small></h2>
  <p>${info.effect}</p>
  <h3>${support} with ${starting ? "starting" : "current"} gear</h3>
@@ -53,7 +55,7 @@ function details(h: Hero, starting = false) {
  }
  </section>`;
 }
-const key = "artificer-run/1";
+const key = "artificer-run/2";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -63,7 +65,8 @@ const error = (msg: string) =>
 let blocked = false;
 function load() {
   try {
-    const data = localStorage.getItem(key);
+    const data =
+      localStorage.getItem(key) ?? localStorage.getItem("artificer-run/1");
     if (data) return readRun(data);
   } catch {
     blocked = true;
@@ -114,13 +117,23 @@ const row = (it: Piece) =>
     `${equipmentIcon(it)}<span>${title(it)}<small>${mods(it) || (it.starter ? "Starter · Normal" : "Normal · Level " + required(it))}</small></span><strong>›</strong>`,
     "item",
   );
+type Profile = NonNullable<ReturnType<typeof profile>>;
+const area = () =>
+  w.zone === 3
+    ? "Forgotten Mines · Entrance"
+    : "Borderlands · " + (w.zone + 1) + " / 3";
+const protection = (
+  v: Profile,
+) => `<details class="defenses"><summary>Ward ${v.ward} · Dodge ${Math.round(v.dodge * 100)}% · Resistances</summary>
+ <p>Fire ${v.resist.fire}% · Cold ${v.resist.cold}% · Lightning ${v.resist.lightning}%</p><small>Ward absorbs damage before life. Guard reduces physical hits. Recover ${v.regen} life every 2s.</small></details>`;
 function workshop() {
   const h = w.hero!,
     v = profile(h)!,
     z = zones[w.zone];
   const list = tab === "Gear" ? h.gear : w.stash;
-  return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}
- <section class="destination">${z ? `${pill("Borderlands · " + (w.zone + 1) + " / 3")}<h2>${z.name}</h2><p>${z.count} × ${z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>Gorath defeated</h2><p>You have cleared the Borderlands preview. Your champion and equipment are safe here.</p>"}</section>
+  return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}
+ <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.count} × ${z.enemy} · ${z.hint}</p>${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>Ember Shaft cleared</h2><p>You have reached the end of the Mines preview. Your champion and equipment are safe here.</p>"}</section>
+ ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
  ${tab === "Glyphs" ? orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `<p class="tip">${tab === "Gear" ? "Tap gear to forge or store it." : list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`;
 }
@@ -142,7 +155,7 @@ function screen() {
           ? workshop()
           : offers());
   if (w.fight) {
-    landscape(document.querySelector("canvas")!);
+    landscape(document.querySelector("canvas")!, w.zone === 3);
     update();
   }
 }
@@ -169,10 +182,24 @@ function inspect(id: number, message = "") {
           const v = preview(w, id, g?.id);
           if (!v) return "";
           const change = (n: number) => (n > 0 ? "+" : "") + n;
+          const extra = Object.entries({
+            Ward: v.ward - before.ward,
+            "Fire %": v.resist.fire - before.resist.fire,
+            "Cold %": v.resist.cold - before.resist.cold,
+            "Lightning %": v.resist.lightning - before.resist.lightning,
+            "Guard %": Math.round(100 * (before.reduction - v.reduction)),
+            "Dodge %": Math.round(100 * (v.dodge - before.dodge)),
+            "Crit %": Math.round(100 * (v.crit - before.crit)),
+            Recovery: v.regen - before.regen,
+            "Speed (ms saved)": (before.interval - v.interval) * 100,
+          })
+            .filter(([, n]) => n)
+            .map(([k, n]) => change(n) + " " + k)
+            .join(" · ");
           return btn(
             "equip " + id + " " + (g?.id ?? 0),
             (g ? "Replace " + itemName(g) + " #" + g.id : "Equip") +
-              `<small>${change(v.hp - before.hp)} life · ${change(v.attack - before.attack)} hit · ${change(v.score - before.score)} score</small>`,
+              `<small>${change(v.hp - before.hp)} life · ${change(v.attack - before.attack)} hit · ${change(v.score - before.score)} score</small><small>${extra}</small>`,
             "primary",
           );
         })
@@ -186,28 +213,77 @@ function inspect(id: number, message = "") {
  <p class="tip">Tap a glyph to consume one.</p>${actions}
  ${!wearing && value(it) ? btn("sell " + id, "Sell for " + cost(value(it))) : ""}`);
 }
+function breakdown(l: RecordStats) {
+  const main = kinds.reduce((a, b) => (l.damage[b] > l.damage[a] ? b : a));
+  const protection =
+    main === "physical"
+      ? "Armour"
+      : main[0].toUpperCase() + main.slice(1) + " Resistance";
+
+  return `<details class="report"><summary>Combat breakdown</summary>
+ ${l.damage[main] ? `<p class="result">Most life lost to ${main} damage. ${protection} prevented ${l.blocked[main]} damage.</p>` : ""}
+ <p>${l.hits} accurate attacks · ${l.criticals} critical · ${l.misses} missed</p>
+ <p>${l.secondary} damage to extra targets · ${l.ongoing} over time</p>
+ <p>${l.dodged} dodged · ${l.staggered} interrupted · ${l.healed} life restored</p>
+ <h3>Incoming damage</h3>
+ ${kinds
+   .filter((k) => l.damage[k] + l.blocked[k] > 0)
+   .map(
+     (k) =>
+       `<div class="change"><span>${k}</span>${l.damage[k]} life · ${l.blocked[k]} prevented</div>`,
+   )
+   .join("")}
+ <p>Ward absorbed ${l.absorbed} more.</p>
+ <h3>Last events · newest first</h3>
+ ${l.events.map((e) => "<small>" + e + "</small>").join("")}</details>`;
+}
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
- <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · Physical damage" : "Zone cleared · Level " + (r.zone + 2)}</p>
+ <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : "Zone cleared · Level " + (r.zone + 2)}</p>
  <p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
+ ${r.log ? link({ name: r.name, skill: r.skill!, links: [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
  ${cost(r.gold)}<p>${r.items.join(" · ") || "No equipment"}</p>
  ${r.glyphs.map((i) => orbIcon(orbs[i].id) + orbs[i].name).join("<br>")}</div>`;
 }
 const fightScreen = () =>
-  `<div class="fight">${pill("Borderlands · " + (w.zone + 1) + " / 3")}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
+  `<div class="fight">${pill(area())}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
 function update() {
   const f = w.fight!,
     z = zones[w.zone],
     h = w.hero!;
+  const a = f.arena;
+  const units = document.querySelectorAll<HTMLElement>(".beast");
+  units.forEach((el, i) => {
+    const enemy = a.enemies[i];
+    el.hidden = !enemy;
+    if (!enemy) return;
+    el.style.left = 25 + enemy.x * 0.7 + "%";
+    el.querySelector("small")!.textContent =
+      (enemy.stun
+        ? "Stun "
+        : enemy.ailment
+          ? role(h) === "Rogue"
+            ? "☠ "
+            : "✧ "
+          : "") + enemy.hp;
+    el.classList.toggle("burning", !!enemy.ailment);
+  });
+  const bolt = document.querySelector<HTMLElement>(".bolt")!;
+  bolt.style.opacity = a.shots.length ? "1" : "0";
+  if (a.shots.length) bolt.style.left = 25 + a.shots[0].x * 0.7 + "%";
   const meter = (label: string, hp: number, total: number) =>
     `<div>${label} · ${hp}<div class="bar"><div style="width:${(100 * hp) / total}%"></div></div></div>`;
   document.querySelector("#meters")!.innerHTML =
-    meter(h.name, f.hp, profile(h)!.hp) + meter(z.enemy, f.foe, z.hp);
+    meter(
+      h.name + (a.ward ? " + " + a.ward + " Ward" : ""),
+      f.hp,
+      profile(h)!.hp,
+    ) + meter(z.enemy, f.foe, z.hp);
   document.querySelector("canvas")!.style.transform =
     "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
   document.querySelector("#detail")!.innerHTML =
-    `${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><h3>Carried loot</h3>${cost(f.gold)} ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+    `${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
 function pop(id: string, n: number) {
   if (!n) return;
@@ -224,15 +300,7 @@ function pop(id: string, n: number) {
         : skills[hero.skill].color === "blue"
           ? "#72daff"
           : "#c2efa0";
-    if (kind === "Sorcerer" || kind === "Ranger") {
-      bolt.animate(
-        [
-          { left: "39%", opacity: 1 },
-          { left: "58%", opacity: 0 },
-        ],
-        220,
-      );
-    } else {
+    if (kind !== "Sorcerer" && kind !== "Ranger") {
       document
         .querySelector(".fighter .strike")!
         .animate(
@@ -275,7 +343,7 @@ function tick(now: number) {
     last = now;
     return;
   }
-  const kills = f.kills;
+
   const t = f.elapsed,
     d = f.dealt,
     h = f.taken;
@@ -291,17 +359,6 @@ function tick(now: number) {
     update();
     pop("hit", f.dealt - d);
     pop("hurt", f.taken - h);
-    if (
-      kills !== f.kills &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      document.querySelector(".beast")!.animate(
-        [
-          { transform: "translateX(180%)", opacity: 0 },
-          { transform: "translateX(0)", opacity: 1 },
-        ],
-        540,
-      );
     if (Math.floor(t / 10) !== Math.floor(f.elapsed / 10)) save();
   }
 }
@@ -310,7 +367,7 @@ function menu() {
     "<h2>Workshop records</h2><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn("hall", "Hall of Remembrance · " + w.hall.length) +
       btn("export", "Export backup") +
-      btn("import", "Import M14 backup") +
+      btn("import", "Import M14 or M15 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -326,6 +383,7 @@ document.addEventListener("click", (e) => {
     last = 0;
     return;
   }
+  if (a === "latest" && w.latest) return modal(summary(w.latest));
   if (a === "menu") return menu();
   if (a === "hall")
     return modal(
@@ -334,7 +392,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M14 gear, gold and heroes will be lost. M13.1 saves are separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M15 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -347,7 +405,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M14.json";
+    a.download = "Last-Artificer-M15.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -395,15 +453,19 @@ document.addEventListener("click", (e) => {
     tab = "Stash";
   }
   if (a === "sell") sell(w, n);
-  if (a === "depart")
+  if (a === "depart") {
+    const v = profile(w.hero!)!,
+      z = zones[w.zone];
+    const defenses = [...new Set(z.pattern)].map((k) =>
+      k === "physical"
+        ? "Guard " + Math.round((1 - v.reduction) * 100) + "%"
+        : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
+    );
     return modal(
-      "<h2>" +
-        zones[w.zone].name +
-        "</h2><p>Gear locks at departure. If " +
-        w.hero!.name +
-        " dies, all worn gear and carried loot will be lost.</p>" +
+      `<h2>${z.name}</h2><p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small><p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear and carried loot will be lost.</p>` +
         btn("deploy", "Enter zone", "primary"),
     );
+  }
   if (a === "deploy") deploy(w);
   if (a === "continue") {
     delete w.report;
@@ -425,7 +487,7 @@ file.onchange = async () => {
     save();
     screen();
   } catch {
-    modal("<p>Invalid M14 backup. Your workshop is unchanged.</p>");
+    modal("<p>Invalid workshop backup. Your workshop is unchanged.</p>");
   }
 };
 document.addEventListener("visibilitychange", () => {

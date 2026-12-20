@@ -1,4 +1,12 @@
 import {
+  encounter,
+  step,
+  checkLog,
+  checkArena,
+  type Encounter,
+  type RecordStats,
+} from "./combat.ts";
+import {
   classNames,
   classes,
   skills,
@@ -28,6 +36,8 @@ export const zones = [
     count: 5,
     hp: 43,
     hit: 6,
+    pack: 2,
+    pattern: ["physical"] as const,
     hint: "Light physical attacks. Enchant your weapon before leaving.",
   },
   {
@@ -36,7 +46,9 @@ export const zones = [
     count: 6,
     hp: 53,
     hit: 8,
-    hint: "Longer fights. Equip recovered armor and improve your damage.",
+    pack: 2,
+    pattern: ["physical", "fire"] as const,
+    hint: "Physical bites and fire. Bring Fire Resistance.",
   },
   {
     name: "Wolf Den",
@@ -44,14 +56,27 @@ export const zones = [
     count: 1,
     hp: 620,
     hit: 10,
+    pack: 1,
+    pattern: ["physical"] as const,
     hint: "Heavy physical blows. Bring life, defenses and a strong weapon.",
+  },
+  {
+    name: "Ember Shaft",
+    enemy: "Cinder hound",
+    count: 6,
+    hp: 96,
+    hit: 12,
+    pack: 3,
+    pattern: ["fire", "lightning", "cold", "fire"] as const,
+    hint: "Packs of three. Fire, lightning and cold bypass armour. Bring Ward and resistances.",
   },
 ];
 type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
 export type Hero = Candidate & { level: number; gear: Piece[] };
 type Haul = { items: Piece[]; gold: number; glyphs: number[] };
-type Fight = Haul & {
+export type Fight = Haul & {
+  arena: Encounter;
   hp: number;
   foe: number;
   elapsed: number;
@@ -62,6 +87,9 @@ type Fight = Haul & {
   taken: number;
 };
 type Report = {
+  log?: RecordStats;
+  skill?: Buyer["skill"];
+  support?: Buyer["links"][number];
   name: string;
   zone: number;
   dead: boolean;
@@ -74,7 +102,7 @@ type Report = {
   taken: number;
 };
 export type Workshop = {
-  format: "artificer-run/1";
+  format: "artificer-run/2";
   seed: number;
   serial: number;
   offers: Candidate[];
@@ -85,6 +113,7 @@ export type Workshop = {
   stock: number[];
   fight?: Fight;
   report?: Report;
+  latest?: Report;
   hall: Report[];
 };
 function random(w: Workshop) {
@@ -137,7 +166,7 @@ function offer(w: Workshop) {
 }
 export function startRun(seed: number): Workshop {
   const w: Workshop = {
-    format: "artificer-run/1",
+    format: "artificer-run/2",
     seed: seed >>> 0,
     serial: 0,
     offers: [],
@@ -195,7 +224,7 @@ export const techniques: Record<
   { text: string; bonus: (v: Combat) => number }
 > = {
   Cleave: {
-    text: "Swing your sword into one foe. Every 3 Strength on gear adds 1 extra damage.",
+    text: "Swing your sword. Every 3 Strength on gear adds 1 extra damage.",
     bonus: (v) => Math.floor(v.rolls.Might / 3),
   },
   "Ash arc": {
@@ -231,7 +260,7 @@ export const techniques: Record<
     bonus: (v) => Math.floor(v.rolls.Precision / 2),
   },
   "Flame volley": {
-    text: "Fire a volley at one foe. It lands as one hit with +1 damage and 1 more per 2 Fire Damage.",
+    text: "Fire a volley with +1 damage and 1 more per 2 Fire Damage.",
     bonus: (v) => 1 + Math.floor(v.rolls.Ember / 2),
   },
   "Twin strike": {
@@ -247,7 +276,7 @@ export const techniques: Record<
     bonus: (v) => Math.floor(v.rolls.Focus / 3),
   },
   "Sun wheel": {
-    text: "Spin your staff into a single hit with +1 damage. Every 3 Dexterity on gear adds 1 more.",
+    text: "Spin your staff with +1 damage. Every 3 Dexterity on gear adds 1 more.",
     bonus: (v) => 1 + Math.floor(v.rolls.Dexterity / 3),
   },
 };
@@ -277,14 +306,17 @@ export function profile(h: Hero, gear = h.gear) {
       spec.hands.filter((s) => s === slot).length,
   );
   const attack = Math.round(
-    (6 + v.offense + h.level + techniques[h.skill].bonus(v)) *
+    (6 + v.baseHit + h.level + techniques[h.skill].bonus(v)) *
       (["Drive", "Depth", "Cinders"].includes(support) ? 1.18 : 1),
   );
-  const interval = support === "Tempo" ? 8 : 9;
-  const hp = Math.round(
-    5 * v.hp + v.ward * 5 + v.sustain + (support === "Bulwark" ? 12 : 0),
+  const interval = Math.max(
+    3,
+    Math.round((support === "Tempo" ? 8 : 9) / (1 + v.rolls.Haste * 0.05)),
   );
-  const reduction = (1 - v.evasion) / (1 + v.mitigation * 0.06);
+  const hp = Math.round(
+    5 * v.hp + v.sustain + (support === "Bulwark" ? 12 : 0),
+  );
+  const reduction = 1 / (1 + v.mitigation * 0.06);
   return {
     attack,
     interval,
@@ -292,7 +324,19 @@ export function profile(h: Hero, gear = h.gear) {
     reduction,
     armed,
     score: v.gearScore,
-    crit: support === "Keen" ? 0.26 : 0.08,
+    ward: Math.round(v.ward * 5),
+    dodge: v.evasion,
+    regen: Math.floor(v.rolls.Resolve),
+    accuracy: Math.min(1, 0.95 + v.rolls.Precision * 0.01),
+    resist: {
+      fire: v.resists.FireRes,
+      cold: v.resists.ColdRes,
+      lightning: v.resists.LightningRes,
+    },
+    crit: Math.min(
+      0.8,
+      (support === "Keen" ? 0.26 : 0.08) + v.rolls.Precision * 0.02,
+    ),
   };
 }
 export function preview(w: Workshop, id: number, replace?: number) {
@@ -364,6 +408,7 @@ export function deploy(w: Workshop) {
   if (!v?.armed || w.fight || w.report || !zones[w.zone]) return false;
   w.fight = {
     hp: v.hp,
+    arena: encounter(v.ward),
     foe: zones[w.zone].hp,
     items: [],
     gold: 0,
@@ -401,6 +446,9 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report = {
     name: hero.name,
+    skill: hero.skill,
+    support: hero.links[0],
+    log: f.arena.log,
     zone: w.zone,
     dead,
     items: [...f.items, ...(dead ? hero.gear : [])].map(itemName),
@@ -412,6 +460,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     taken,
   };
   w.report = report;
+  w.latest = report;
   delete w.fight;
   if (dead) {
     w.hall.unshift(report);
@@ -437,28 +486,15 @@ export function advanceRun(w: Workshop, ms: number) {
     f.remainder -= 100;
     f.elapsed++;
     f.turn++;
-    if (f.turn % v.interval === 0) {
-      const hit = Math.min(f.foe, v.attack * (random(w) < v.crit ? 2 : 1));
-      f.foe -= hit;
-      f.dealt += hit;
-      if (f.foe <= 0) {
-        f.kills++;
-        loot(w, f);
-        if (f.kills === z.count) return finish(w, f, false);
-        f.turn = 0;
-        f.foe = z.hp;
-        continue;
-      }
-    }
-    if (f.turn % 20 === 0) {
-      const hit = Math.min(
-        f.hp,
-        Math.max(1, Math.round(z.hit * v.reduction * (0.85 + random(w) * 0.3))),
-      );
-      f.hp -= hit;
-      f.taken += hit;
-      if (f.hp <= 0) return finish(w, f, true);
-    }
+    step(
+      f,
+      w.hero!,
+      v,
+      z,
+      () => random(w),
+      () => loot(w, f),
+    );
+    if (!f.hp || f.kills === z.count) return finish(w, f, !f.hp);
   }
 }
 export function readRun(raw: string): Workshop {
@@ -470,6 +506,8 @@ export function readRun(raw: string): Workshop {
       throw Error("Invalid data");
     return v;
   });
+  const legacy = (w.format as string) === "artificer-run/1";
+  if (legacy) w.format = "artificer-run/2";
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   const valid = (h: Candidate) =>
     names.includes(h.name) &&
@@ -480,6 +518,10 @@ export function readRun(raw: string): Workshop {
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
   const report = (r: Report) =>
+    (!r.log ||
+      (checkLog(r.log) &&
+        skillNames.includes(r.skill!) &&
+        validLink(r.skill!, r.support!))) &&
     names.includes(r.name) &&
     nat(r.zone) &&
     r.zone < zones.length &&
@@ -489,7 +531,7 @@ export function readRun(raw: string): Workshop {
   const f = w.fight,
     h = w.hero;
   if (
-    w.format !== "artificer-run/1" ||
+    w.format !== "artificer-run/2" ||
     ![w.serial, w.seed, w.zone, w.gold].every(nat) ||
     w.zone > zones.length ||
     !Array.isArray(w.stock) ||
@@ -497,6 +539,7 @@ export function readRun(raw: string): Workshop {
     !w.stock.every(nat) ||
     !w.hall.every(report) ||
     (w.report && !report(w.report)) ||
+    (w.latest && !report(w.latest)) ||
     !Array.isArray(w.stash) ||
     !Array.isArray(w.offers) ||
     !w.offers.every(valid) ||
@@ -553,5 +596,16 @@ export function readRun(raw: string): Workshop {
   }
   if (h && (!profile(h) || (f && !profile(h)?.armed)))
     throw Error("Invalid gear");
+  if (w.report && !w.latest) w.latest = w.report;
+  if (w.fight && w.hero) {
+    const f = w.fight;
+    if (!f.arena && legacy) {
+      const v = profile(w.hero)!;
+      f.arena = encounter(Math.max(0, f.hp - v.hp));
+      f.hp = Math.min(v.hp, f.hp);
+      f.arena.log.damage.physical = f.taken;
+    }
+    if (!checkArena(f, zones[w.zone])) throw Error("Invalid encounter");
+  }
   return w;
 }

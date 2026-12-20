@@ -438,6 +438,7 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
   const score = fit + (b.setback ? resists[b.setback.stat] * 0.7 : 0);
   return {
     rolls: v,
+    baseHit: hit + primary + element + extra,
     offense,
     defense,
     sustain,

@@ -544,3 +544,96 @@ canvas {
     font-size: 14px;
   }
 }
+.defenses,
+.log-button,
+.report summary {
+  font-size: 14px;
+  color: var(--gold);
+  cursor: pointer;
+}
+.defenses summary,
+.report summary {
+  padding: 10px 0;
+}
+.report {
+  margin: 10px auto;
+  text-align: left;
+  max-width: 350px;
+  font-size: 14px;
+  border-block: 1px solid var(--line);
+}
+.report summary {
+  text-align: center;
+}
+.report .change span {
+  text-transform: capitalize;
+}
+.report small {
+  padding: 2px 0;
+}
+.log-button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  min-height: 38px;
+}
+.destination {
+  margin-top: 2px;
+}
+.fighter {
+  left: 8%;
+}
+.beast {
+  width: 20%;
+  transition: left 0.1s linear;
+  bottom: calc(15% + var(--rank) * 3%);
+  z-index: calc(3 - var(--rank));
+}
+.beast small {
+  font: bold 12px Georgia;
+  color: white;
+  text-shadow: 0 1px 4px black;
+  background: #220d0cbb;
+  border-radius: 4px;
+  width: max-content;
+  margin: auto;
+  padding: 1px 4px;
+}
+.beast.boss {
+  width: 43%;
+}
+.beast.burning small,
+.event {
+  color: #ffbe82;
+}
+.bolt,
+#hit,
+#hurt {
+  z-index: 5;
+}
+.bolt {
+  color: #ffb061;
+  transition: left 0.1s linear;
+}
+#hurt {
+  left: 12%;
+}
+.region1 canvas {
+  filter: hue-rotate(-22deg) saturate(1.35);
+}
+.region2 canvas {
+  filter: saturate(0.55) brightness(0.75);
+}
+.region3 canvas {
+  filter: none;
+}
+.region3 .wolf {
+  filter: drop-shadow(0 0 6px #ff8617);
+}
+@media (prefers-reduced-motion: reduce) {
+  .beast,
+  .bolt {
+    transition: none;
+  }
+}

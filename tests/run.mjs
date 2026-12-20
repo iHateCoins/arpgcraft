@@ -123,7 +123,7 @@ test("crafted equipment can carry a champion past Gorath and the preview stops s
   let cleared = 0;
   for (let i = 0; i < 30; i++) {
     const w = town(i);
-    for (let z = 0; z < 3 && w.hero; z++) {
+    for (let z = 0; z < r.zones.length && w.hero; z++) {
       for (const it of [...w.hero.gear]) r.remove(w, it.id);
       for (const it of [...w.stash].sort(
         (a, b) => catalogue[b.base].power - catalogue[a.base].power,
@@ -141,7 +141,7 @@ test("crafted equipment can carry a champion past Gorath and the preview stops s
       r.advanceRun(w, 120000);
       delete w.report;
     }
-    if (w.zone === 3) {
+    if (w.zone === r.zones.length) {
       cleared++;
       assert.ok(w.hero);
       assert.equal(r.deploy(w), false);

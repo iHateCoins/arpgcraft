@@ -1,11 +1,11 @@
 import * as r from "../src/run.ts";
 import { catalogue } from "../src/items.ts";
 for (let policy of ["starter", "equip", "craft"]) {
-  let a = [0, 0, 0];
+  let a = r.zones.map(() => 0);
   for (let i = 0; i < 300; i++) {
     let w = r.startRun(i * 9824181);
     r.recruit(w, 0);
-    for (let j = 0; j < 3 && w.hero; j++) {
+    for (let j = 0; j < r.zones.length && w.hero; j++) {
       if (policy !== "starter") {
         for (let it of [...w.hero.gear]) r.remove(w, it.id);
         for (let it of [...w.stash].sort(

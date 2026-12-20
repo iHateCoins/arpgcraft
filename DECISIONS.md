@@ -107,3 +107,13 @@ Use a dedicated localStorage key and a separate JSON format for this slice. Only
 Each skill has an explicit list of compatible supports. Recruitment, imported builds and the combat profile validate the link. Drive requires a Strength class and Depth requires a Ward class. Bulwark scales the wearer's defenses, so it works with a bow or two daggers. Socket colors identify individual gems. Matching colors are optional.
 
 Show weapon readiness and compare the equipped build with a support-free calculation on the same items. The calculation never edits the recruit. A candidate uses a temporary copy of their exact starting kit. M14.1 retains the M14 save format and the one-target fight model. Skills that previously differed only by a flat damage point now have gear-based bonuses. Attack speed rolls still affect hit strength while Tempo also changes the attack interval. Revisit timing and multi-target attacks in M15.
+
+## M15 combat preview
+
+The preview includes the first encounter after Gorath so completed M14 runs can continue. Earlier zones remain linear. A fresh deployment is always manual. Entering the Ember Shaft carries normal death and loot risks.
+
+The engine advances in 100 ms of active play per step. Enemy positions, projectiles, status effects, Ward, battle counters and random state travel with a save. Enemy position determines reach and splash eligibility. Guard reduces physical damage, elemental resistance reduces matching damage and Ward absorbs what gets through before life. Dodge and accuracy are separate rolls. Life recovery ticks every two seconds. Attack speed changes cadence and critical rating affects accuracy and critical chance. Prior one-target tuning in M14.1 is superseded.
+
+The workshop keeps the latest report and fallen heroes retain their reports. Record damage by type, prevented damage, Ward absorption and the last six events. For migrated M14 battles, count prior damage as physical and retain earned loot, enemy progress and remaining combined life and Ward. Older exports lack a full event history. Use the separate artificer-run/2 key and read the old key only when starting without M15 progress.
+
+Experimental tuning in 300 seeded runs per strategy produced 1 Gorath clear with starter gear, 37 with equipped drops and 262 with crafting. Ember Shaft clears were 0, 5 and 190 respectively. Reproduce with node tools/borderlands.mjs. The scripted player uses the first candidate and prefers higher base power. These runs measure one policy and do not predict individual outcomes.

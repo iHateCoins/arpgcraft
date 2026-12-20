@@ -19,10 +19,10 @@ export function description(skill: Skill, support: Support) {
     Drive:
       "Adds 18% damage and makes Strength contribute 50% more to your hit.",
     Depth: "Adds 18% damage. Mana adds extra life through sustain.",
-    Cinders: "Adds 18% damage and makes Fire Damage on gear hit harder.",
+    Cinders: "Adds 18% damage, strengthens Fire Damage and ignites targets.",
     Tempo:
-      "Shortens the time between hits. Attack and Cast Speed rolls also add more damage per hit.",
-    Keen: "Raises the chance to deal double damage. Critical Strike Rating also adds more damage per hit.",
+      "Faster attacks and casts. Speed on gear shortens the interval further.",
+    Keen: "Raises the chance to deal double damage. Critical Strike Rating raises both accuracy and critical chance.",
     Bulwark: "Adds 12 life and boosts your " + defenses + " by 45%.",
   };
   return {
@@ -38,6 +38,12 @@ export function supportChanges(h: Hero) {
   const rows = [
     ["Hit", base.attack, v.attack],
     ["Life", base.hp, v.hp],
+    ["Ward", base.ward, v.ward],
+    [
+      "Dodge",
+      Math.round(base.dodge * 100) + "%",
+      Math.round(v.dodge * 100) + "%",
+    ],
     [
       "Guard",
       Math.round(100 * (1 - base.reduction)) + "%",

@@ -1,5 +1,5 @@
 import { type ClassName } from "./characters.ts";
-import { role, type Workshop } from "./run.ts";
+import { role, zones, type Workshop } from "./run.ts";
 const palette = {
   Knight: ["#ad3928", "#a5b6c1", "#ffd789"],
   Ranger: ["#498456", "#6c805e", "#cdf597"],
@@ -45,7 +45,7 @@ export function sprite(c: ClassName) {
 }
 const wolf = `<svg viewBox="0 0 42 30" class="wolf" shape-rendering="crispEdges"><path fill="#171624" d="M5 10V3h2v2h2v2h4V3h2v3h2v4h13v2h5V9h3V7h3v9h-3v2h-5v6h3v3h-6v-3h-2v-5H16v6h-2v3H9v-3h3v-7H7v-2H1v-4h3v-2z"/><path fill="#64535a" d="M5 10h3V8h6v2h5v2h11v2h-9v2h-4v-2h-3v3h-3v-3H9v-3H5z"/><path fill="#ff6132" d="M6 10h4v2H6z"/><path fill="#ffdcac" d="M5 16h2v2H5zM8 16h1v3H8z"/></svg>`;
 // Draw once, then scroll the layers as encounters advance.
-export function landscape(canvas: HTMLCanvasElement) {
+export function landscape(canvas: HTMLCanvasElement, mine = false) {
   const ctx = canvas.getContext("2d")!;
   let n = 38;
   const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -91,6 +91,54 @@ export function landscape(canvas: HTMLCanvasElement) {
       }
     }
   }
+  if (mine) {
+    // Fractured slate walls, receding timbers and hanging brass lanterns.
+    const light = ctx.createLinearGradient(0, 0, 0, 165);
+    light.addColorStop(0, "#080a12");
+    light.addColorStop(0.58, "#294458");
+    light.addColorStop(1, "#071321");
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, 660, 170);
+    for (let k = 0; k < 3; k++) {
+      for (let x = 0; x < 660; x += 2) {
+        const d =
+          25 +
+          14 * Math.cos(x / 28 + k) +
+          Math.abs(9 - (x % 18)) * 2 +
+          rand() * 5;
+        box(x, 0, 2, d * (1.6 - k * 0.5), ["#17283a", "#101622", "#090b13"][k]);
+        box(
+          x,
+          165 - d * (1.4 - k * 0.38),
+          2,
+          d * 1.4,
+          ["#203242", "#12202d", "#0e131e"][k],
+        );
+      }
+    }
+    for (let x = 4; x < 660; x += 124) {
+      box(x, 19, 14, 145, "#18151a");
+      box(x + 12, 32, 2, 120, "#735143");
+      box(x, 18, 125, 13, "#211b1c");
+      box(x, 31, 124, 2, "#56392d");
+      for (let y = 0; y < 31; y++) {
+        box(x + 12 + y, 61 - y, 9, 2, "#231c1b");
+        box(x + 118 - y, 61 - y, 9, 2, "#231c1b");
+      }
+      for (const y of [58, 120]) box(x - 2, y, 18, 6, "#0f1016");
+      box(x + 62, 31, 2, 23, "#1a1612");
+      const glow = ctx.createRadialGradient(x + 63, 59, 0, x + 63, 59, 42);
+      glow.addColorStop(0, "#ffa32ad9");
+      glow.addColorStop(1, "#ff630000");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x + 20, 16, 86, 86);
+      box(x + 58, 54, 10, 12, "#472417");
+      box(x + 60, 56, 6, 8, "#ffcd67");
+      box(x + 62, 57, 2, 6, "#fff2ab");
+    }
+    for (let i = 0; i < 85; i++)
+      box(rand() * 660, 42 + rand() * 110, 1, 1, "#f9d8aead");
+  }
   for (let i = 0; i < 9; i++) {
     const x = 37 + rand() * 560;
     box(x, 143, 2, 22, "#180e0a");
@@ -106,5 +154,10 @@ export function landscape(canvas: HTMLCanvasElement) {
     box(rand() * 660, 163 + rand() * 32, rand() * 10, rand() * 3, "#db977529");
 }
 export function battlefield(w: Workshop) {
-  return `<div class="battle"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div><div class="beast ${w.zone === 2 ? "boss" : ""}">${wolf}</div><i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
+  const pack = Array.from(
+    { length: zones[w.zone].pack },
+    (_, i) =>
+      `<div class="beast ${w.zone === 2 ? "boss" : ""}" style="--rank:${i}"><small></small>${wolf}</div>`,
+  ).join("");
+  return `<div class="battle region${w.zone}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<i class="bolt"></i><i id="hit"></i><i id="hurt"></i></div>`;
 }
