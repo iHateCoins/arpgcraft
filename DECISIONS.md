@@ -93,3 +93,11 @@ Use the nine names in CRAFTING.md throughout the game. Keep the existing interna
 ## M13.1 crafting costs
 
 Set fixed glyph costs according to the value of the crafting action. Keep week-four scarcity weights, merchant fallback, fees and player control over pricing. Track pre-update inventory separately until used, oldest first. Keep the original investment on existing gear and preserve transaction records. The Forge shows the cost attributed to the next use. See ECONOMY.md for experimental prices and benchmarks.
+
+## M14 implementation notes
+
+The initial preview samples three different classes without replacement. The skill and support are random within each class. The first workshop gets four Enchantment, two Enhancement and two Re-enchantment Glyphs. No repeat grant on death. Only the basic three are sold. Stash capacity is temporarily unlimited so deliveries are safe. Starter gear keeps its identity and zero resale value after crafting.
+
+The same forge operates directly on stash and equipped pieces at home. A separate forge slot is unnecessary. Life refills for each deployment and each successful return raises level by one. Combat uses simplified physical hits, critical strikes and mitigation. The later combat pass will expand skill behavior. Run duration targets apply to the full campaign. The three-zone preview stops at the workshop after Gorath.
+
+Use a dedicated localStorage key and a separate JSON format for this slice. Only foreground ticks advance fights. Old towns remain in their original storage. Export before resetting or changing browser origins.

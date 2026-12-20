@@ -1,0 +1,482 @@
+import {
+  classNames,
+  classes,
+  skills,
+  skillNames,
+  compatible,
+  evaluate,
+  roleOf,
+  type Buyer,
+} from "./characters.ts";
+import {
+  bases,
+  catalogue,
+  starters,
+  stats,
+  band,
+  draw,
+  itemName,
+  type Base,
+  type Item,
+} from "./items.ts";
+import { accepts, applyOrb, orbs } from "./orbs.ts";
+
+export const zones = [
+  {
+    name: "Cinder Road",
+    enemy: "Ash wolf",
+    count: 5,
+    hp: 43,
+    hit: 6,
+    hint: "Light physical attacks. Enchant your weapon before leaving.",
+  },
+  {
+    name: "The Broken Watch",
+    enemy: "Iron warg",
+    count: 6,
+    hp: 53,
+    hit: 8,
+    hint: "Longer fights. Equip recovered armor and improve your damage.",
+  },
+  {
+    name: "Wolf Den",
+    enemy: "Gorath",
+    count: 1,
+    hp: 620,
+    hit: 10,
+    hint: "Heavy physical blows. Bring life, defenses and a strong weapon.",
+  },
+];
+type Piece = Item & { id: number; starter: boolean };
+type Candidate = Pick<Buyer, "name" | "skill" | "links">;
+type Hero = Candidate & { level: number; gear: Piece[] };
+type Haul = { items: Piece[]; gold: number; glyphs: number[] };
+type Fight = Haul & {
+  hp: number;
+  foe: number;
+  elapsed: number;
+  kills: number;
+  turn: number;
+  remainder: number;
+  dealt: number;
+  taken: number;
+};
+type Report = {
+  name: string;
+  zone: number;
+  dead: boolean;
+  items: string[];
+  gold: number;
+  glyphs: number[];
+  elapsed: number;
+  kills: number;
+  dealt: number;
+  taken: number;
+};
+export type Workshop = {
+  format: "artificer-run/1";
+  seed: number;
+  serial: number;
+  offers: Candidate[];
+  hero?: Hero;
+  zone: number;
+  stash: Piece[];
+  gold: number;
+  stock: number[];
+  fight?: Fight;
+  report?: Report;
+  hall: Report[];
+};
+function random(w: Workshop) {
+  w.seed = (Math.imul(w.seed, 1664525) + 1013904223) >>> 0;
+  return w.seed / 4294967296;
+}
+function pick<T>(w: Workshop, a: readonly T[]) {
+  return a[Math.floor(random(w) * a.length)];
+}
+const names = [
+  "Aldric",
+  "Eira",
+  "Corvin",
+  "Neris",
+  "Seren",
+  "Taran",
+  "Veyla",
+  "Orin",
+  "Brann",
+  "Iona",
+  "Lyra",
+  "Kael",
+  "Mirren",
+  "Edrin",
+  "Rowan",
+  "Sable",
+  "Fen",
+  "Runa",
+];
+function offer(w: Workshop) {
+  const pool = [...classNames],
+    people = [...names];
+  return Array.from({ length: 3 }, () => {
+    const role = pool.splice(Math.floor(random(w) * pool.length), 1)[0];
+    const skill = pick(
+      w,
+      skillNames.filter((s) => skills[s].role === role),
+    );
+    return {
+      name: people.splice(Math.floor(random(w) * people.length), 1)[0],
+      skill,
+      links: [pick(w, skills[skill].options)],
+    };
+  });
+}
+export function startRun(seed: number): Workshop {
+  const w: Workshop = {
+    format: "artificer-run/1",
+    seed: seed >>> 0,
+    serial: 0,
+    offers: [],
+    zone: 0,
+    stash: [],
+    gold: 0,
+    stock: [4, 2, 2, 0, 0, 0, 0, 0, 0],
+    hall: [],
+  };
+  w.offers = offer(w);
+  return w;
+}
+function piece(w: Workshop, base: Base, starter = false): Piece {
+  const id = ++w.serial;
+  return {
+    id,
+    starter,
+    base,
+    level: catalogue[base].level,
+    spent: 0,
+    mods: [],
+    book: { id, owner: "Artificer", left: 0, events: [] },
+  };
+}
+export function recruit(w: Workshop, i: number) {
+  const c = w.offers[i];
+  if (w.hero || !c || w.report) return false;
+  const gear = classes[skills[c.skill].role].hands.map((slot) =>
+    piece(
+      w,
+      starters.find((b) => catalogue[b].slot === slot)!,
+      true,
+    ),
+  );
+  w.hero = { ...c, level: 1, gear };
+  w.offers = [];
+  return true;
+}
+export const role = (h: Candidate) => skills[h.skill].role;
+// Initial per-hit bonuses. Keep the skill catalogue order independent of damage.
+const impact: Record<Buyer["skill"], number> = {
+  Cleave: 0,
+  "Ash arc": 1,
+  Starfall: 0,
+  "Coal storm": 1,
+  "Shield bash": 0,
+  "Spirit call": 1,
+  "Rune cleave": 0,
+  "Ember sweep": 1,
+  "Piercing shot": 0,
+  "Flame volley": 1,
+  "Twin strike": 0,
+  "Shadow step": 1,
+  "Storm palm": 0,
+  "Sun wheel": 1,
+};
+export function profile(h: Hero, gear = h.gear) {
+  if (gear.some((it) => !compatible(role(h), it.base))) return null;
+  const b = { ...h, gear, coins: 0, thrift: 0 };
+  const v = evaluate(b);
+  if (!v) return null;
+  const support = h.links[0],
+    spec = classes[roleOf(b)];
+  const armed = spec.hands.every(
+    (slot) =>
+      gear.filter((it) => catalogue[it.base].slot === slot).length >=
+      spec.hands.filter((s) => s === slot).length,
+  );
+  const attack = Math.round(
+    (6 + v.offense + h.level + impact[h.skill]) *
+      (["Drive", "Depth", "Cinders"].includes(support) ? 1.18 : 1),
+  );
+  const interval = support === "Tempo" ? 8 : 9;
+  const hp = Math.round(
+    5 * v.hp + v.ward * 5 + v.sustain + (support === "Bulwark" ? 12 : 0),
+  );
+  const reduction = (1 - v.evasion) / (1 + v.mitigation * 0.06);
+  return {
+    attack,
+    interval,
+    hp,
+    reduction,
+    armed,
+    score: v.gearScore,
+    crit: support === "Keen" ? 0.26 : 0.08,
+  };
+}
+export function preview(w: Workshop, id: number, replace?: number) {
+  if (w.fight || !w.hero) return null;
+  const it = w.stash.find((it) => it.id === id);
+  if (!it) return null;
+  if (
+    replace !== undefined &&
+    !w.hero.gear.some(
+      (g) =>
+        g.id === replace && catalogue[g.base].slot === catalogue[it.base].slot,
+    )
+  )
+    return null;
+  return profile(w.hero, [...w.hero.gear.filter((g) => g.id !== replace), it]);
+}
+export function equip(w: Workshop, id: number, replace?: number) {
+  if (!preview(w, id, replace)) return false;
+  const gear = w.hero!.gear;
+  const [item] = w.stash.splice(
+    w.stash.findIndex((g) => g.id === id),
+    1,
+  );
+  if (replace !== undefined)
+    w.stash.push(
+      ...gear.splice(
+        gear.findIndex((g) => g.id === replace),
+        1,
+      ),
+    );
+  gear.push(item);
+  return true;
+}
+export function remove(w: Workshop, id: number) {
+  if (w.fight || !w.hero || !w.hero.gear.some((g) => g.id === id)) return false;
+  const gear = w.hero.gear.filter((g) => g.id !== id);
+  if (!profile(w.hero, gear)) return false;
+  w.stash.push(w.hero.gear.find((g) => g.id === id)!);
+  w.hero.gear = gear;
+  return true;
+}
+export function craft(w: Workshop, id: number, index: number) {
+  const target =
+      w.stash.find((g) => g.id === id) ?? w.hero?.gear.find((g) => g.id === id),
+    orb = orbs[index];
+  if (!target || w.fight || !orb || !w.stock[index] || !accepts(target, orb))
+    return false;
+  const next = applyOrb(target, orb, () => random(w));
+  Object.assign(target, next);
+  w.stock[index]--;
+  return true;
+}
+export function buy(w: Workshop, i: number) {
+  if (w.fight || i < 0 || i >= 3 || !orbs[i] || w.gold < orbs[i].cost)
+    return false;
+  w.gold -= orbs[i].cost;
+  w.stock[i]++;
+  return true;
+}
+export const value = (it: Piece) => (it.starter ? 0 : 2 + it.mods.length);
+export function sell(w: Workshop, id: number) {
+  const i = w.stash.findIndex((g) => g.id === id);
+  if (w.fight || i < 0 || !value(w.stash[i])) return false;
+  w.gold += value(w.stash.splice(i, 1)[0]);
+  return true;
+}
+export function deploy(w: Workshop) {
+  const v = w.hero && profile(w.hero);
+  if (!v?.armed || w.fight || w.report || !zones[w.zone]) return false;
+  w.fight = {
+    hp: v.hp,
+    foe: zones[w.zone].hp,
+    items: [],
+    gold: 0,
+    glyphs: [],
+    elapsed: 0,
+    kills: 0,
+    turn: 0,
+    remainder: 0,
+    dealt: 0,
+    taken: 0,
+  };
+  return true;
+}
+function loot(w: Workshop, f: Fight) {
+  f.gold += 2 + Math.floor(random(w) * 3);
+  if (f.glyphs.length === 0 || random(w) < 0.4)
+    f.glyphs.push(pick(w, [0, 0, 1, 2, 3, 4]));
+  const boss = w.zone === 2;
+  const quantity = boss
+    ? 4
+    : Number(f.kills <= 3 || (f.items.length < 5 && random(w) < 0.5));
+  for (let i = 0; i < quantity; i++) {
+    const pool =
+      w.zone === 1 && i === 0 && f.kills === 1
+        ? bases.filter((b) => catalogue[b].level === 3)
+        : starters;
+    const useful = pool.filter((b) => compatible(role(w.hero!), b));
+    const it = piece(w, pick(w, random(w) < 0.85 ? useful : pool));
+    if (random(w) < 0.4) it.mods.push(draw(it, () => random(w)));
+    f.items.push(it);
+  }
+}
+function finish(w: Workshop, f: Fight, dead: boolean) {
+  const hero = w.hero!;
+  const { elapsed, kills, dealt, taken, gold, glyphs } = f;
+  const report = {
+    name: hero.name,
+    zone: w.zone,
+    dead,
+    items: [...f.items, ...(dead ? hero.gear : [])].map(itemName),
+    gold,
+    glyphs,
+    elapsed,
+    kills,
+    dealt,
+    taken,
+  };
+  w.report = report;
+  delete w.fight;
+  if (dead) {
+    w.hall.unshift(report);
+    delete w.hero;
+    w.zone = 0;
+    w.offers = offer(w);
+  } else {
+    w.gold += gold;
+    for (const g of glyphs) w.stock[g]++;
+    w.stash.push(...f.items);
+    w.zone++;
+    hero.level++;
+  }
+}
+// A tick is 100 ms of foreground combat. UI supplies only active time.
+export function advanceRun(w: Workshop, ms: number) {
+  const f = w.fight;
+  if (!f || !Number.isFinite(ms) || ms <= 0) return;
+  const z = zones[w.zone],
+    v = profile(w.hero!)!;
+  f.remainder += ms;
+  while (f.remainder >= 100) {
+    f.remainder -= 100;
+    f.elapsed++;
+    f.turn++;
+    if (f.turn % v.interval === 0) {
+      const hit = Math.min(f.foe, v.attack * (random(w) < v.crit ? 2 : 1));
+      f.foe -= hit;
+      f.dealt += hit;
+      if (f.foe <= 0) {
+        f.kills++;
+        loot(w, f);
+        if (f.kills === z.count) return finish(w, f, false);
+        f.turn = 0;
+        f.foe = z.hp;
+        continue;
+      }
+    }
+    if (f.turn % 20 === 0) {
+      const hit = Math.min(
+        f.hp,
+        Math.max(1, Math.round(z.hit * v.reduction * (0.85 + random(w) * 0.3))),
+      );
+      f.hp -= hit;
+      f.taken += hit;
+      if (f.hp <= 0) return finish(w, f, true);
+    }
+  }
+}
+export function readRun(raw: string): Workshop {
+  const w: Workshop = JSON.parse(raw, (k, v) => {
+    if (
+      ["__proto__", "constructor", "prototype"].includes(k) ||
+      (typeof v === "string" && /[<>&"']/.test(v))
+    )
+      throw Error("Invalid data");
+    return v;
+  });
+  const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  const valid = (h: Candidate) =>
+    names.includes(h.name) &&
+    skillNames.includes(h.skill) &&
+    Array.isArray(h.links) &&
+    h.links.length === 1 &&
+    skills[h.skill].options.some((s) => s === h.links[0]);
+  const indices = (g: number[]) =>
+    Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
+  const report = (r: Report) =>
+    names.includes(r.name) &&
+    nat(r.zone) &&
+    r.zone < zones.length &&
+    r.items.every((s) => typeof s === "string") &&
+    indices(r.glyphs) &&
+    [r.kills, r.elapsed, r.gold, r.dealt, r.taken].every(nat);
+  const f = w.fight,
+    h = w.hero;
+  if (
+    w.format !== "artificer-run/1" ||
+    ![w.serial, w.seed, w.zone, w.gold].every(nat) ||
+    w.zone > zones.length ||
+    !Array.isArray(w.stock) ||
+    w.stock.length !== orbs.length ||
+    !w.stock.every(nat) ||
+    !w.hall.every(report) ||
+    (w.report && !report(w.report)) ||
+    !Array.isArray(w.stash) ||
+    !Array.isArray(w.offers) ||
+    !w.offers.every(valid) ||
+    w.offers.length !== (h ? 0 : 3) ||
+    (!h && w.zone !== 0) ||
+    (h && (!Array.isArray(h.gear) || !valid(h) || h.level !== w.zone + 1)) ||
+    (f &&
+      (!h ||
+        w.report ||
+        !zones[w.zone] ||
+        ![
+          f.hp,
+          f.foe,
+          f.turn,
+          f.elapsed,
+          f.kills,
+          f.dealt,
+          f.taken,
+          f.gold,
+        ].every(nat) ||
+        !Array.isArray(f.items) ||
+        typeof f.remainder !== "number" ||
+        !f.hp ||
+        !f.foe ||
+        f.kills >= zones[w.zone].count ||
+        !indices(f.glyphs) ||
+        !(f.remainder >= 0 && f.remainder < 100)))
+  )
+    throw Error("Invalid expedition");
+  const ids = new Set<number>();
+  for (const it of [...w.stash, ...(h?.gear ?? []), ...(f?.items ?? [])]) {
+    if (
+      !nat(it.id) ||
+      !it.id ||
+      typeof it.starter !== "boolean" ||
+      it.level !== catalogue[it.base]?.level ||
+      it.id > w.serial ||
+      ids.has(it.id) ||
+      !bases.includes(it.base) ||
+      it.book?.owner !== "Artificer" ||
+      it.unique !== undefined ||
+      !nat(it.spent) ||
+      !it.mods.every(
+        (m) =>
+          stats.includes(m.stat) &&
+          nat(m.value) &&
+          nat(m.tier ?? 1) &&
+          m.value >= band(m).min &&
+          m.value <= band(m).max,
+      )
+    )
+      throw Error("Invalid equipment");
+    ids.add(it.id);
+  }
+  if (h && (!profile(h) || (f && !profile(h)?.armed)))
+    throw Error("Invalid gear");
+  return w;
+}

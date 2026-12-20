@@ -23,56 +23,20 @@
           </feComponentTransfer>
         </filter>
         <filter id="ink" color-interpolation-filters="sRGB">
-          <feColorMatrix type="matrix" values="1 0 0 0 0
+          <feColorMatrix
+            type="matrix"
+            values="1 0 0 0 0
                                                0 1 0 0 0
                                                0 0 1 0 0
-                                               4 4 4 0 -0.23"/>
+                                               4 4 4 0 -0.23"
+          />
         </filter>
       </defs>
     </svg>
-    <header>
-      <button id="back" aria-label="Workshop">‹</button>
-      <div id="wallet">Opening town…</div>
-      <button id="menu" disabled aria-label="Menu" aria-haspopup="dialog">
-        ⚙︎
-      </button>
-    </header>
-    <div id="save-error" role="alert" hidden></div>
-    <dialog id="sheet"></dialog>
-    <dialog id="game" aria-labelledby="menu-title">
-      <h2 id="menu-title">Game menu</h2>
-      <p>Progress saves in this browser. Reload keeps your current town.</p>
-      <button id="reload">Reload saved game</button>
-      <button id="export">Export backup</button>
-      <button id="import">Import backup…</button>
-      <input id="file" type="file" accept=".json,application/json" hidden />
-      <button id="recover" disabled>Restore checkpoint…</button>
-      <p id="checkpoint"></p>
-      <button id="reset">Start fresh…</button>
-      <form method="dialog"><button autofocus>Resume</button></form>
-    </dialog>
-    <dialog id="warning" aria-labelledby="reset-title">
-      <h2 id="reset-title">Erase this save?</h2>
-      <p>
-        Your town, items, coins and history will be lost. You’ll start with two
-        scrolls in a new town. This cannot be undone.
-      </p>
-      <form method="dialog"><button autofocus>Cancel</button></form>
-      <button id="erase">Erase progress and restart</button>
-    </dialog>
-    <dialog id="pricing" aria-labelledby="price-title">
-      <h2 id="price-title">Change price</h2>
-      <p id="current-price"></p>
-      <div id="price-guide"></div>
-      <label
-        >New price in coins<input inputmode="numeric" maxlength="8"
-      /></label>
-      <p id="preview" aria-live="polite"></p>
-      <button id="apply-price" disabled>Change price</button>
-      <form method="dialog"><button>Cancel</button></form>
-    </dialog>
-    <nav aria-label="Market"></nav>
+    <div id="error" role="alert"></div>
     <main></main>
-    <script type="module" src="/src/main.ts"></script>
+    <dialog></dialog>
+    <input type="file" accept="application/json,.json" hidden />
+    <script type="module" src="/src/expedition.ts"></script>
   </body>
 </html>

@@ -1,10 +1,20 @@
 # The Last Artificer
 
-**Next milestone** — [M14 · Roguelite foundation](M14.md) pairs one permanent workshop with one adventurer at a time. See the [revised roadmap](ROADMAP.md). The playable build below is still M13.1.
+## M14 · Borderlands preview
 
-You are the sole crafter supplying a town of adventurers. Inspect their gear, roll equipment and set your own prices.
+Your workshop survives. Each champion has one life. Pick one of three recruits, tap an equipped item under Gear and use an Enchantment Glyph. Each champion starts with the required Worn weapons and offhand. You can craft in place. Stash items let you compare equipment before swapping.
 
-## M13.1 prototype
+Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Your stash, workshop gold, glyphs and Hall of Remembrance survive.
+
+This preview ends safely at the workshop after Cinder Road, The Broken Watch and Gorath. The menu can export a backup before a full reset. Reset clears the entire M14 workshop, including its history. Only M14 backups work here. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
+
+With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, `npm run build` to type-check and build, then `node tools/standalone.mjs` for a self-contained HTML copy. Run `node tools/borderlands.mjs` to compare starter gear, equipping loot and crafting across 300 seeded runs per strategy.
+
+See [the design](M14.md) and [roadmap](ROADMAP.md). Advanced combat, filters, dismantling, the skill tree and later regions are planned.
+
+## Archived marketplace prototype · M13.1
+
+The following instructions apply only to the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/tree/85ec5457939c568a9fa44f81a5ef3759b1b25310).
 
 The Forge shows how many coins each glyph adds to your investment. Hold a glyph for details. Previously purchased stock is used first at its original cost. Applying a glyph consumes inventory without charging you again.
 
