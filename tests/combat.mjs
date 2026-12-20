@@ -99,7 +99,7 @@ test("M14 mid-fight saves migrate once, preserving bank, wounds, haul and partia
   w.gold = 8;
   w.fight.hp = 26;
   const x = load(w);
-  assert.equal(x.format, "artificer-run/3");
+  assert.equal(x.format, "artificer-run/4");
   assert.deepEqual(load(x), x);
   advanceRun(x, 100);
   assert.equal(x.fight.arena.enemies[0].hp, 20);

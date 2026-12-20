@@ -2,6 +2,15 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M17 · Preview tuning
+
+- Permanent gold purchases persist across runs. The five branches and 27 nodes are defined in src/tree.ts. Test costs and effects are adjustable. At recruitment, purchases can improve the current offers. Once hired, a champion keeps all links for life.
+- Each skill has its original three choices plus three universal supports after the second link unlock. Allow two exclusion slots per category and require three classes with sufficient compatible supports. Recompute choices from the same draft seed.
+- Storage grows from 20 to 40 to 80. Overflow protects rewards and imported gear. Spare starters can be discarded without compensation when fully armed.
+- Until the campaign expands, allow a confirmed exit after Lower Foundry. Return equipment, record the name and restart recruitment. M19 retirement and difficulty progression remain separate.
+
+## Marketplace archive
+
 - The Last Artificer is the sole owner and manufacturer. Secondary trade circulates earlier work.
 - Independent skill sockets keep replacing equipment manageable.
 - Itemized random crafting lets progression unlock materials without bench recipes.

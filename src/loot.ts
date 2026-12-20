@@ -1,3 +1,4 @@
+import { owns } from "./tree.ts";
 import { compatible, effectiveness, type ClassName } from "./characters.ts";
 import {
   bases,
@@ -109,13 +110,24 @@ export function decision(
 }
 export const value = (it: Item & { starter?: boolean }) =>
   it.starter || it.locked ? 0 : it.unique ? 20 : 2 + it.mods.length;
-export function recover(it: Piece, random: () => number) {
+export function recover(it: Piece, random: () => number, w?: Workshop) {
   if (it.starter || it.locked) return -1;
   const quality = rarity(it);
-  if (random() >= { Normal: 0.1, Magic: 0.3, Rare: 0.75, Unique: 1 }[quality])
+  const boost = w?.tree
+    ? Number(owns(w, "scrap")) * 0.05 + Number(owns(w, "salvage")) * 0.1
+    : 0;
+  if (
+    random() >=
+    {
+      Normal: 0.1 + boost,
+      Magic: 0.3 + boost,
+      Rare: w && owns(w, "rare") ? 0.9 : 0.75,
+      Unique: 1,
+    }[quality]
+  )
     return -1;
   const options =
-    quality === "Unique"
+    quality === "Unique" || (quality === "Rare" && w && owns(w, "distill"))
       ? [3, 4, 5, 6, 7, 8]
       : quality === "Rare"
         ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8]
@@ -125,7 +137,7 @@ export function recover(it: Piece, random: () => number) {
 export function destroy(w: Workshop, id: number, random: () => number) {
   const index = w.stash.findIndex((it) => it.id === id);
   if (index < 0 || w.fight || !value(w.stash[index])) return null;
-  const glyph = recover(w.stash.splice(index, 1)[0], random);
+  const glyph = recover(w.stash.splice(index, 1)[0], random, w);
   if (glyph >= 0) w.stock[glyph]++;
   return glyph;
 }
@@ -151,7 +163,11 @@ export function infuse(
   for (let j = 0; j < n; j++) {
     if (!pool(next).length) break;
     let m = draw(next, random);
-    for (let k = 0; k < 2 && !materials[i].stats.includes(m.stat); k++)
+    for (
+      let k = 0;
+      k < (owns(w, "focus") ? 3 : 2) && !materials[i].stats.includes(m.stat);
+      k++
+    )
       m = draw(next, random);
     next.mods.push(m);
   }
@@ -160,9 +176,14 @@ export function infuse(
   w.materials[i]--;
   return true;
 }
-export function rollDrop(it: Piece, zone: number, random: () => number) {
+export function rollDrop(
+  it: Piece,
+  zone: number,
+  random: () => number,
+  boost = false,
+) {
   const roll = random();
-  const rare = roll < 0.015 + zone * 0.015;
+  const rare = roll < 0.015 + zone * 0.015 + (boost ? 0.03 : 0);
   const count = rare
     ? 3 + Math.floor(random() * 3)
     : roll < 0.34 + zone * 0.03

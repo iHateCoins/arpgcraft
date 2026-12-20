@@ -130,7 +130,7 @@ export function step(
   };
   const toxin = skill === "Twin strike" || skill === "Shadow step";
   const burns =
-    h.links[0] === "Cinders" ||
+    h.links.includes("Cinders") ||
     [
       "Ash arc",
       "Coal storm",

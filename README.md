@@ -1,6 +1,16 @@
 # The Last Artificer
 
-## M16 · Loot and the Lower Foundry
+## M17 · The Artificer tree
+
+Open **Artificer tree** at recruitment or in the workshop. Choose a branch and tap any node to see its effect, prerequisite and fixed gold price. Confirming a purchase spends gold permanently. The tree survives death.
+
+Recruitment unlocks up to five distinct supports. Aegis adds Ward, Mending restores life and Surety guarantees accuracy. Living champions keep their original links. Between champions, open **Recruitment → Exclusions** to change unlocked filters. Leave at least three classes with complete builds.
+
+The stash starts at 20 spaces and grows to 40 and 80 through Prosperity. Extra loot and older saves use overflow. Tap an overflow item to swap it with the oldest stash item or free a space to collect automatically. Spare starter gear can be discarded while the champion has a complete weapon set.
+
+After Lower Foundry, keep your champion for future zones or choose **Finish preview and recruit again**. Confirming returns their equipment to storage and ends their run permanently. This grants no difficulty unlock.
+
+### Loot and the Lower Foundry
 
 Open **Loot filter** under Gear or Stash. Add a Keep rule for a favorite base above a Sell rule for normal equipment. Preview checks your last successful haul or sample drops until you clear a zone. The first enabled match wins. Rules apply automatically to future successful returns only. Pause the filter or disable individual rules at any time. Uniques and unmatched items are kept.
 
@@ -10,19 +20,19 @@ After Ember Shaft, the Lower Foundry awaits. Review Guard and fire and lightning
 
 After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
 
-M16 uses its own browser save. On first launch at the same origin it can copy an existing M15 or M14 save. Otherwise use the menu to import an M14, M15 or M16 JSON backup. A champion who cleared Gorath waits for deployment. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
+M17 uses its own browser save. On first launch at the same origin it can copy an existing M16, M15 or M14 save. Otherwise use the menu to import an M14, M15, M16 or M17 JSON backup. A champion who cleared Gorath waits for deployment. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
-Tap a recruit to see required weapons, skill behavior and the effect of their support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear and no support. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
+Tap a recruit to see required weapons, skill behavior and the effect of each support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear without each support in turn. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
 Your workshop survives. Each champion has one life. Pick one of three recruits, tap an equipped item under Gear and use an Enchantment Glyph. Each champion starts with the required Worn weapons and offhand. You can craft in place. Stash items let you compare equipment before swapping.
 
 Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Your stash, workshop gold, glyphs and Hall of Remembrance survive.
 
-This preview ends at the workshop after clearing Lower Foundry. The menu can export a backup before a full reset. Reset clears the entire M16 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
+This preview ends at the workshop after clearing Lower Foundry. The menu can export a backup before a full reset. Reset clears the entire M17 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
 
 With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, `npm run build` to type-check and build, then `node tools/standalone.mjs` for a self-contained HTML copy. Run `node tools/borderlands.mjs` to compare starter gear, equipping loot and crafting across 300 seeded runs per strategy.
 
-See [the design](M14.md) and [roadmap](ROADMAP.md). The Artificer skill tree and later regions are planned.
+See [the design](M14.md) and [roadmap](ROADMAP.md). Later regions are planned for M18.
 
 ## Archived marketplace prototype · M13.1
 

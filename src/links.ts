@@ -16,6 +16,9 @@ export function description(skill: Skill, support: Support) {
     spec = classes[job];
   const defenses = spec.defenses.map((k) => names[k]).join(" and ");
   const effects = {
+    Aegis: "Begin each zone with 8 additional Ward.",
+    Mending: "Recover 1 extra life every 2 seconds.",
+    Surety: "Gain 1 damage per hit and 100% accuracy.",
     Drive:
       "Adds 18% damage and makes Strength contribute 50% more to your hit.",
     Depth: "Adds 18% damage. Mana adds extra life through sustain.",
@@ -32,13 +35,22 @@ export function description(skill: Skill, support: Support) {
     effect: effects[support],
   };
 }
-export function supportChanges(h: Hero) {
+export function supportChanges(h: Hero, omit?: Support) {
   const v = profile(h)!,
-    base = profile({ ...h, links: [] })!;
+    base = profile({
+      ...h,
+      links: omit ? h.links.filter((s) => s !== omit) : [],
+    })!;
   const rows = [
     ["Hit", base.attack, v.attack],
     ["Life", base.hp, v.hp],
     ["Ward", base.ward, v.ward],
+    ["Recovery / 2s", base.regen, v.regen],
+    [
+      "Accuracy",
+      Math.round(base.accuracy * 100) + "%",
+      Math.round(v.accuracy * 100) + "%",
+    ],
     [
       "Dodge",
       Math.round(base.dodge * 100) + "%",

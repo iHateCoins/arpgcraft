@@ -1,0 +1,315 @@
+import {
+  classes,
+  classNames,
+  skills,
+  skillNames,
+  supports,
+  type Buyer,
+  type ClassName,
+} from "./characters.ts";
+import type { Workshop, Piece } from "./run.ts";
+type Skill = Buyer["skill"];
+type Support = Buyer["links"][number];
+export type Exclusions = {
+  classes: ClassName[];
+  skills: Skill[];
+  supports: Support[];
+};
+export const branches = [
+  "Enchantment",
+  "Reclamation",
+  "Prosperity",
+  "Recruitment",
+  "Discovery",
+] as const;
+export const nodes = [
+  [
+    "spark",
+    0,
+    "Steady hands",
+    18,
+    "",
+    "Each basic glyph has a 10% chance to remain in inventory after use.",
+  ],
+  [
+    "focus",
+    0,
+    "Resonance",
+    45,
+    "spark",
+    "Regional materials try one extra roll when seeking a favored modifier.",
+  ],
+  [
+    "golden",
+    0,
+    "Goldsmith",
+    90,
+    "spark",
+    "Advanced glyphs have a 10% chance to remain after use.",
+  ],
+  [
+    "master",
+    0,
+    "Lasting imprint",
+    165,
+    "focus",
+    "Regional materials have a 20% chance to remain after use.",
+  ],
+  [
+    "scrap",
+    1,
+    "Scavenger",
+    15,
+    "",
+    "Add 5 percentage points to normal and magic glyph recovery.",
+  ],
+  [
+    "salvage",
+    1,
+    "Careful extraction",
+    48,
+    "scrap",
+    "Add another 10 percentage points to normal and magic recovery.",
+  ],
+  [
+    "rare",
+    1,
+    "Rare salvage",
+    60,
+    "scrap",
+    "Raise rare recovery from 75% to 90%.",
+  ],
+  [
+    "distill",
+    1,
+    "Distillation",
+    125,
+    "rare",
+    "Rare items that yield a glyph always give an advanced one.",
+  ],
+  ["purse", 2, "Bounty", 20, "", "Bring home 3 extra gold per cleared zone."],
+  [
+    "bargain",
+    2,
+    "Guild discount",
+    50,
+    "purse",
+    "Worn equipment costs 7 gold instead of 9.",
+  ],
+  [
+    "chest",
+    2,
+    "Oak chest",
+    35,
+    "purse",
+    "Add 20 stash spaces. Overflow moves in automatically.",
+  ],
+  ["vault", 2, "Iron vault", 105, "chest", "Add another 40 stash spaces."],
+  [
+    "windfall",
+    2,
+    "Treasure right",
+    130,
+    "bargain",
+    "Bring home another 5 gold per cleared zone.",
+  ],
+  [
+    "link2",
+    3,
+    "Second support",
+    65,
+    "",
+    "Future recruits get two supports. Opens Aegis, Mending and Surety.",
+  ],
+  [
+    "link3",
+    3,
+    "Third support",
+    165,
+    "link2",
+    "Future recruits get three distinct supports.",
+  ],
+  [
+    "link4",
+    3,
+    "Fourth support",
+    390,
+    "link3",
+    "Future recruits get four distinct supports.",
+  ],
+  [
+    "link5",
+    3,
+    "Fifth support",
+    850,
+    "link4",
+    "Future recruits get five distinct supports.",
+  ],
+  [
+    "support1",
+    3,
+    "Support exclusion I",
+    20,
+    "",
+    "Exclude one support between runs.",
+  ],
+  [
+    "support2",
+    3,
+    "Support exclusion II",
+    65,
+    "support1",
+    "Exclude a second support.",
+  ],
+  [
+    "skill1",
+    3,
+    "Skill exclusion I",
+    35,
+    "support1",
+    "Exclude one active skill between runs.",
+  ],
+  [
+    "skill2",
+    3,
+    "Skill exclusion II",
+    95,
+    "skill1",
+    "Exclude a second active skill.",
+  ],
+  [
+    "class1",
+    3,
+    "Class exclusion I",
+    60,
+    "skill1",
+    "Exclude one class between runs.",
+  ],
+  ["class2", 3, "Class exclusion II", 145, "class1", "Exclude a second class."],
+  [
+    "scout",
+    4,
+    "Trail signs",
+    20,
+    "",
+    "Find one additional equipment piece in each zone.",
+  ],
+  [
+    "prospect",
+    4,
+    "Prospector",
+    55,
+    "scout",
+    "Regional material discovery per kill rises from 16% to 26%.",
+  ],
+  [
+    "relic",
+    4,
+    "Fine specimens",
+    80,
+    "scout",
+    "Add 3 percentage points to rare equipment rolls.",
+  ],
+  [
+    "cache",
+    4,
+    "Hidden cache",
+    145,
+    "prospect",
+    "Recover one extra glyph on the first kill in every zone.",
+  ],
+] as const;
+export type NodeId = (typeof nodes)[number][0];
+export type Tree = { owned: NodeId[]; excluded: Exclusions };
+export const emptyTree = (): Tree => ({
+  owned: [],
+  excluded: { classes: [], skills: [], supports: [] },
+});
+export const owns = (w: Workshop, id: NodeId) => w.tree.owned.includes(id);
+export const capacity = (w: Workshop) =>
+  20 + 20 * Number(owns(w, "chest")) + 40 * Number(owns(w, "vault"));
+export function deposit(w: Workshop, it: Piece) {
+  (w.stash.length < capacity(w) ? w.stash : w.overflow).push(it);
+}
+export function collect(w: Workshop) {
+  w.stash.push(
+    ...w.overflow.splice(0, Math.max(0, capacity(w) - w.stash.length)),
+  );
+}
+export const slots = (t: Tree, key: keyof Exclusions) =>
+  t.owned.filter((id) =>
+    id.startsWith(key === "classes" ? "class" : key.slice(0, -1)),
+  ).length;
+export const linkCount = (t: Tree) =>
+  1 + t.owned.filter((id) => id.startsWith("link")).length;
+export const validLink = (skill: Skill, s: Support) => {
+  const spec = classes[skills[skill].role];
+  return (
+    skills[skill].options.some((opt) => opt === s) &&
+    (s !== "Drive" || spec.primary.some((p) => p === "Might")) &&
+    (s !== "Depth" || spec.defenses.some((d) => d === "Ward"))
+  );
+};
+export function options(t: Tree, skill: Skill) {
+  return skills[skill].options.filter(
+    (s) =>
+      validLink(skill, s) &&
+      !t.excluded.supports.includes(s) &&
+      (linkCount(t) > 1 || !["Aegis", "Mending", "Surety"].includes(s)),
+  );
+}
+export function allowed(t: Tree, job: ClassName) {
+  return skillNames.filter(
+    (s) =>
+      skills[s].role === job &&
+      !t.excluded.skills.includes(s) &&
+      options(t, s).length >= linkCount(t),
+  );
+}
+export const jobs = (t: Tree) =>
+  classNames.filter(
+    (c) => !t.excluded.classes.includes(c) && allowed(t, c).length,
+  );
+export const lists = {
+  classes: classNames,
+  skills: skillNames,
+  supports: Object.keys(supports) as Support[],
+};
+export function possible(t: Tree) {
+  for (const key of ["classes", "skills", "supports"] as const) {
+    const a = t.excluded[key];
+    if (
+      !Array.isArray(a) ||
+      new Set<string>(a).size !== a.length ||
+      a.length > slots(t, key) ||
+      a.some((s) => !(lists[key] as string[]).includes(s))
+    )
+      return false;
+  }
+  return jobs(t).length >= 3;
+}
+export function validTree(t: Tree) {
+  if (
+    !t ||
+    !Array.isArray(t.owned) ||
+    !t.excluded ||
+    new Set(t.owned).size !== t.owned.length
+  )
+    return false;
+  return (
+    t.owned.every((id) =>
+      nodes.some((n) => n[0] === id && (!n[4] || t.owned.includes(n[4]))),
+    ) && possible(t)
+  );
+}
+export function blocker(w: Workshop, id: NodeId) {
+  const node = nodes.find((n) => n[0] === id);
+  if (!node || w.fight || w.report) return "Return to the workshop first.";
+  if (owns(w, id)) return "Purchased";
+  const parent = nodes.find((n) => n[0] === node[4]);
+  if (parent && !owns(w, parent[0])) return "Requires " + parent[2];
+  if (!possible({ ...w.tree, owned: [...w.tree.owned, id] }))
+    return "Clear some exclusions between runs to keep three eligible classes.";
+  if (w.gold < node[3]) return "Need " + (node[3] - w.gold) + " more gold";
+  return "";
+}

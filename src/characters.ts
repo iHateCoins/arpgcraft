@@ -54,85 +54,85 @@ export const skills = {
     color: "red",
     role: "Knight",
     archetype: "Ravager",
-    options: ["Drive", "Keen", "Tempo"],
+    options: ["Drive", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
   },
   "Ash arc": {
     color: "green",
     role: "Knight",
     archetype: "Duelist",
-    options: ["Cinders", "Keen", "Tempo"],
+    options: ["Cinders", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
   },
   Starfall: {
     color: "blue",
     role: "Sorcerer",
     archetype: "Seer",
-    options: ["Depth", "Tempo", "Keen"],
+    options: ["Depth", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
   },
   "Coal storm": {
     color: "red",
     role: "Sorcerer",
     archetype: "Kindler",
-    options: ["Depth", "Cinders", "Tempo"],
+    options: ["Depth", "Cinders", "Tempo", "Aegis", "Mending", "Surety"],
   },
   "Shield bash": {
     color: "red",
     role: "Knight",
     archetype: "Warden",
-    options: ["Drive", "Bulwark", "Tempo"],
+    options: ["Drive", "Bulwark", "Tempo", "Aegis", "Mending", "Surety"],
   },
   "Spirit call": {
     color: "blue",
     role: "Sorcerer",
     archetype: "Binder",
-    options: ["Depth", "Bulwark", "Cinders"],
+    options: ["Depth", "Bulwark", "Cinders", "Aegis", "Mending", "Surety"],
   },
   "Rune cleave": {
     role: "Battlemage",
     color: "red",
     archetype: "Runebreaker",
-    options: ["Drive", "Depth", "Keen"],
+    options: ["Drive", "Depth", "Keen", "Aegis", "Mending", "Surety"],
   },
   "Ember sweep": {
     role: "Battlemage",
     color: "blue",
     archetype: "Emberguard",
-    options: ["Cinders", "Bulwark", "Tempo"],
+    options: ["Cinders", "Bulwark", "Tempo", "Aegis", "Mending", "Surety"],
   },
   "Piercing shot": {
     role: "Ranger",
     color: "green",
     archetype: "Marksman",
-    options: ["Keen", "Tempo", "Bulwark"],
+    options: ["Keen", "Tempo", "Bulwark", "Aegis", "Mending", "Surety"],
   },
   "Flame volley": {
     role: "Ranger",
     color: "green",
     archetype: "Firebrand",
-    options: ["Cinders", "Tempo", "Keen"],
+    options: ["Cinders", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
   },
   "Twin strike": {
     role: "Rogue",
     color: "green",
     archetype: "Cutthroat",
-    options: ["Drive", "Keen", "Tempo"],
+    options: ["Drive", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
   },
   "Shadow step": {
     role: "Rogue",
     color: "green",
     archetype: "Shade",
-    options: ["Bulwark", "Tempo", "Keen"],
+    options: ["Bulwark", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
   },
   "Storm palm": {
     role: "Monk",
     color: "blue",
     archetype: "Tempest",
-    options: ["Depth", "Tempo", "Keen"],
+    options: ["Depth", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
   },
   "Sun wheel": {
     role: "Monk",
     color: "green",
     archetype: "Dawnkeeper",
-    options: ["Bulwark", "Cinders", "Depth"],
+    options: ["Bulwark", "Cinders", "Depth", "Aegis", "Mending", "Surety"],
   },
 } as const;
 export const supports = {
@@ -142,6 +142,9 @@ export const supports = {
   Cinders: "red",
   Depth: "blue",
   Bulwark: "blue",
+  Aegis: "blue",
+  Mending: "green",
+  Surety: "red",
 } as const;
 type Skill = keyof typeof skills;
 type Support = keyof typeof supports;
@@ -246,7 +249,7 @@ export function generate(seed: number, prior: Buyer[] = []) {
   return Array.from({ length: population }, (_, i): Buyer => {
     const old = prior[i];
     const skill = old?.skill ?? (i === 0 ? "Cleave" : pickSkill(random));
-    const options: Support[] = [...skills[skill].options];
+    const options: Support[] = skills[skill].options.slice(0, 3);
     const links: Support[] = [];
     const size = 1 + pick(3);
     while (links.length < size)

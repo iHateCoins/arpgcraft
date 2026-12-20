@@ -721,3 +721,156 @@ nav button {
 #invalid {
   color: #ffb496;
 }
+.tree {
+  color: var(--gold);
+}
+.tree p,
+.tree small {
+  color: var(--light);
+}
+.tree .balance {
+  color: #ffd288;
+  font-size: 15px;
+  margin: 8px auto;
+}
+.seals,
+.roots,
+.roots ul {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.seals button {
+  padding: 6px 0;
+  min-width: 0;
+  background: #151214;
+}
+.seals button[aria-pressed="true"] {
+  background: linear-gradient(#774729, #461e11);
+  border-color: #ffc86f;
+}
+.seals small {
+  font-size: clamp(10px, 3vw, 13px);
+}
+.trunk {
+  width: 9px;
+  height: 9px;
+  margin: 15px auto 0;
+  transform: rotate(45deg);
+  background: #ffcf88;
+  box-shadow: 0 0 12px #ff9544;
+}
+.roots {
+  margin-bottom: 10px;
+}
+.roots li {
+  position: relative;
+  flex: 1;
+  padding: 13px 0 0;
+  min-width: 0;
+}
+.roots button {
+  min-height: 54px;
+  max-width: 195px;
+  color: #f7d399;
+  font: 14px Georgia;
+  margin: 0;
+  padding: 6px 3px;
+}
+.roots small {
+  font: 12px Georgia;
+  margin-top: 3px;
+}
+.roots li:before {
+  content: "";
+  position: absolute;
+  height: 13px;
+  width: 1px;
+  top: 0;
+  left: 50%;
+  background: #af8153;
+}
+.roots li:not(:only-child):after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #af8153;
+}
+.roots li:first-child:after {
+  left: 50%;
+}
+.roots li:last-child:after {
+  right: 50%;
+}
+.roots .owned > button {
+  background: #20342d;
+  border-color: #79bda2;
+  color: #ade7bb;
+}
+.roots .ready > button {
+  border-color: #ecb469;
+  box-shadow: inset 0 0 11px #ffb15b29;
+}
+.roots .locked > button {
+  background: #1a181a;
+  color: #d2c2b4;
+}
+.roots .locked > button small {
+  color: #ac9c90;
+}
+.exclude {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+  gap: 3px;
+}
+.exclude label {
+  display: flex;
+  align-items: center;
+  background: #150f10;
+  border: 1px solid #594632;
+  padding: 3px;
+  font-size: 14px;
+  min-height: 46px;
+}
+.exclude input {
+  width: 16px;
+  height: 16px;
+  accent-color: #bc6938;
+  flex: none;
+}
+.exclude label:has(:checked) {
+  border-color: #d69861;
+  background: #533123;
+}
+.exclude small {
+  font-size: 12px;
+}
+#eligible {
+  font-size: 14px;
+  color: var(--gold);
+}
+.portrait > div,
+.candidate > span {
+  min-width: 0;
+}
+.links,
+.build,
+.roots button {
+  overflow-wrap: anywhere;
+}
+.roots.recruitment {
+  display: block;
+}
+.roots.recruitment > li:after {
+  display: none;
+}
+.roots.limits > li > ul > li:last-child {
+  flex: 2;
+}

@@ -1,4 +1,24 @@
 import {
+  jobs,
+  allowed,
+  options,
+  validLink,
+  owns,
+  nodes,
+  linkCount,
+  blocker,
+  possible,
+  validTree,
+  emptyTree,
+  capacity,
+  deposit,
+  collect,
+  type NodeId,
+  type Exclusions,
+  type Tree,
+} from "./tree.ts";
+export { validLink } from "./tree.ts";
+import {
   decision,
   destroy,
   infuse,
@@ -117,6 +137,7 @@ type Report = {
   receipts?: Receipt[];
   log?: RecordStats;
   skill?: Buyer["skill"];
+  links?: Buyer["links"];
   support?: Buyer["links"][number];
   name: string;
   zone: number;
@@ -130,7 +151,11 @@ type Report = {
   taken: number;
 };
 export type Workshop = {
-  format: "artificer-run/3";
+  format: "artificer-run/4";
+  tree: Tree;
+  draft: number;
+  overflow: Piece[];
+  graduates: string[];
   lootSeed: number;
   filters: boolean;
   rules: Rule[];
@@ -176,30 +201,87 @@ const names = [
   "Fen",
   "Runa",
 ];
-function offer(w: Workshop) {
-  const pool = [...classNames],
+function offer(w: Workshop, refresh = false) {
+  if (!refresh) w.draft = w.seed;
+  const rng = refresh ? { ...w, seed: w.draft } : w;
+  const pool = jobs(w.tree),
     people = [...names];
-  return Array.from({ length: 3 }, () => {
-    const role = pool.splice(Math.floor(random(w) * pool.length), 1)[0];
-    const skill = pick(
-      w,
-      skillNames.filter((s) => skills[s].role === role),
+  // Draw the first support for everyone before adding links, preserving the draft.
+  const candidates = Array.from({ length: 3 }, () => {
+    const job = pool.splice(Math.floor(random(rng) * pool.length), 1)[0];
+    const skill = pick(rng, allowed(w.tree, job));
+    const links = options(w.tree, skill);
+    const core = links.filter(
+      (s) => !["Aegis", "Mending", "Surety"].includes(s),
     );
     return {
-      name: people.splice(Math.floor(random(w) * people.length), 1)[0],
+      name: people.splice(Math.floor(random(rng) * people.length), 1)[0],
       skill,
-      links: [
-        pick(
-          w,
-          skills[skill].options.filter((s) => validLink(skill, s)),
-        ),
-      ],
+      links: [pick(rng, core.length ? core : links)],
     };
   });
+  for (const c of candidates)
+    while (c.links.length < linkCount(w.tree))
+      c.links.push(
+        pick(
+          rng,
+          options(w.tree, c.skill).filter((s) => !c.links.includes(s)),
+        ),
+      );
+  return candidates;
+}
+export function invest(w: Workshop, id: NodeId) {
+  const node = nodes.find((n) => n[0] === id);
+  if (!node || blocker(w, id)) return false;
+  w.gold -= node[3];
+  w.tree.owned.push(id);
+  collect(w);
+  if (!w.hero && id.startsWith("link")) w.offers = offer(w, true);
+  return true;
+}
+export function configure(w: Workshop, excluded: Exclusions) {
+  if (w.hero || w.fight || w.report || !possible({ ...w.tree, excluded }))
+    return false;
+  if (
+    (["classes", "skills", "supports"] as const).every(
+      (k) =>
+        excluded[k].length === w.tree.excluded[k].length &&
+        excluded[k].every((v) => (w.tree.excluded[k] as string[]).includes(v)),
+    )
+  )
+    return true;
+  w.tree.excluded = {
+    classes: [...excluded.classes],
+    skills: [...excluded.skills],
+    supports: [...excluded.supports],
+  };
+  w.offers = offer(w, true);
+  return true;
+}
+export function graduate(w: Workshop) {
+  if (w.zone !== zones.length || !w.hero || w.fight || w.report) return false;
+  for (const it of w.hero.gear) deposit(w, it);
+  w.graduates.push(w.hero.name);
+  delete w.hero;
+  w.zone = 0;
+  w.offers = offer(w);
+  return true;
+}
+export function rotate(w: Workshop, id: number) {
+  const i = w.overflow.findIndex((it) => it.id === id);
+  if (w.fight || i < 0 || !w.stash.length) return false;
+  const [item] = w.overflow.splice(i, 1);
+  w.overflow.push(w.stash.shift()!);
+  w.stash.push(item);
+  return true;
 }
 export function startRun(seed: number): Workshop {
   const w: Workshop = {
-    format: "artificer-run/3",
+    format: "artificer-run/4",
+    tree: emptyTree(),
+    draft: 0,
+    overflow: [],
+    graduates: [],
     lootSeed: (seed ^ 0x7afcbe71) >>> 0,
     filters: true,
     rules: [],
@@ -317,25 +399,21 @@ export const techniques: Record<
     bonus: (v) => 1 + Math.floor(v.rolls.Dexterity / 3),
   },
 };
-export function validLink(skill: Buyer["skill"], link: Buyer["links"][number]) {
-  const spec = classes[skills[skill].role];
+function legalSet(skill: Buyer["skill"], links: Buyer["links"]) {
   return (
-    skills[skill].options.some((s) => s === link) &&
-    (link !== "Drive" || spec.primary.some((s) => s === "Might")) &&
-    (link !== "Depth" || spec.defenses.some((s) => s === "Ward"))
+    Array.isArray(links) &&
+    links.length <= 5 &&
+    new Set(links).size === links.length &&
+    links.every((s) => validLink(skill, s))
   );
 }
 export function profile(h: Hero, gear = h.gear) {
-  if (
-    h.links.length > 1 ||
-    (h.links.length === 1 && !validLink(h.skill, h.links[0]))
-  )
-    return null;
+  if (!legalSet(h.skill, h.links)) return null;
   if (gear.some((it) => !compatible(role(h), it.base))) return null;
   const b = { ...h, gear, coins: 0, thrift: 0 };
   const v = evaluate(b);
   if (!v) return null;
-  const support = h.links[0],
+  const has = (s: Buyer["links"][number]) => h.links.includes(s),
     spec = classes[roleOf(b)];
   const armed = spec.hands.every(
     (slot) =>
@@ -344,15 +422,17 @@ export function profile(h: Hero, gear = h.gear) {
   );
   const attack = Math.round(
     (6 + v.baseHit + h.level + techniques[h.skill].bonus(v)) *
-      (["Drive", "Depth", "Cinders"].includes(support) ? 1.18 : 1),
+      (1 +
+        0.18 *
+          h.links.filter((s) => ["Drive", "Depth", "Cinders"].includes(s))
+            .length) +
+      Number(has("Surety")),
   );
   const interval = Math.max(
     3,
-    Math.round((support === "Tempo" ? 8 : 9) / (1 + v.rolls.Haste * 0.05)),
+    Math.round((has("Tempo") ? 8 : 9) / (1 + v.rolls.Haste * 0.05)),
   );
-  const hp = Math.round(
-    5 * v.hp + v.sustain + (support === "Bulwark" ? 12 : 0),
-  );
+  const hp = Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
   const reduction = 1 / (1 + v.mitigation * 0.06);
   return {
     attack,
@@ -361,19 +441,19 @@ export function profile(h: Hero, gear = h.gear) {
     reduction,
     armed,
     score: v.gearScore,
-    ward: Math.round(v.ward * 5),
+    ward: Math.round(v.ward * 5) + 8 * Number(has("Aegis")),
     dodge: v.evasion,
-    regen: Math.floor(v.rolls.Resolve),
-    accuracy: Math.min(1, 0.95 + v.rolls.Precision * 0.01),
+    regen: Math.floor(v.rolls.Resolve) + Number(has("Mending")),
+    accuracy: Math.min(
+      1,
+      (has("Surety") ? 1 : 0.95) + v.rolls.Precision * 0.01,
+    ),
     resist: {
       fire: v.resists.FireRes,
       cold: v.resists.ColdRes,
       lightning: v.resists.LightningRes,
     },
-    crit: Math.min(
-      0.8,
-      (support === "Keen" ? 0.26 : 0.08) + v.rolls.Precision * 0.02,
-    ),
+    crit: Math.min(0.8, (has("Keen") ? 0.26 : 0.08) + v.rolls.Precision * 0.02),
   };
 }
 export function preview(w: Workshop, id: number, replace?: number) {
@@ -405,13 +485,17 @@ export function equip(w: Workshop, id: number, replace?: number) {
       ),
     );
   gear.push(item);
+  collect(w);
   return true;
 }
 export function remove(w: Workshop, id: number) {
   if (w.fight || !w.hero || !w.hero.gear.some((g) => g.id === id)) return false;
   const gear = w.hero.gear.filter((g) => g.id !== id);
   if (!profile(w.hero, gear)) return false;
-  w.stash.push(w.hero.gear.find((g) => g.id === id)!);
+  deposit(
+    w,
+    w.hero.gear.find((g) => g.id === id)!,
+  );
   w.hero.gear = gear;
   return true;
 }
@@ -423,7 +507,9 @@ export function craft(w: Workshop, id: number, index: number) {
     return false;
   const next = applyOrb(target, orb, () => random(w));
   Object.assign(target, next);
-  w.stock[index]--;
+  const saved = owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
+  if (!saved) w.stock[index]--;
+  else target.spent -= orb.cost;
   return true;
 }
 export function buy(w: Workshop, i: number) {
@@ -438,29 +524,52 @@ function lootRandom(w: Workshop) {
   return w.lootSeed / 4294967296;
 }
 export function dismantle(w: Workshop, id: number) {
-  return destroy(w, id, () => lootRandom(w));
+  const result = destroy(w, id, () => lootRandom(w));
+  if (result !== null) collect(w);
+  return result;
 }
 export function temper(w: Workshop, id: number, i: number) {
-  return infuse(w, id, i, () => random(w));
+  const ok = infuse(w, id, i, () => random(w));
+  if (ok && owns(w, "master") && lootRandom(w) < 0.2) w.materials[i]++;
+  return ok;
 }
+export const shopCost = (w: Workshop) => (owns(w, "bargain") ? 7 : price);
 export function purchase(w: Workshop, base: Base) {
-  if (w.fight || !starters.includes(base) || w.gold < price) return false;
+  if (
+    w.fight ||
+    w.stash.length >= capacity(w) ||
+    !starters.includes(base) ||
+    w.gold < shopCost(w)
+  )
+    return false;
   const it = piece(w, base);
-  it.spent = price;
-  w.gold -= price;
+  it.spent = shopCost(w);
+  w.gold -= it.spent;
   w.stash.push(it);
   return true;
 }
 function dropCount(w: Workshop) {
-  return w.zone < 3
-    ? 3 + Math.floor(lootRandom(w) * 3)
-    : 5 + Math.floor(lootRandom(w) * 4);
+  return (
+    Number(owns(w, "scout")) +
+    (w.zone < 3
+      ? 3 + Math.floor(lootRandom(w) * 3)
+      : 5 + Math.floor(lootRandom(w) * 4))
+  );
 }
 
+export function discardStarter(w: Workshop, id: number) {
+  const index = w.stash.findIndex((it) => it.id === id && it.starter);
+  if (index < 0 || w.fight || w.report || !w.hero || !profile(w.hero)?.armed)
+    return false;
+  w.stash.splice(index, 1);
+  collect(w);
+  return true;
+}
 export function sell(w: Workshop, id: number) {
   const i = w.stash.findIndex((g) => g.id === id);
   if (w.fight || i < 0 || !value(w.stash[i])) return false;
   w.gold += value(w.stash.splice(i, 1)[0]);
+  collect(w);
   return true;
 }
 export function deploy(w: Workshop) {
@@ -495,8 +604,12 @@ function loot(w: Workshop, f: Fight) {
         w.zone >= 2 ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 0, 1, 2, 3, 4],
       ),
     );
+  if (f.kills === 1 && owns(w, "cache")) f.glyphs.push(choose([0, 1, 2, 3, 4]));
   const region = Number(w.zone >= 3);
-  if (rng() < 0.16 || (!f.materials.length && f.kills === zones[w.zone].count))
+  if (
+    rng() < (owns(w, "prospect") ? 0.26 : 0.16) ||
+    (!f.materials.length && f.kills === zones[w.zone].count)
+  )
     f.materials.push(region);
   const due = Math.ceil((f.target * f.kills) / zones[w.zone].count);
   while (f.items.length < due) {
@@ -522,17 +635,20 @@ function loot(w: Workshop, f: Fight) {
         rng() < 0.8 ? pool.filter((b) => compatible(role(w.hero!), b)) : pool,
       ),
     );
-    rollDrop(it, w.zone, rng);
+    rollDrop(it, w.zone, rng, owns(w, "relic"));
     f.items.push(it);
   }
 }
 function finish(w: Workshop, f: Fight, dead: boolean) {
   const hero = w.hero!;
+  if (!dead)
+    f.gold += 3 * Number(owns(w, "purse")) + 5 * Number(owns(w, "windfall"));
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
     materials: f.materials,
     name: hero.name,
     skill: hero.skill,
+    links: [...hero.links],
     support: hero.links[0],
     log: f.arena.log,
     zone: w.zone,
@@ -569,8 +685,8 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
       const action = decision(it, role(hero), w.filters ? w.rules : []);
       const coins = action === "Sell" ? value(it) : 0;
       const glyph =
-        action === "Dismantle" ? recover(it, () => lootRandom(w)) : -1;
-      if (action === "Keep") w.stash.push(it);
+        action === "Dismantle" ? recover(it, () => lootRandom(w), w) : -1;
+      if (action === "Keep") deposit(w, it);
       w.gold += coins;
       if (glyph >= 0) w.stock[glyph]++;
       return { name: itemName(it), action, coins, glyph };
@@ -610,9 +726,17 @@ export function readRun(raw: string): Workshop {
       throw Error("Invalid data");
     return v;
   });
+  if (
+    ["artificer-run/1", "artificer-run/2", "artificer-run/3"].includes(w.format)
+  ) {
+    w.tree = emptyTree();
+    w.draft = w.seed;
+    w.overflow = w.stash.splice(20);
+    w.graduates = [];
+  }
   const legacy = (w.format as string) === "artificer-run/1";
   if (legacy || (w.format as string) === "artificer-run/2") {
-    w.format = "artificer-run/3";
+    w.format = "artificer-run/4";
     w.lootSeed = (w.seed ^ 0x7afcbe71) >>> 0;
     w.filters = true;
     w.rules = [];
@@ -622,6 +746,7 @@ export function readRun(raw: string): Workshop {
       w.fight.target = Math.max(w.fight.items.length, dropCount(w));
     }
   }
+  if ((w.format as string) === "artificer-run/3") w.format = "artificer-run/4";
   const regional = (v: number[]) =>
     Array.isArray(v) && v.every((i) => i === 0 || i === 1);
 
@@ -630,8 +755,9 @@ export function readRun(raw: string): Workshop {
     names.includes(h.name) &&
     skillNames.includes(h.skill) &&
     Array.isArray(h.links) &&
-    h.links.length === 1 &&
-    validLink(h.skill, h.links[0]);
+    h.links.length >= 1 &&
+    h.links.length <= linkCount(w.tree) &&
+    legalSet(h.skill, h.links);
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
   const report = (r: Report) =>
@@ -640,7 +766,8 @@ export function readRun(raw: string): Workshop {
     (!r.log ||
       (checkLog(r.log) &&
         skillNames.includes(r.skill!) &&
-        validLink(r.skill!, r.support!))) &&
+        validLink(r.skill!, r.support!) &&
+        (!r.links || (r.links.length && legalSet(r.skill!, r.links))))) &&
     names.includes(r.name) &&
     nat(r.zone) &&
     r.zone < zones.length &&
@@ -650,7 +777,13 @@ export function readRun(raw: string): Workshop {
   const f = w.fight,
     h = w.hero;
   if (
-    w.format !== "artificer-run/3" ||
+    w.format !== "artificer-run/4" ||
+    !validTree(w.tree) ||
+    !nat(w.draft) ||
+    !Array.isArray(w.overflow) ||
+    w.stash.length > capacity(w) ||
+    !Array.isArray(w.graduates) ||
+    !w.graduates.every((n) => names.includes(n)) ||
     !nat(w.lootSeed) ||
     typeof w.filters !== "boolean" ||
     !Array.isArray(w.rules) ||
@@ -668,7 +801,7 @@ export function readRun(raw: string): Workshop {
     (w.latest && !report(w.latest)) ||
     (w.recent !== undefined &&
       (!Array.isArray(w.recent) ||
-        w.recent.length > 8 ||
+        w.recent.length > 9 ||
         !w.recent.every(
           (it) =>
             bases.includes(it.base) &&
@@ -682,7 +815,15 @@ export function readRun(raw: string): Workshop {
         ))) ||
     !Array.isArray(w.stash) ||
     !Array.isArray(w.offers) ||
-    !w.offers.every(valid) ||
+    !w.offers.every(
+      (c) =>
+        valid(c) &&
+        c.links.length === linkCount(w.tree) &&
+        jobs(w.tree).includes(role(c)) &&
+        allowed(w.tree, role(c)).includes(c.skill) &&
+        c.links.every((s) => options(w.tree, c.skill).includes(s)),
+    ) ||
+    new Set(w.offers.map(role)).size !== w.offers.length ||
     w.offers.length !== (h ? 0 : 3) ||
     (!h && w.zone !== 0) ||
     (h && (!Array.isArray(h.gear) || !valid(h) || h.level !== w.zone + 1)) ||
@@ -703,7 +844,7 @@ export function readRun(raw: string): Workshop {
         !regional(f.materials) ||
         !nat(f.target) ||
         f.target < 3 ||
-        f.target > 8 ||
+        f.target > 9 ||
         !Array.isArray(f.items) ||
         f.items.length > f.target ||
         typeof f.remainder !== "number" ||
@@ -715,7 +856,12 @@ export function readRun(raw: string): Workshop {
   )
     throw Error("Invalid expedition");
   const ids = new Set<number>();
-  for (const it of [...w.stash, ...(h?.gear ?? []), ...(f?.items ?? [])]) {
+  for (const it of [
+    ...w.overflow,
+    ...w.stash,
+    ...(h?.gear ?? []),
+    ...(f?.items ?? []),
+  ]) {
     if (
       !nat(it.id) ||
       !it.id ||
