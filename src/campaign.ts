@@ -143,14 +143,51 @@ export const zones = regions.flatMap((r, region) =>
     };
   }),
 );
-export type Zone = (typeof zones)[number] & { classic?: boolean };
+export const maxTier = 3;
+export const difficultyName = (tier = 0) => (tier ? "NG+" + tier : "Normal");
+export type Zone = (typeof zones)[number] & {
+  classic?: boolean;
+  tier?: number;
+  hazard?: Kind;
+};
+// The regional roll belongs to the draft. Previewing the map never advances either random stream.
+function challenge(z: Zone, tier: number, draft: number): Zone {
+  let x = Math.imul(draft ^ ((z.region + 1) * 0x9e3779b9), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 16), 0xc2b2ae35);
+  const hazard = (["fire", "cold", "lightning"] as const)[(x >>> 0) % 3];
+  const surge =
+    z.boss && tier >= 2
+      ? " Every fifth boss strike deals 25% more damage."
+      : "";
+  const fury = tier >= 3 ? " Enemies below a quarter life hit 15% harder." : "";
+  return {
+    ...z,
+    tier,
+    hazard,
+    hp: Math.round(z.hp * (1 + 0.06 * tier)),
+    hit: Math.round(z.hit * (1 + 0.04 * tier)),
+    hint:
+      z.hint +
+      " Every fourth strike deals " +
+      hazard +
+      " damage." +
+      surge +
+      fury,
+  };
+}
+export const threats = (z: Zone) => [
+  ...new Set(z.hazard ? [...z.pattern, z.hazard] : z.pattern),
+];
 // Fights already underway at import retain their original wave and damage model.
 export function activeZone(w: {
   zone: number;
+  tier?: number;
+  draft?: number;
   fight?: { classic?: boolean };
 }): Zone {
   const z = zones[w.zone],
     i = w.zone;
+  if (z && w.tier) return challenge(z, w.tier, w.draft ?? 0);
   if (!z || !w.fight?.classic || i < 2 || i > 9) return z;
   return {
     ...z,
@@ -197,5 +234,11 @@ export function attack(z: Zone, life: number, n: number, id = 0) {
         break;
       }
     }
+  if (z.hazard && n % 4 === 0) {
+    kind = z.hazard;
+    pierce = 0;
+  }
+  if (z.boss && (z.tier ?? 0) >= 2 && n % 5 === 0) power *= 1.25;
+  if ((z.tier ?? 0) >= 3 && life < 0.25) power *= 1.15;
   return { kind, power, pierce };
 }

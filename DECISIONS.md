@@ -26,6 +26,10 @@ Flame Volley shows three flaming arrows per shot with impact flashes on struck e
 
 Later enemies hit harder. Bosses resist repeated Shield Bash staggers for four seconds. Two-handed fighters and Ward specialists scale with level. Repriced late tree upgrades and reduced additional glyph drops from Gorath onward. Rare equipment and dismantling odds are unchanged. See BALANCE.md for seeded trials.
 
+## M19 · Legacy and New Game+
+
+Retire after The Crownless to preserve a build in the Hall and unlock the next difficulty. Choose Normal or any unlocked tier before hiring. Three New Game+ tiers add seeded regional hazards, boss attacks and bonus gold.
+
 ## M18.5 · Provisioning
 
 Reset all inventory on death and retirement. Replace glyphs with the baseline 4/2/2 plus purchased ranks and zero regional materials. Apply the same rule to between-run backups. Active runs retain their current supplies. Each of the seven upgrades grants one glyph per rank for future runs only. The rank caps are 5/3/5/2/2/1/1 in glyph order. Gold prices are playtest values. Prismatic, Nullification and regional supplies remain expedition rewards. Specializations are deferred.

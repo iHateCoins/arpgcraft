@@ -1270,3 +1270,28 @@ button.lesson,
     filter: none;
   }
 }
+
+.difficulty {
+  margin: 12px 0;
+  background: linear-gradient(105deg, #2d211a, #181518);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.difficulty h3 {
+  margin: 0 0 8px;
+}
+.difficulty div {
+  display: flex;
+  gap: 4px;
+}
+.difficulty button {
+  flex: 1;
+  padding: 6px 2px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.difficulty small {
+  display: block;
+  margin-top: 8px;
+}

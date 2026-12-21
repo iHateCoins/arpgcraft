@@ -4,6 +4,9 @@ import {
   regions,
   attack,
   activeZone,
+  threats,
+  difficultyName,
+  maxTier,
   duel,
   moves,
   riposteScale,
@@ -19,6 +22,8 @@ import {
   invest,
   configure,
   graduate,
+  selectDifficulty,
+  unlocked,
   rotate,
   shopCost,
   discardStarter,
@@ -273,9 +278,31 @@ function loss(r: NonNullable<Workshop["report"]>) {
   return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Kept · ${w.tree.owned.length} upgrades</small></aside>`;
 }
 
+function chooseTier() {
+  const top = unlocked(w),
+    t = w.tier ?? 0;
+  if (!top) return "";
+  return `<section class="difficulty"><h3>Campaign difficulty</h3><div>${Array.from({ length: top + 1 }, (_, i) => btn("tier " + i, difficultyName(i), i === t ? "primary" : "")).join("")}</div>
+ <small>${t ? `+${6 * t}% enemy life · +${4 * t}% damage · +${10 * t}% battle gold<br>Every fourth attack uses the region’s element. The Borderlands begin with ${activeZone(w).hazard}.${t >= 2 ? " Bosses empower every fifth strike." : ""}${t >= 3 ? " Wounded enemies gain damage." : ""}` : "Original campaign · No regional hazards"}</small></section>`;
+}
+function victoryRecords() {
+  const old = w.victories.slice(
+    0,
+    w.victories.length - (w.legends?.length ?? 0),
+  );
+  return w.victories.length
+    ? `<h3>Vanquishers of the Crownless</h3>${[...(w.legends ?? [])]
+        .reverse()
+        .map(
+          (l) =>
+            `<section class="summary">${pill(difficultyName(l.tier))}<h2>${l.name} · ${role(l)}</h2><p>${link(l)}</p>${memory(l.snapshot)}</section>`,
+        )
+        .join("")}${old.length ? "<p>" + old.join(" · ") + "</p>" : ""}`
+    : "";
+}
 const offers =
   () => `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Your tree endures.</p></section>
-${nextLesson()}${treeButton()}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0) + " glyphs ›", "log-button")}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
+${chooseTier()}${nextLesson()}${treeButton()}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0) + " glyphs ›", "log-button")}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
 <p class="note">Links last for life. Tap a recruit to inspect each effect.</p>${w.hall.length + w.graduates.length + w.victories.length ? btn("hall", "Hall of Remembrance · " + (w.hall.length + w.graduates.length + w.victories.length)) : ""}`;
 type Piece = Workshop["stash"][number];
 const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
@@ -333,6 +360,7 @@ const row = (it: Piece) =>
   );
 type Profile = NonNullable<ReturnType<typeof profile>>;
 const area = () =>
+  (w.tier ? difficultyName(w.tier) + " · " : "") +
   regions[zones[w.zone].region].name +
   " · " +
   (zones[w.zone].index + 1) +
@@ -341,13 +369,21 @@ function road() {
   return `<h2>Road to the Crownless</h2><p>${w.zone} of 60 cleared · ${w.hero!.name}</p>
 ${regions
   .map((r, i) => {
+    const hazard = activeZone({
+      zone: i * 10,
+      tier: w.tier,
+      draft: w.draft,
+    }).hazard;
     const n = Math.max(0, Math.min(10, w.zone - i * 10));
-    return `<details class="route" ${Math.floor(w.zone / 10) === i ? "open" : ""}><summary>${n === 10 ? "✓ " : ""}${r.name} · ${n}/10</summary><small>${materials[i].name} · ${r.boss}</small>
+    return `<details class="route" ${Math.floor(w.zone / 10) === i ? "open" : ""}><summary>${n === 10 ? "✓ " : ""}${r.name} · ${n}/10</summary><small>${materials[i].name} · ${r.boss}${hazard ? " · Every fourth strike deals " + hazard + " damage" : ""}</small>
  ${zones
    .slice(i * 10, i * 10 + 10)
+   .map((_, j) =>
+     activeZone({ zone: i * 10 + j, tier: w.tier, draft: w.draft }),
+   )
    .map(
      (z, k) =>
-       `<div class="${k === n && i * 10 + k === w.zone ? "here" : ""}">${k < n ? "✓" : i * 10 + k === w.zone ? "▶" : k + 1} ${z.name}<small>${z.boss ? z.hint : [...new Set(z.pattern)].join(" · ")}</small></div>`,
+       `<div class="${k === n && i * 10 + k === w.zone ? "here" : ""}">${k < n ? "✓" : i * 10 + k === w.zone ? "▶" : k + 1} ${z.name}<small>${z.boss ? z.hint : threats(z).join(" · ")}</small></div>`,
    )
    .join("")}</details>`;
   })
@@ -431,7 +467,7 @@ function browseSlot(slot: Slot) {
 function workshop() {
   const h = w.hero!,
     v = profile(h)!,
-    z = zones[w.zone];
+    z = activeZone(w);
   const list = [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
  <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${lesson(h, v)}${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
@@ -494,8 +530,8 @@ function inspect(id: number, message = "") {
             ...([8, 9].includes(w.zone)
               ? {
                   "Riposte per cycle":
-                    forecast(zones[w.zone], v).counter -
-                    forecast(zones[w.zone], before).counter,
+                    forecast(activeZone(w), v).counter -
+                    forecast(activeZone(w), before).counter,
                 }
               : {}),
             "hit DPS": v.dps - before.dps,
@@ -573,7 +609,7 @@ function memory(s: Keepsake) {
  ${s.purchases ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ") || "None"}</p></details>` : ""}`;
 }
 function summary(r: NonNullable<Workshop["report"]>) {
-  return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
+  return `<div class="summary">${pill((r.tier ? difficultyName(r.tier) + " · " : "") + zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
  <p>${r.dead ? "Killed by " + (r.zone === 8 && r.log?.riposte === undefined ? "Bloodfang" : zones[r.zone].enemy) + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
  ${r.remaining !== undefined && !(r.zone === 9 && w.report === r) ? `<strong>${zones[r.zone].enemy} had ${r.remaining}% life left</strong>` : ""}
  ${r.dead && r.log?.largest ? `<p>Largest hit · ${r.log.largest} life lost to ${r.log.largestKind}</p>` : ""}
@@ -726,14 +762,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.11</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M19</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.11 backup") +
+      btn("import", "Import M14–M19 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -760,7 +796,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "plan" && w.hero) {
     const v = profile(w.hero)!;
-    const z = zones[w.zone];
+    const z = activeZone(w);
     const round = forecast(z, v),
       frenzy = forecast(z, v, 0.5);
     return modal(`<h2>${z.enemy}</h2><p>${z.hint}</p><h3>Incoming hits with this gear</h3>
@@ -793,6 +829,7 @@ document.addEventListener("click", (e) => {
     }
     return;
   }
+  if (a === "tier" && !selectDifficulty(w, n)) return;
   if (a === "road") return modal(road());
   if (a === "graduate")
     return modal(
@@ -800,7 +837,13 @@ document.addEventListener("click", (e) => {
         w.hero!.name +
         " will leave permanently. All equipment, including stash and overflow, will be destroyed. You lose all " +
         w.gold +
-        " unspent gold. Glyphs and regional materials expire. Tree upgrades stay. Your next champion starts in the Borderlands at the same difficulty.</p><p>Your champion joins the Hall of Remembrance.</p>" +
+        " unspent gold. Glyphs and regional materials expire. Tree upgrades stay. Your final build joins the Hall of Remembrance.</p><p>" +
+        ((w.tier ?? 0) === unlocked(w) && unlocked(w) < maxTier
+          ? "Unlock " +
+            difficultyName(unlocked(w) + 1) +
+            " for future champions."
+          : "You can replay any unlocked difficulty.") +
+        "</p>" +
         btn("confirmGraduate", "Record victory and recruit again", "primary"),
     );
   if (a === "confirmGraduate" && graduate(w)) tab = "Gear";
@@ -810,11 +853,7 @@ document.addEventListener("click", (e) => {
   if (a === "hall")
     return modal(
       "<h2>Hall of Remembrance</h2>" +
-        (w.victories.length
-          ? "<h3>Vanquishers of the Crownless</h3><p>" +
-            w.victories.join(" · ") +
-            "</p>"
-          : "") +
+        victoryRecords() +
         (w.graduates.length
           ? "<h3>Returned from the Foundry</h3><p>" +
             w.graduates.join(" · ") +
@@ -824,7 +863,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.11 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M19 gear, gold and heroes will be lost. This also clears the shared M18.6–M18.11 save.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -837,7 +876,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.11.json";
+    a.download = "Last-Artificer-M19.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -993,15 +1032,15 @@ document.addEventListener("click", (e) => {
   if (a === "confirmSell") sell(w, n);
   if (a === "depart") {
     const v = profile(w.hero!)!,
-      z = zones[w.zone];
-    const weak = [...new Set(z.pattern)].filter(
+      z = activeZone(w);
+    const weak = threats(z).filter(
       (k) => k !== "physical" && v.resist[k] < Math.min(50, 10 + 10 * z.region),
     );
     const warning =
       z.boss && weak.length
         ? `<p class="loss">Low resistance · ${weak.join(" and ")}. Check your stash before entering.</p>`
         : "";
-    const defenses = [...new Set(z.pattern)].map((k) =>
+    const defenses = threats(z).map((k) =>
       k === "physical"
         ? "Guard " + Math.round((1 - v.reduction) * 100) + "%"
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",

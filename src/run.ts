@@ -67,7 +67,7 @@ import {
 } from "./items.ts";
 import { accepts, applyOrb, orbs } from "./orbs.ts";
 
-import { zones, regions, activeZone } from "./campaign.ts";
+import { zones, regions, activeZone, maxTier } from "./campaign.ts";
 export { zones } from "./campaign.ts";
 export type Piece = Item & { id: number; starter: boolean };
 type Candidate = Pick<Buyer, "name" | "skill" | "links">;
@@ -106,7 +106,9 @@ export function keepsake(w: Workshop): Keepsake {
     ...(w.purchases ? { purchases: [...w.purchases] } : {}),
   };
 }
+type Legend = Candidate & { tier: number; snapshot: Keepsake };
 type Report = {
+  tier?: number;
   snapshot?: Keepsake;
   materials?: number[];
   receipts?: Receipt[];
@@ -131,6 +133,8 @@ type Report = {
 export type Workshop = {
   format: "artificer-run/5";
   victories: string[];
+  tier?: number;
+  legends?: Legend[];
   purchases?: NodeId[];
   tree: Tree;
   draft: number;
@@ -244,9 +248,41 @@ function endRun(w: Workshop) {
   w.zone = 0;
   w.offers = offer(w);
 }
+// Pre-M19 victories prove a Normal clear only. Replaying a tier never stacks unlocks.
+export function unlocked(w: Workshop) {
+  let top = w.victories.length > (w.legends?.length ?? 0) ? 1 : 0;
+  for (const l of w.legends ?? []) {
+    if (!Number.isInteger(l.tier) || l.tier < 0 || l.tier > top)
+      throw Error("Invalid victory order");
+    if (l.tier === top && top < maxTier) top++;
+  }
+  return top;
+}
+export function selectDifficulty(w: Workshop, n: number) {
+  if (
+    w.hero ||
+    w.fight ||
+    w.report ||
+    !w.offers.length ||
+    !Number.isInteger(n) ||
+    n < 0 ||
+    n > unlocked(w)
+  )
+    return false;
+  w.tier = n;
+  return true;
+}
 export function graduate(w: Workshop) {
   if (w.zone !== zones.length || !w.hero || w.fight || w.report) return false;
-  w.victories.push(w.hero.name);
+  const { name, skill, links } = w.hero;
+  (w.legends ??= []).push({
+    name,
+    skill,
+    links: [...links],
+    tier: w.tier ?? 0,
+    snapshot: keepsake(w),
+  });
+  w.victories.push(name);
   endRun(w);
   return true;
 }
@@ -638,7 +674,7 @@ export function deploy(w: Workshop) {
     arena: encounter(v.ward),
     materials: [],
     target: dropCount(w),
-    foe: zones[w.zone].hp,
+    foe: activeZone(w).hp,
     items: [],
     gold: 0,
     glyphs: [],
@@ -740,8 +776,10 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   const hero = w.hero!;
   if (!dead)
     f.gold += 3 * Number(owns(w, "purse")) + 5 * Number(owns(w, "windfall"));
+  if (!dead && w.tier) f.gold += Math.ceil(f.gold * w.tier * 0.1);
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
+    ...(w.tier ? { tier: w.tier } : {}),
     ...(dead ? { snapshot: keepsake(w) } : {}),
     ...(dead && activeZone(w).boss
       ? { remaining: Math.ceil((100 * f.foe) / activeZone(w).hp) }
@@ -916,6 +954,7 @@ export function readRun(raw: string): Workshop {
         ),
     );
   const report = (r: Report) =>
+    (r.tier === undefined || (nat(r.tier) && r.tier <= maxTier)) &&
     (r.snapshot === undefined || validSnapshot(r.snapshot)) &&
     (r.remaining === undefined ||
       (r.dead &&
@@ -955,6 +994,17 @@ export function readRun(raw: string): Workshop {
     !Array.isArray(w.victories) ||
     !w.victories.every((n) => names.includes(n)) ||
     !validTree(w.tree) ||
+    (w.legends !== undefined &&
+      (!Array.isArray(w.legends) ||
+        w.legends.length > w.victories.length ||
+        !w.legends.every(
+          (l, i) =>
+            valid(l) &&
+            validSnapshot(l.snapshot) &&
+            l.name === w.victories[w.victories.length - w.legends!.length + i],
+        ))) ||
+    (w.tier !== undefined && !nat(w.tier)) ||
+    (w.tier ?? 0) > unlocked(w) ||
     !purchases(w.purchases) ||
     !nat(w.draft) ||
     !Array.isArray(w.overflow) ||

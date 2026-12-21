@@ -25,3 +25,9 @@ node tools/trials.mjs 12 100 tree > completion.jsonl
 ```
 
 The first two numeric arguments select workshop count and attempt limit. Single attempts compare six policies on identical seeds. Repeated attempts buy permanent upgrades with earned gold until the first victory. The optional tree mode retires winners and continues at normal difficulty until all upgrades are owned.
+
+## M19 difficulty progression
+
+Run `node tools/legacy.mjs 12 80` to start twelve fully upgraded workshops on Normal and always recruit the first candidate at the highest available difficulty. The limit is 80 total attempts per workshop across all four difficulties. Each retirement saves and reloads the Hall. All twelve cleared NG+1, eleven cleared NG+2 and seven cleared NG+3. These are cumulative counts, not individual win chances.
+
+Each tier adds 6% enemy life, 4% hit damage and 10% battle gold relative to Normal, rounded to whole numbers. Regional elements replace the damage type of every fourth attack. NG+2 empowers every fifth boss attack and NG+3 adds a damage surge below a quarter enemy life. These tuning choices are provisional.
