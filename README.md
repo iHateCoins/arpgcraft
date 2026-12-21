@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M19.2 · Combat art
+
+Six painted battlefields, class sprites and individual creatures now appear through the campaign. Combat art lives in `src/images/combat/`, with sprite assignments in `src/side.ts` and styling in `src/combat-art.css`.
+
 ## M19.1 · Artificer’s Journal
 
 Open Journal in the header to read discoveries, track achievements, review the ledger or replay the prologue. New workshops see the skippable opening once. Recruit cards open a prisoner record. The campaign route holds field notes. Boss reports link to new findings.

@@ -44,6 +44,7 @@ import { families, type Slot, starters } from "./items.ts";
 import { purchase, dismantle, temper } from "./run.ts";
 import { effects, kinds, reach, type RecordStats } from "./combat.ts";
 import "./expedition.css";
+import "./combat-art.css";
 import {
   startRun,
   starterHero,
@@ -71,7 +72,7 @@ import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
-import { creature, sprite, battlefield, landscape } from "./side.ts";
+import { creature, sprite, battlefield, enemyLeft } from "./side.ts";
 import { description, supportChanges } from "./links.ts";
 function details(h: Hero, starting = false) {
   const info = description(h.skill, h.links[0]),
@@ -505,7 +506,7 @@ function screen() {
           ? workshop()
           : offers());
   if (w.fight) {
-    landscape(document.querySelector("canvas")!, zones[w.zone].region);
+
     update();
   }
 }
@@ -659,7 +660,7 @@ function update() {
     const enemy = a.enemies[i];
     el.hidden = !enemy;
     if (!enemy) return;
-    el.style.left = 25 + enemy.x * 0.7 + "%";
+    el.style.left = enemyLeft(z.pack, i, enemy.x) + "%";
     el.querySelector("small")!.textContent =
       (enemy.stun
         ? "Stun "
@@ -689,8 +690,6 @@ function update() {
       f.hp,
       profile(h)!.hp,
     ) + meter(z.enemy, f.foe, z.hp);
-  document.querySelector("canvas")!.style.transform =
-    "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
   const move = attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1);
   const telegraph = z.boss
     ? `<div class="windup ${f.turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : regions[z.region].power} · ${move.kind} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (f.turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(f.turn % 20) * 5}%"></i></div>`
@@ -709,16 +708,9 @@ function pop(id: string, n: number) {
   el.textContent = (critical ? "Crit! " : "−") + n;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (id === "hit") {
-    const hero = w.hero!,
-      kind = role(hero);
-    if (kind !== "Sorcerer" && kind !== "Ranger") {
-      document
-        .querySelector(".fighter .strike")!
-        .animate(
-          [{ rotate: "-35deg" }, { rotate: "64deg" }, { rotate: "0deg" }],
-          260,
-        );
-    }
+    document.querySelector(".fighter .strike")!.animate(
+      [{ rotate: "0deg" }, { rotate: "-4deg", offset: .28 },
+       { rotate: "5deg", offset: .5 }, { rotate: "0deg" }], 260);
     document
       .querySelector(".beast")!
       .animate(
@@ -776,7 +768,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M19.1</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M19.2 · Combat art</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -784,7 +776,7 @@ function menu() {
       ) +
       btn("journal", "Artificer’s Journal") +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M19.1 backup") +
+      btn("import", "Import M14–M19.2 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -890,7 +882,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>This erases your M19.1 journal, heroes, inventory and research. Earlier versions keep their separate saves.</p>" +
+      "<h2>Erase this workshop?</h2><p>This erases your journal, heroes, inventory and research. Earlier versions keep their separate saves.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -903,7 +895,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M19.1.json";
+    a.download = "Last-Artificer-M19.2.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1076,7 +1068,7 @@ document.addEventListener("click", (e) => {
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2>${z.boss ? '<div class="boss-face">' + creature(z.region, true) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
+      `<h2>${z.name}</h2>${z.boss ? '<div class="boss-face">' + creature(z.region, 9) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
         (w.gold ? btn("branch 3", "Artificer tree · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );

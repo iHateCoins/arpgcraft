@@ -1,0 +1,66 @@
+.battle{isolation:isolate}
+.vista,.vista:after{position:absolute;inset:0;pointer-events:none}
+.vista{background-size:100% 100%;z-index:-2}
+.vista:after{content:"";background:linear-gradient(#100d1a33,transparent 40%,#ebe4cf12 65%,#100a1355 100%);box-shadow:inset 0 0 18px #130f18aa}
+.battle:before,.battle:after{content:"";position:absolute;pointer-events:none;left:7%;top:67%;width:2px;height:2px;background:#ffe3a8;border-radius:50%;box-shadow:28px 17px 1px #ffb045,91px -64px 0 #ffd394,127px -18px 1px #fff,202px -39px 0 #ffe392,266px -12px 1px #ffa341,319px -78px 0 #ffe4b5;animation:drift 6s linear infinite}
+.battle:after{animation-delay:-3s;left:15%}
+@keyframes drift{0%{opacity:0}35%{opacity:.9}100%{opacity:0;transform:translate(15px,-49px)}}
+.sprite,.wolf{display:block;aspect-ratio:1;background:var(--art) center bottom/contain no-repeat;image-rendering:pixelated;transform-origin:center bottom}
+.fighter,.beast{bottom:11%;animation:none}
+.fighter{left:4%;width:32%;z-index:4}
+.fighter:before,.beast:before{content:"";position:absolute;bottom:-3%;left:4%;width:90%;height:11%;background:radial-gradient(ellipse,#0a0711ed,transparent 71%)}
+.battle .sprite,.battle .wolf{position:relative;animation:idle 1.8s ease-in-out infinite alternate;filter:drop-shadow(1px 1px 1px #130b18aa)}
+.battle .wolf{aspect-ratio:var(--ratio);animation-duration:1.1s;animation-delay:calc(var(--rank)*-.71s)}
+@keyframes idle{to{transform:scaleY(.973) skewX(-1deg)}}
+.beast{width:26%;bottom:calc(11% + var(--rank)*4%)}
+.pack3 .beast{width:20%;bottom:calc(10% + var(--rank)*4%)}
+.beast.boss{width:41%;max-height:77%}
+.boss .wolf{max-height:39vw}
+.beast small{position:absolute;left:50%;bottom:103%;transform:translateX(-50%);white-space:nowrap;background:#120d12df;border:1px solid #c6ab8177;color:#fff3dc;font:700 12px/1.1 Georgia;padding:2px 5px;border-radius:5px;z-index:2}
+.battle #hit,.battle #hurt{font-style:normal;top:24%;text-shadow:0 2px 3px #000,0 0 5px #000;left:43%}
+.battle #hurt{left:12%;top:29%}
+@media(prefers-reduced-motion:reduce){.battle:before,.battle:after{display:none}}
+.battle.pack1 #hit{left:30%;top:20%}
+.battle .art10,.battle .art20,.battle .art27,.battle .art29{animation-name:hoverSpirit;animation-duration:1.6s}
+@keyframes hoverSpirit{to{transform:translateY(-5px)}}
+.beast.impact:after{content:"";position:absolute;left:21%;top:36%;width:36%;aspect-ratio:1;clip-path:polygon(50% 0,55% 41%,89% 14%,61% 47%,100% 50%,60% 55%,74% 78%,54% 60%,49% 100%,45% 60%,0 91%,37% 55%,0 50%,42% 45%,20% 18%,46% 41%);background:#ffedb0;animation:flashOut .18s ease-out both}
+@keyframes flashOut{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.5)}}
+@media(max-width:365px){.pack3 .beast small{font-size:11px;padding:2px 3px}}
+@media(prefers-reduced-motion:reduce){.beast.impact:after{display:none}.battle .wolf,.battle .sprite{animation:none!important}}
+.region0 .vista{background-image:url("./images/combat/bg0.webp")}
+.region1 .vista{background-image:url("./images/combat/bg1.webp")}
+.region2 .vista{background-image:url("./images/combat/bg2.webp")}
+.region3 .vista{background-image:url("./images/combat/bg3.webp")}
+.region4 .vista{background-image:url("./images/combat/bg4.webp")}
+.region5 .vista{background-image:url("./images/combat/bg5.webp")}
+.art0{--art:url("./images/combat/0.webp");--ratio:1.26897}
+.art1{--art:url("./images/combat/1.webp");--ratio:0.91848}
+.art2{--art:url("./images/combat/2.webp");--ratio:1.08235}
+.art3{--art:url("./images/combat/3.webp");--ratio:1.09524}
+.art4{--art:url("./images/combat/4.webp");--ratio:1.07602}
+.art5{--art:url("./images/combat/5.webp");--ratio:1.25170}
+.art6{--art:url("./images/combat/6.webp");--ratio:1.75238}
+.art7{--art:url("./images/combat/7.webp");--ratio:1.50820}
+.art8{--art:url("./images/combat/8.webp");--ratio:1.32374}
+.art9{--art:url("./images/combat/9.webp");--ratio:1.17197}
+.art10{--art:url("./images/combat/10.webp");--ratio:0.91000}
+.art11{--art:url("./images/combat/11.webp");--ratio:0.91000}
+.art12{--art:url("./images/combat/12.webp");--ratio:1.29577}
+.art13{--art:url("./images/combat/13.webp");--ratio:1.11515}
+.art14{--art:url("./images/combat/14.webp");--ratio:1.10180}
+.art15{--art:url("./images/combat/15.webp");--ratio:1.07602}
+.art16{--art:url("./images/combat/16.webp");--ratio:1.61404}
+.art17{--art:url("./images/combat/17.webp");--ratio:1.50820}
+.art18{--art:url("./images/combat/18.webp");--ratio:1.28671}
+.art19{--art:url("./images/combat/19.webp");--ratio:1.62832}
+.art20{--art:url("./images/combat/20.webp");--ratio:0.91000}
+.art21{--art:url("./images/combat/21.webp");--ratio:1.05143}
+.art22{--art:url("./images/combat/22.webp");--ratio:1.22667}
+.art23{--art:url("./images/combat/23.webp");--ratio:1.10843}
+.art24{--art:url("./images/combat/24.webp");--ratio:1.34307}
+.art25{--art:url("./images/combat/25.webp");--ratio:1.43750}
+.art26{--art:url("./images/combat/26.webp");--ratio:1.06358}
+.art27{--art:url("./images/combat/27.webp");--ratio:0.98913}
+.art28{--art:url("./images/combat/28.webp");--ratio:1.08235}
+.art29{--art:url("./images/combat/29.webp");--ratio:0.96196}
+.art30{--art:url("./images/combat/30.webp");--ratio:1.26897}
