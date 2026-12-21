@@ -64,7 +64,7 @@ export function nodeView(w: Workshop, id: NodeId) {
 export function exclusionView(w: Workshop) {
   const t = w.tree;
   return `<h2>Recruitment</h2><small>${linkCount(t)} support slots · Three different classes required</small>
- <p>${w.hero ? "Change exclusions between champions." : "Select what to exclude. You can change these choices between runs."}</p>
+ <p>${w.hero ? "Choose exclusions for future recruits. Your champion keeps their current build." : "These recruits are locked. Choose a champion to edit exclusions for the next group."}</p>
  ${(["classes", "skills", "supports"] as const)
    .map((key) => {
      const count = slots(t, key);
@@ -74,14 +74,14 @@ export function exclusionView(w: Workshop) {
          ? `<div class="exclude">${lists[key]
              .map((s) => {
                const checked = (t.excluded[key] as string[]).includes(s);
-               return `<label><input type="checkbox" name="${key}" value="${s}" ${checked ? "checked" : ""} ${w.hero ? "disabled" : ""}><span>${s}${key === "skills" ? "<small>" + skills[s as keyof typeof skills].role + "</small>" : ""}</span></label>`;
+               return `<label><input type="checkbox" name="${key}" value="${s}" ${checked ? "checked" : ""} ${!w.hero ? "disabled" : ""}><span>${s}${key === "skills" ? "<small>" + skills[s as keyof typeof skills].role + "</small>" : ""}</span></label>`;
              })
              .join("")}</div>`
          : "<small>Unlock a slot in Recruitment.</small>")
      );
    })
    .join("")}
- <p id="eligible"></p>${!w.hero && t.owned.some((n) => /^(class|skill|support)/.test(n)) ? action("applyExclusions", "Apply to recruits", "primary") : ""}
+ <p id="eligible"></p>${w.hero && t.owned.some((n) => /^(class|skill|support)/.test(n)) ? action("applyExclusions", "Save for future recruits", "primary") : ""}
  ${action("branch 3", "Back to tree")}`;
 }
 export function exclusionDraft(w: Workshop, el: HTMLDialogElement) {

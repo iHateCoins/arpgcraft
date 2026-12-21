@@ -91,7 +91,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/5.3";
+const key = "artificer-run/5.4";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -103,6 +103,7 @@ function load() {
   try {
     const data =
       localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/5.3") ??
       localStorage.getItem("artificer-run/5.2") ??
       localStorage.getItem("artificer-run/5.1") ??
       localStorage.getItem("artificer-run/5") ??
@@ -195,7 +196,7 @@ function lesson(h: Hero, v: Profile) {
     );
   if (w.zone === 2 || w.zone === 3)
     return tip(
-      "Only equipped gear travels. Save useful spares for your next champion or sell unwanted finds for gold.",
+      "Stashed gear lasts one run. Sell spare items for gold or dismantle them for a chance at a permanent glyph.",
       "guide Stash",
       "Review stash",
     );
@@ -265,8 +266,8 @@ function loss(r: NonNullable<Workshop["report"]>) {
         ? "Fire bypassed Guard. Cinder Salt can roll Fire Resistance on magic gear."
         : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
           ? "Try increasing hit damage and speed to shorten the fight."
-          : "Look for Maximum Life and a defense suited to your class. Leave a spare set in the stash.";
-  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Safe at home · ${w.stash.length + w.overflow.length} items · ${w.tree.owned.length} upgrades</small></aside>`;
+          : "Look for Maximum Life and a defense suited to your class.";
+  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Kept · Workshop glyphs and materials · ${w.tree.owned.length} upgrades</small></aside>`;
 }
 
 const offers =
@@ -318,7 +319,7 @@ const protection = (
 ) => `<details class="defenses"><summary>Ward ${v.ward} · Dodge ${Math.round(v.dodge * 100)}% · Resistances</summary>
  <p>Fire ${v.resist.fire}% · Cold ${v.resist.cold}% · Lightning ${v.resist.lightning}%</p><small>Ward absorbs damage before life. Guard reduces physical hits. Recover ${v.regen} life every 2s.</small></details>`;
 function storage() {
-  return `<p class="tip">Stash · ${w.stash.length} / ${capacity(w)}</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
+  return `<p class="tip">Stash · ${w.stash.length} / ${capacity(w)} · Clears after this run</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
 }
 function trader() {
   const price = shopCost(w);
@@ -370,7 +371,7 @@ function workshop() {
     z = zones[w.zone];
   const list = [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
- <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${lesson(h, v)}${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Your champion can return home with their equipment.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
+ <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${lesson(h, v)}${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Spend gold, dismantle spare gear and set exclusions before retiring.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
  ${btn("road", "Campaign · " + w.zone + " / 60 cleared  ›", "log-button")}
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
@@ -500,6 +501,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
  ${r.log?.riposte ? `<strong class="counter">Riposte · ${r.log.riposte} damage returned</strong>` : ""}${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
+ ${r.lostStored ? `<p>Stash and overflow · ${r.lostStored} lost</p>` : ""}
  ${r.lostGold ? `<p>${cost(r.lostGold)} unspent gold lost</p>Carried loot · ` : ""}${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
  ${r.receipts ? `<details class="delivery" ${r.receipts.length <= 5 ? "open" : ""}><summary>${r.receipts.length} items · ${r.receipts.filter((row) => row.action === "Keep").length} kept</summary><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name}</small></div>`).join("")}</details>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
  ${orbs
@@ -510,7 +512,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
    .join("")}</div>`;
 }
 const fightScreen = () =>
-  `<div class="fight">${pill(area())}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Carried loot is lost on death.</p></div>`;
+  `<div class="fight">${pill(area())}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Death clears all equipment, gold and carried loot.</p></div>`;
 function update() {
   const f = w.fight!,
     z = activeZone(w),
@@ -631,7 +633,7 @@ function menu() {
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.3 backup") +
+      btn("import", "Import M14–M18.4 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -696,7 +698,7 @@ document.addEventListener("click", (e) => {
     return modal(
       "<h2>Record victory?</h2><p>" +
         w.hero!.name +
-        " will leave permanently. All equipped gear returns to storage. You lose all " +
+        " will leave permanently. All equipment, including stash and overflow, will be destroyed. You lose all " +
         w.gold +
         " unspent gold. Supplies and tree upgrades stay. Your next champion starts in the Borderlands at the same difficulty.</p><p>Your champion joins the Hall of Remembrance.</p>" +
         btn("confirmGraduate", "Record victory and recruit again", "primary"),
@@ -722,7 +724,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.3 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.4 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -735,7 +737,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.3.json";
+    a.download = "Last-Artificer-M18.4.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -759,7 +761,7 @@ document.addEventListener("click", (e) => {
         h.name +
         "</h2>" +
         details(starterHero(h, { serial: 0, tree: w.tree }), true) +
-        "<small>Fixed for life. Death costs all equipped gear, carried loot and unspent gold.</small>" +
+        "<small>Fixed for life. Death costs all equipment (including stash and overflow), carried loot and unspent gold.</small>" +
         btn("recruit", "Recruit " + h.name, "primary"),
     );
   }
@@ -893,7 +895,7 @@ document.addEventListener("click", (e) => {
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2>${z.boss ? "<h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear, carried loot and ${w.gold} unspent gold will be lost.</p>` +
+      `<h2>${z.name}</h2>${z.boss ? "<h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), carried loot and ${w.gold} unspent gold will be lost.</p>` +
         (w.gold ? btn("branch 3", "Artificer tree · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );
@@ -914,7 +916,12 @@ file.onchange = async () => {
   if (!file.files?.[0]) return;
   try {
     const incoming = readRun(await file.files[0].text());
-    if (!confirm("Replace the current workshop with this backup?")) return;
+    if (
+      !confirm(
+        "Replace the current workshop with this backup? Between-run saves start with no equipment or gold.",
+      )
+    )
+      return;
     w = incoming;
     blocked = false;
     tab = "Gear";

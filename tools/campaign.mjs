@@ -1,7 +1,7 @@
 // Compare two deterministic workshop policies using the same initial seeds and recruits.
 import * as r from "../src/run.ts";
 import { outfit } from "./outfit.mjs";
-import { nodes } from "../src/tree.ts";
+import { nodes, emptyTree } from "../src/tree.ts";
 const trials = Number(process.argv[2] || 60);
 for (const policy of ["enchant", "prepare", "master"]) {
   const clears = r.zones.map(() => 0),
@@ -9,12 +9,9 @@ for (const policy of ["enchant", "prepare", "master"]) {
     classes = {},
     win = [];
   for (let i = 1; i <= trials; i++) {
-    let w = r.startRun(i * 9824181);
-    if (policy === "master") {
-      w.gold = 5000;
-      for (const n of nodes) r.invest(w, n[0]);
-      w.gold = 0;
-    }
+    const tree = emptyTree();
+    if (policy === "master") tree.owned = nodes.map((n) => n[0]);
+    let w = r.startRun(i * 9824181, tree);
     r.recruit(w, 0);
     const job = r.role(w.hero);
     classes[job] ??= [0, 0];

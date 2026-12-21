@@ -10,6 +10,11 @@ function buy(w, ...keys) {
   for (const k of keys) assert.ok(r.invest(w, k), k);
 }
 const links = ["link2", "link3", "link4", "link5"];
+function retire(w) {
+  w.zone = r.zones.length;
+  w.hero.level = w.zone + 1;
+  assert.ok(r.graduate(w));
+}
 test("gold, prerequisites, death and future links", () => {
   const w = r.startRun(9824181);
   assert.equal(r.invest(w, "link2"), false);
@@ -21,8 +26,8 @@ test("gold, prerequisites, death and future links", () => {
   assert.equal(w.hero.links.length, 1);
   w.gold = 500;
   assert.equal(r.invest(w, "link2"), false);
-  assert.equal(r.configure(w, emptyTree().excluded), false);
   r.deploy(w);
+  assert.equal(r.configure(w, emptyTree().excluded), false);
   assert.equal(r.invest(w, "link3"), false);
   r.advanceRun(w, 60000);
   delete w.report;
@@ -39,8 +44,10 @@ test("gold, prerequisites, death and future links", () => {
 test("all nodes, legal links and three distinct classes across seeds", () => {
   for (let i = 1; i <= 100; i++) {
     const w = rich(i * 1234567);
+    r.recruit(w, 0);
     buy(w, ...nodes.map((n) => n[0]));
     assert.equal(w.gold, 5000 - nodes.reduce((s, n) => s + n[3], 0));
+    retire(w);
     assert.equal(new Set(w.offers.map(r.role)).size, 3);
     for (const c of w.offers) {
       assert.equal(new Set(c.links).size, 5);
@@ -56,6 +63,7 @@ test("all nodes, legal links and three distinct classes across seeds", () => {
 });
 test("slot limits, support conflicts and reproducible recruitment", () => {
   const w = rich();
+  r.recruit(w, 0);
   buy(
     w,
     "support1",
@@ -66,7 +74,7 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
     ...links.slice(0, 3),
   );
   const clean = emptyTree().excluded;
-  const original = structuredClone(w.offers);
+  const original = structuredClone(w);
   const filtered = {
     ...clean,
     classes: ["Knight", "Monk"],
@@ -74,8 +82,19 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
   };
   assert.ok(r.configure(w, filtered));
   assert.equal(jobs(w.tree).length, 4);
+  assert.deepEqual(reload(w).hero, original.hero);
+  assert.equal(w.seed, original.seed);
+  const next = reload(w);
+  retire(next);
+  const locked = reload(next);
+  assert.equal(r.configure(next, clean), false);
+  assert.deepEqual(next, locked);
+  next.gold = 5000;
+  assert.equal(r.invest(next, "link5"), false);
+  assert.deepEqual(next.offers, locked.offers);
+
   assert.ok(
-    w.offers.every(
+    next.offers.every(
       (c) =>
         !filtered.classes.includes(r.role(c)) &&
         c.links.every((s) => !filtered.supports.includes(s)),
@@ -86,32 +105,48 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
   assert.ok(!r.configure(w, { ...filtered, skills: ["Cleave", "Ash arc"] }));
   assert.deepEqual(w, safe);
   assert.ok(r.configure(w, clean));
-  assert.deepEqual(w.offers, original);
+  assert.deepEqual(w, original);
   buy(w, "link5");
   assert.ok(!r.configure(w, filtered));
+  retire(w);
   w.offers[0].links[1] = w.offers[0].links[0];
   assert.throws(() => reload(w));
   w.tree.owned = ["link5"];
   assert.throws(() => reload(w));
 });
-test("Campaign exit preserves gear and overflow exactly once", () => {
+test("Retirement clears all equipment and preserves materials, capacity and rules", () => {
   const w = rich();
   r.recruit(w, 0);
   assert.ok(!r.graduate(w));
   for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, starters[0]));
   assert.ok(!r.purchase(w, starters[0]));
-  w.zone = 60;
-  w.hero.level = 61;
-  const gear = w.hero.gear.slice();
-  assert.ok(r.graduate(w));
-  assert.equal(reload(w).gold, 0);
+  const gear = structuredClone(w.hero.gear[0]);
+  gear.id = gear.book.id = ++w.serial;
+  w.overflow.push(gear);
+  assert.ok(r.rotate(w, gear.id));
+  w.materials[1] = 3;
+  const beforeExit = reload(w);
+  retire(w);
   assert.ok(!r.graduate(w));
-  assert.deepEqual(reload(w).overflow, gear);
-  assert.ok(r.rotate(w, gear[0].id));
+  const next = reload(w);
+  assert.equal(next.gold, 0);
+  assert.deepEqual(next.stash, []);
+  assert.deepEqual(next.overflow, []);
+  assert.deepEqual(next.stock, beforeExit.stock);
+  assert.deepEqual(next.materials, beforeExit.materials);
+  assert.deepEqual(next.rules, beforeExit.rules);
+  assert.ok(r.recruit(next, 0));
+  assert.ok(next.hero.gear.every((it) => it.starter));
+  assert.ok(r.discardStarter(beforeExit, gear.id));
+  assert.equal(beforeExit.stash.length, 20);
+});
+test("capacity upgrades collect overflow, purchases and legacy migration", () => {
+  const w = rich();
   r.recruit(w, 0);
-  assert.ok(r.discardStarter(w, gear[0].id));
-  assert.equal(w.stash.length, 20);
-  w.gold = 5000;
+  for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, starters[0]));
+  const extra = structuredClone(w.stash[0]);
+  extra.id = extra.book.id = ++w.serial;
+  w.overflow.push(extra);
   buy(w, "purse", "chest", "bargain");
   assert.equal(w.overflow.length, 0);
   assert.equal(capacity(w), 40);
@@ -152,7 +187,10 @@ test("recovery, glyph conservation, guaranteed extra loot and gold", () => {
 });
 test("Recruitment training follows the next hire and scales with specific modifiers", () => {
   const w = rich();
+  r.recruit(w, 0);
   buy(w, "link2", "lining");
+  retire(w);
+  w.gold = 5000;
   const offer = r.starterHero(w.offers[0], { serial: 0, tree: w.tree });
   r.recruit(w, 0);
   const hero = w.hero;
@@ -173,4 +211,16 @@ test("Recruitment training follows the next hire and scales with specific modifi
   assert.ok(r.profile(next).edge >= 19);
   w.hero.training = 3;
   assert.throws(() => reload(w));
+});
+test("old between-run backups drop gear and gold without changing recruits or materials", () => {
+  const w = rich();
+  const gear = r.starterHero(w.offers[0], w).gear;
+  w.stash = gear;
+  w.materials[0] = 2;
+  const next = reload(w);
+  assert.deepEqual(next.stash, []);
+  assert.equal(next.gold, 0);
+  assert.deepEqual(next.offers, w.offers);
+  assert.deepEqual(next.materials, w.materials);
+  assert.deepEqual(reload(next), next);
 });

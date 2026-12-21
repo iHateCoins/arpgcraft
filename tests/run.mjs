@@ -102,16 +102,18 @@ test("mid-fight reload preserves fractional ticks and outcome, gear locks, depos
   r.advanceRun(x, 86400000);
   assert.deepEqual(x, y);
 });
-test("death deletes equipment and carried goods, keeps stash and unlocks one fresh offer", () => {
+test("death deletes equipment and carried goods, clears stash and unlocks one fresh offer", () => {
   let w = town();
   r.deploy(w);
   r.advanceRun(w, 60000);
   delete w.report;
   const balance = w.gold;
   assert.ok(balance > 0);
+  assert.ok(w.stash.length);
+  const stored = w.stash.length;
   const safe = structuredClone({
     stock: w.stock,
-    stash: w.stash,
+    stash: [],
     gold: 0,
   });
   r.deploy(w);
@@ -123,6 +125,8 @@ test("death deletes equipment and carried goods, keeps stash and unlocks one fre
   assert.ok(w.report.dead);
   assert.equal(w.hero, undefined);
   assert.equal(w.report.lostGold, balance);
+  assert.equal(w.report.lostStored, stored);
+  assert.equal(w.recent, undefined);
   assert.deepEqual({ stock: w.stock, stash: w.stash, gold: w.gold }, safe);
   assert.equal(w.hall.length, 1);
   assert.equal(w.offers.length, 3);

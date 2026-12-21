@@ -2,6 +2,11 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18.4 · Run boundaries
+
+- While a champion is in the workshop, allow exclusion edits for future recruits. Keep the current hero and random state unchanged. Generate offers only at initialization and run end. Lock purchases and edits until a recruit is hired.
+- Death and confirmed retirement clear all equipment, overflow, gold and the previous haul preview. Never auto-salvage. Keep banked glyphs and regional materials, permanent upgrades, filters, exclusion choices and records. Apply the same inventory rules when opening an older save between runs. Preserve active inventories.
+
 ## M18.3 · Gear, gold and magic
 
 - Clear all unspent gold when the adventurer dies or the player confirms retirement. A final victory alone leaves time to invest. Existing balances carry into the update. Track lost workshop gold separately from the fatal haul.
@@ -26,12 +31,12 @@
 - Each boss has a distinct attack or recovery mechanic and a 5% chance to drop its ring. Each region supplies a local reroll material. Higher item levels open the existing modifier tiers and set equip requirements.
 - Recovery from Resolve has diminishing returns. Two-handed training adds damage as the champion levels. Item counts, combat duration and relative class strength remain playtest targets.
 - In 120 deterministic scenarios per policy, two single-enchantment runs, 66 extensively crafted runs and 102 fully upgraded crafted runs reached victory. All policies choose gear using a heuristic and sell spare equipment. The per-zone averages for the latter two sum to roughly 41 and 33 minutes of combat. This is below the proposed 95–129 minutes. Measure actual workshop time before extending fights.
-- Recording victory returns gear and stores the name. Full legacy records and difficulty selection remain M19 work.
+- Recording victory stores the name. M18.4 clears equipment on retirement. Full legacy records and difficulty selection remain M19 work.
 
 ## M17 · Preview tuning
 
-- Permanent gold purchases persist across runs. The five branches and 27 nodes are defined in src/tree.ts. Test costs and effects are adjustable. At recruitment, purchases can improve the current offers. Once hired, a champion keeps all links for life.
-- Each skill has its original three choices plus three universal supports after the second link unlock. Allow two exclusion slots per category and require three classes with sufficient compatible supports. Recompute choices from the same draft seed.
+- Permanent gold purchases persist across runs. The five branches and 27 nodes are defined in src/tree.ts. Test costs and effects are adjustable. As of M18.4, recruitment purchases apply to future offers. Once hired, a champion keeps all links for life.
+- Each skill has its original three choices plus three universal supports after the second link unlock. Allow two exclusion slots per category and require three classes with sufficient compatible supports. Keep generated offers fixed.
 - Storage grows from 20 to 40 to 80. Overflow protects rewards and imported gear. Spare starters can be discarded without compensation when fully armed.
 - Until the campaign expands, allow a confirmed exit after Lower Foundry. Return equipment, record the name and restart recruitment. M19 retirement and difficulty progression remain separate.
 

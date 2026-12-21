@@ -167,7 +167,7 @@ export const nodes = [
     "Support exclusion I",
     20,
     "",
-    "Exclude one support between runs.",
+    "Exclude one support from future offers.",
   ],
   [
     "support2",
@@ -183,7 +183,7 @@ export const nodes = [
     "Skill exclusion I",
     35,
     "support1",
-    "Exclude one active skill between runs.",
+    "Exclude one active skill from future offers.",
   ],
   [
     "skill2",
@@ -199,7 +199,7 @@ export const nodes = [
     "Class exclusion I",
     60,
     "skill1",
-    "Exclude one class between runs.",
+    "Exclude one class from future offers.",
   ],
   ["class2", 3, "Class exclusion II", 145, "class1", "Exclude a second class."],
   [
@@ -322,10 +322,11 @@ export function blocker(w: Workshop, id: NodeId) {
   const node = nodes.find((n) => n[0] === id);
   if (!node || w.fight || w.report) return "Return to the workshop first.";
   if (owns(w, id)) return "Purchased";
+  if (!w.hero) return "Recruit a champion before buying upgrades.";
   const parent = nodes.find((n) => n[0] === node[4]);
   if (parent && !owns(w, parent[0])) return "Requires " + parent[2];
   if (!possible({ ...w.tree, owned: [...w.tree.owned, id] }))
-    return "Clear some exclusions between runs to keep three eligible classes.";
+    return "Clear some exclusions to keep three eligible classes.";
   if (w.gold < node[3]) return "Need " + (node[3] - w.gold) + " more gold";
   return "";
 }

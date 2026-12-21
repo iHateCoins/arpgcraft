@@ -99,6 +99,7 @@ type Report = {
   zone: number;
   dead: boolean;
   lostGold?: number;
+  lostStored?: number;
   items: string[];
   gold: number;
   glyphs: number[];
@@ -159,9 +160,9 @@ const names = [
   "Fen",
   "Runa",
 ];
-function offer(w: Workshop, refresh = false) {
-  if (!refresh) w.draft = w.seed;
-  const rng = refresh ? { ...w, seed: w.draft } : w;
+function offer(w: Workshop) {
+  w.draft = w.seed;
+  const rng = w;
   const pool = jobs(w.tree),
     people = [...names];
   // Draw the first support for everyone before adding links, preserving the draft.
@@ -194,36 +195,34 @@ export function invest(w: Workshop, id: NodeId) {
   w.gold -= node[3];
   w.tree.owned.push(id);
   collect(w);
-  if (!w.hero && id.startsWith("link")) w.offers = offer(w, true);
   return true;
 }
 export function configure(w: Workshop, excluded: Exclusions) {
-  if (w.hero || w.fight || w.report || !possible({ ...w.tree, excluded }))
+  if (!w.hero || w.fight || w.report || !possible({ ...w.tree, excluded }))
     return false;
-  if (
-    (["classes", "skills", "supports"] as const).every(
-      (k) =>
-        excluded[k].length === w.tree.excluded[k].length &&
-        excluded[k].every((v) => (w.tree.excluded[k] as string[]).includes(v)),
-    )
-  )
-    return true;
   w.tree.excluded = {
     classes: [...excluded.classes],
     skills: [...excluded.skills],
     supports: [...excluded.supports],
   };
-  w.offers = offer(w, true);
   return true;
 }
-export function graduate(w: Workshop) {
-  if (w.zone !== zones.length || !w.hero || w.fight || w.report) return false;
-  for (const it of w.hero.gear) deposit(w, it);
+function clearInventory(w: Workshop) {
   w.gold = 0;
-  w.victories.push(w.hero.name);
+  w.stash = [];
+  w.overflow = [];
+  delete w.recent;
+}
+function endRun(w: Workshop) {
+  clearInventory(w);
   delete w.hero;
   w.zone = 0;
   w.offers = offer(w);
+}
+export function graduate(w: Workshop) {
+  if (w.zone !== zones.length || !w.hero || w.fight || w.report) return false;
+  w.victories.push(w.hero.name);
+  endRun(w);
   return true;
 }
 export function rotate(w: Workshop, id: number) {
@@ -234,11 +233,11 @@ export function rotate(w: Workshop, id: number) {
   w.stash.push(item);
   return true;
 }
-export function startRun(seed: number): Workshop {
+export function startRun(seed: number, tree = emptyTree()): Workshop {
   const w: Workshop = {
     format: "artificer-run/5",
     victories: [],
-    tree: emptyTree(),
+    tree,
     draft: 0,
     overflow: [],
     graduates: [],
@@ -681,11 +680,9 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   delete w.fight;
   if (dead) {
     report.lostGold = w.gold;
-    w.gold = 0;
+    report.lostStored = w.stash.length + w.overflow.length;
     w.hall.unshift(report);
-    delete w.hero;
-    w.zone = 0;
-    w.offers = offer(w);
+    endRun(w);
   } else {
     w.gold += gold;
     for (const g of glyphs) w.stock[g]++;
@@ -816,6 +813,7 @@ export function readRun(raw: string): Workshop {
     r.zone < zones.length &&
     r.items.every((s) => typeof s === "string") &&
     indices(r.glyphs) &&
+    (r.lostStored === undefined || (r.dead && nat(r.lostStored))) &&
     (r.lostGold === undefined || (r.dead && nat(r.lostGold))) &&
     [r.kills, r.elapsed, r.gold, r.dealt, r.taken].every(nat);
   const f = w.fight,
@@ -968,5 +966,7 @@ export function readRun(raw: string): Workshop {
     }
     if (!checkArena(f, activeZone(w))) throw Error("Invalid encounter");
   }
+  // Older backups between runs can still contain the previous champion’s gear.
+  if (!h) clearInventory(w);
   return w;
 }
