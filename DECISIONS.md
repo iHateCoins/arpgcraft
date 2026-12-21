@@ -1,6 +1,6 @@
 # Design decisions
 
-**M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
+**M14 onward** — [The roguelite design](M14.md) governs development. The marketplace decisions remain in the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/blob/85ec5457939c568a9fa44f81a5ef3759b1b25310/DECISIONS.md).
 
 ## Save policy during development
 
@@ -87,100 +87,6 @@ Reset all inventory on death and retirement. Replace glyphs with the baseline 4/
 - Each skill has its original three choices plus three universal supports after the second link unlock. Allow two exclusion slots per category and require three classes with sufficient compatible supports. Keep generated offers fixed.
 - Storage grows from 20 to 40 to 80. Overflow protects rewards and imported gear. Spare starters can be discarded without compensation when fully armed.
 - Until the campaign expands, allow a confirmed exit after Lower Foundry. Return equipment, record the name and restart recruitment. M19 retirement and difficulty progression remain separate.
-
-## Marketplace archive
-
-- The Last Artificer is the sole owner and manufacturer. Secondary trade circulates earlier work.
-- Independent skill sockets keep replacing equipment manageable.
-- Itemized random crafting lets progression unlock materials without bench recipes.
-- Observation, storefront listings and contracts replace direct gifting and negotiation by the human player.
-- Market research comes from inspecting actual equipment. The forge shows an aggregate median estimate. Keep modifier odds hidden.
-- Exceptional gear can outlast its usual level band. Continued production drives the world.
-- Week-four softcore trade prices guide scarcity. Numerical examples, clocks, buyer counts and coefficients remain tuning experiments.
-
-## M6 trade review
-
-- NPCs can discover every rarity. Only the player can craft or alter an existing item. NPCs cannot use orbs on gear under any circumstances.
-- Town creation and discovery start at two transfers. All sales to another owner, gifts and contract deliveries consume one. A final owner may use the item indefinitely. Replacing a bound item destroys it. Warn a human buyer before binding. Listing, withdrawal and crafting never reset or consume the counter.
-- Both sides can buy secondhand gear. NPC trades are infrequent paid exchanges. Use desirability for ordinary disposal and the established 75/15/10 probabilities on departure. Expire unsold NPC listings at a fixed age.
-- Player listings persist until withdrawal or sale. Charge a listing fee and sales tax. Offer permanent capacity purchases.
-- Buyers choose the largest eligible improvement per coin and shop more often when stalled. Contracts come from a real equipment deficiency and require an equippable improvement. The guild creates the reward on delivery. Do not reserve the slot or NPC coins. Cancel on slot acquisition. Any matching item qualifies immediately.
-- Use manual purchases and fixed game prices. The reference dataset guides discovery weights. Keep introductory supplies available. Higher bases require NPC discoveries. Allow market consequences, preserving bankruptcy recovery.
-- Expose personal sales, expenditure, transfer and craft records, views, watchlists, currency price and supply history, levels, skills and gear use. Keep exact demand, wallets and individual valuations hidden.
-
-## Equipment language
-
-Use familiar RPG stat names and actual units for every player-facing modifier, including contract thresholds, filters, tier ranges and history. Keep the existing save keys stable. Each stored speed point represents 5% increased attack and cast speed before support bonuses. Critical Strike Rating contributes to average damage and does not represent a literal chance to crit.
-
-## Storefront feedback
-
-Before listing, show personal costs and up to three of the player's actual storefront sales of the same base and rarity, with their rolls. Let the player choose the asking price using the M9.1 appraisal. Show the profit or loss at the player's own asking price, counting the coin equivalent of consumed supplies, all listing fees and sale tax.
-
-Sample comments from real visits only. A shopper who would buy given sufficient funds may watch. Someone who would decline even with sufficient funds can distinguish price from lack of improvement. Incompatible weapon users and underlevel shoppers stay silent. Comments quote the observed price. Sampling uses item identity and shopper name independently of the crafting and expedition random streams.
-
-A price edit costs the same nonrefundable fee as a fresh listing. It keeps item history, listing age and recent comments, and starts fresh view and watch counts. Withdrawal never refunds earlier fees. Only completed sales incur sales tax. The initial tuning keeps five comments per listing, spaces them at least 45 seconds apart and samples about one in forty first visits before eligibility checks.
-
-## M9 workshop and storage
-
-- The workshop opens the forge, market, guild contracts, stash and adventurer directory. Orbs act directly on the forge item.
-- Each stash tab holds twenty items in a four-column grid. Currency is separate. Reorganizing or swapping player gear preserves ownership, history and transfers. Locks prevent crafting, sale, delivery and destruction.
-- Prototype tuning sets the next tab price at 250 coins per existing equipment tab. Stored gear counts toward bankruptcy recovery. Reserve the last starting scroll for Awakening when the blank base is in storage.
-
-## M9.1 forge appraisal
-
-The gold marker shows the rounded median of affordable whole-coin offers from adventurers who could equip the item and benefit from it. Blank gear and rolls with no paying buyers show zero. Bound items have no scale. Pricing remains manual.
-
-The right edge compares every legal combination of three prefixes and three suffixes at their highest available tier and value for this base and item level, regardless of current rarity. Take the largest median across those combinations. For this theoretical comparison assume sufficient funds and level, retaining builds, equipment and spending preferences. A niche roll can attract a different audience and exceed that benchmark. In that case pin the marker at the right edge and keep the actual estimate visible.
-
-## M9.2 base supply
-
-Town Stock carries the ten Worn bases at item level 1. Worn is the presentation of the starter tier. Preserve underlying base keys and past records for save compatibility. The guild accepts the corresponding field base under the same contract conditions.
-
-Higher-level blank bases come exclusively from adventurer discoveries in Field Finds. Group offers by base and item level, pay the named seller and use one transfer. Forge, Town Stock and Field Finds each open directly from the workshop. Market contains Storefront and Exchange. The Exchange still handles orbs and secondhand equipment.
-
-## M10.1 inventory-driven crafting
-
-Equipment purchases go to the selected stash tab, falling back to the first tab with room. Show capacity and purchase feedback without leaving the shop. Full equipment storage blocks purchases of gear only. Secondhand purchases follow the same rule, including binding on the last transfer.
-
-Currency is separate. Allow manual quantity selection from the Exchange and Currency tab. Check the whole order before spending, pay each supplying adventurer for their units and use merchant fallback for introductory orbs. The opening scrolls can buy the base and Awakening in either order.
-
-The forge shows compatible orbs in color when owned and grayscale when depleted. Tap to spend one owned orb, hold for details. No purchases on the forge screen. After selling, listing or storing, the player explicitly browses the stash to select another piece.
-
-## M11 world progression
-
-- All adventurers earn their own passage. World victories are permanent, and earlier bosses remain available. Each queue preserves arrival order with first clears ahead of repeat attempts. All eligible adventurers participate up to party capacity.
-- Each boss has a separate shared cooldown of 24 world hours, including time away. Every winner independently rolls 5% for its account-bound unique. A better copy can replace an existing copy. Relics cannot circulate or be modified and are destroyed on replacement or departure.
-- Death costs XP within the current level only. Challengers continue adventuring and can return after improvement. Failed defenses affect shopping and contract requests. The Artificer helps through ordinary trade and contracts.
-- Prototype tuning includes six regions, ten party slots, one minute to assemble an initial undersized party and a 12-minute world day. Retry after gaining a level, 10% gear score or 15 resistance points in the relevant element. Region gates constrain levels and field finds. A clear adds two potential field levels within the new cap. Relics aid combat but do not raise the raw gear ceiling for XP.
-
-## M12 adventurer classes
-
-| Class | Damage attributes | Weapon setup | Defenses |
-| --- | --- | --- | --- |
-| Knight | Strength | Sword and shield | Armour |
-| Sorcerer | Intelligence | Wand and spellbook | Ward |
-| Battlemage | Intelligence and Strength | Spirit battle axe | Ward and Armour |
-| Ranger | Dexterity | Bow and quiver | Dodge |
-| Rogue | Dexterity and Strength | Two daggers | Dodge and Armour |
-| Monk | Intelligence and Dexterity | War staff | Dodge and Ward |
-
-The Artificer remains the only crafter. New arrivals randomly select a class, then a skill and compatible supports. The active skill identifies the class in saves. Buyers can upgrade either hand separately. The battle axe and staff occupy both hands, so those profiles show nine pieces at full equipment. Rogue upgrades compare both daggers. Coats, robes and jerkins match Armour, Ward and Dodge respectively. M12.1 expands these families to all classes. Other wearable slots are shared.
-
-Prototype assumptions include equal class chances, an unarmed encounter damage penalty, Ward as extra effective health and Dodge as average avoidance. These values need playtesting. M11 characters with gear or campaign milestones retain their skills. Legacy Sorcerer shields are inactive until replaced by a spellbook. Idle, unequipped adventurers can take new classes during migration.
-
-## M12.1 armor effectiveness
-
-Weapons and offhands remain class-specific. Body armor checks item level requirements and compares the base attributes to the wearer's primary attributes. All matched gives 100%, one of two gives 66%, none gives 33%. A single-attribute class receives 100% from a dual base containing its attribute. Affixes never change the match. The original rolls remain intact for later owners. The same match scales the piece’s stats, XP strength and marginal gear score.
-
-Runebound mail pairs Strength and Intelligence, Brigand vest pairs Strength and Dexterity, and Mistweave garb pairs Intelligence and Dexterity. The current generic helms, gloves, boots and accessories remain universal. As a tuning choice, each introductory hybrid shares its corresponding single base’s field drop allocation, and a second piece offsets the lone-item boss penalty in proportion to its match.
-
-## M12.2 glyph names
-
-Use the nine names in CRAFTING.md throughout the game. Keep the existing internal identifiers, crafting rules, art, prices, weights and save format. Translate legacy purchase entries and crafting events only for display.
-
-## M13.1 crafting costs
-
-Set fixed glyph costs according to the value of the crafting action. Keep week-four scarcity weights, merchant fallback, fees and player control over pricing. Track pre-update inventory separately until used, oldest first. Keep the original investment on existing gear and preserve transaction records. The Forge shows the cost attributed to the next use. See ECONOMY.md for experimental prices and benchmarks.
 
 ## M14 implementation notes
 

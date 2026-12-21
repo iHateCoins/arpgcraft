@@ -1,8 +1,8 @@
-import { classes, skills, type Buyer } from "./characters.ts";
+import { classes, skills, type Build } from "./characters.ts";
 import type { Hero } from "./run.ts";
 import { profile } from "./run.ts";
-type Skill = Buyer["skill"];
-type Support = Buyer["links"][number];
+type Skill = Build["skill"];
+type Support = Build["links"][number];
 const names = {
   Might: "Strength",
   Focus: "Intelligence",

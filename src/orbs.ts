@@ -1,104 +1,69 @@
 import { band, draw, pool, type Item } from "./items.ts";
 
-// Fixed M13.1 coin prices. The historical rarity weights stay in adventure.ts.
-// Keep M12.2 unit costs for unused glyphs bought before the price change.
+// Fixed run-shop prices. Only the first three are ever for sale.
 export const orbs = [
   {
     id: "awaken",
     name: "Enchantment Glyph",
-    formerName: "Awakening",
     cost: 5,
-    previousCost: 5,
     effect: "Make magic with one modifier.",
   },
   {
     id: "add",
     name: "Enhancement Glyph",
-    formerName: "Echo",
     cost: 3,
-    previousCost: 17,
     effect: "Fill the open magic slot.",
   },
   {
     id: "reroll",
     name: "Re-enchantment Glyph",
-    formerName: "Flux",
     cost: 3,
-    previousCost: 33,
     effect: "Reroll magic gear with a prefix, a suffix, or both.",
   },
   {
     id: "elevate",
     name: "Silver Enhancement Glyph",
-    formerName: "Ascension",
     cost: 7,
-    previousCost: 167,
     effect: "Keep magic rolls and add one. Becomes rare.",
   },
   {
     id: "ignite",
     name: "Golden Enchantment Glyph",
-    formerName: "Sunfire",
     cost: 19,
-    previousCost: 25,
     effect: "Make rare with 4–6 modifiers.",
   },
   {
     id: "reforge",
     name: "Golden Re-enchantment Glyph",
-    formerName: "Tempest",
     cost: 11,
-    previousCost: 250,
     effect: "Replace all rare rolls with 4–6 new ones.",
   },
   {
     id: "extend",
     name: "Golden Enhancement Glyph",
-    formerName: "Crown",
     cost: 16,
-    previousCost: 3660,
     effect: "Add one rare modifier.",
   },
   {
     id: "remove",
     name: "Nullification Glyph",
-    formerName: "Eclipse",
     cost: 9,
-    previousCost: 1042,
     effect: "Erase one random rare modifier.",
   },
   {
     id: "polish",
     name: "Prismatic Enchantment Glyph",
-    formerName: "Prism",
     cost: 24,
-    previousCost: 53125,
     effect: "Reroll every value within its tier.",
   },
 ] as const;
-// Only translate material fields in pre-M12.2 records. Leave saved text intact.
-export function glyphHistory(record: string, kind: "craft" | "purchase") {
-  const pattern =
-    kind === "craft"
-      ? /^([A-Za-z]+)(?= · \d+ · )/
-      : /^(?:\S+ · (?:\d+ × )?)([A-Za-z]+)(?= · \d+ (?:coins?|scrolls?)$)/;
-  return record.replace(pattern, (prefix, old) => {
-    const glyph = orbs.find((o) => o.formerName === old);
-    return glyph ? prefix.slice(0, -old.length) + glyph.name : prefix;
-  });
-}
 export type Orb = (typeof orbs)[number];
-export type Stock = Partial<Record<Orb["id"], number>>;
-export function nextGlyphCost(stock: Stock, orb: Orb): number {
-  return stock[orb.id] ? orb.previousCost : orb.cost;
-}
 export function rarity(it: Item) {
   if (it.unique) return "Unique";
   return it.rare ? "Rare" : it.mods.length ? "Magic" : "Normal";
 }
 export function accepts(it: Item, orb: Orb) {
-  if (it.locked || it.unique || (it.book && it.book.owner !== "Artificer"))
-    return false;
+  if (it.unique) return false;
   const r = rarity(it);
   switch (orb.id) {
     case "ignite":
@@ -124,16 +89,12 @@ export function applyOrb(
   it: Item,
   orb: Orb,
   random: () => number,
-  legacy = false,
 ): Item {
-  if (it.book?.owner !== "Artificer")
-    throw Error("Only the Artificer can craft");
   if (!accepts(it, orb)) throw Error("Incompatible glyph");
   const next = {
     ...it,
-    crafted: true,
     mods: [...it.mods],
-    spent: it.spent + (legacy ? orb.previousCost : orb.cost),
+    spent: it.spent + orb.cost,
   };
   switch (orb.id) {
     case "awaken":

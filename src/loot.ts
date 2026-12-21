@@ -134,13 +134,13 @@ export function decision(
   job: ClassName,
   rules: Rule[],
 ) {
-  if (it.unique || it.locked || it.starter) return "Keep";
+  if (it.unique || it.starter) return "Keep";
   return rules.find((r) => match(it, r, job))?.action ?? "Keep";
 }
 export const value = (it: Item & { starter?: boolean }) =>
-  it.starter || it.locked ? 0 : it.unique ? 20 : 2 + it.mods.length;
+  it.starter ? 0 : it.unique ? 20 : 2 + it.mods.length;
 export function recover(it: Piece, random: () => number, w?: Workshop) {
-  if (it.starter || it.locked) return -1;
+  if (it.starter) return -1;
   const quality = rarity(it);
   const boost = w?.tree
     ? Number(owns(w, "scrap")) * 0.05 + Number(owns(w, "salvage")) * 0.1
@@ -182,7 +182,6 @@ export function destroy(w: Workshop, id: number, random: () => number) {
 export function eligible(it: Item, i: number) {
   return (
     !!materials[i] &&
-    !it.locked &&
     rarity(it) === "Magic" &&
     pool({ ...it, mods: [] }).some((m) => materials[i].stats.includes(m.stat))
   );
@@ -209,7 +208,6 @@ export function infuse(
     next.mods.push(m);
   }
   it.mods = next.mods;
-  it.crafted = true;
   w.materials[i]--;
   return true;
 }

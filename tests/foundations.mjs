@@ -14,7 +14,6 @@ test("grades preserve fixed properties and identity through crafting", () => {
           make,
           mods: [],
           spent: 0,
-          book: { owner: "Artificer" },
         };
         names.add(itemName(it));
         const magic = applyOrb(it, orbs[0], () => 0.2);

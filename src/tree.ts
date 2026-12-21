@@ -5,12 +5,12 @@ import {
   skills,
   skillNames,
   supports,
-  type Buyer,
+  type Build,
   type ClassName,
 } from "./characters.ts";
 import type { Workshop, Piece } from "./run.ts";
-type Skill = Buyer["skill"];
-type Support = Buyer["links"][number];
+type Skill = Build["skill"];
+type Support = Build["links"][number];
 export type Exclusions = {
   classes: ClassName[];
   skills: Skill[];

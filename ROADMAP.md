@@ -29,27 +29,4 @@
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
-## Marketplace history through M13.1
-
-| Phase | Completion check |
-| --- | --- |
-| M1 Reference | Reproducible week-four data import with coverage and missing-data report |
-| M2 Items | Initial engine tested for bases, tiers, families and requirements. Expand coverage in M12. |
-| M3 Currency | Nine consumables and rare crafting tested. Temporary merchant supply until M5–M6. |
-| M4 Characters | 500 generated profiles, skill links, ten-slot comparisons and public filters tested |
-| M5 Adventure | Gear-driven XP, weighted discoveries, turnover and offline parity tested. See SIMULATION.md. |
-| M6 Trade | Ownership, self-found gear, paid resale, manual exchange and guild contracts tested. See DECISIONS.md. |
-| M7 Balance | Compared five strategies across five seeds, including a 30-day pause and restart. See SIMULATION.md. |
-| M8 Save reliability | IndexedDB migration, paged history, backup import and export, checkpoint recovery and large save tests complete in Chromium. |
-| M9 Interface | Illustrated workshop, forge and stash tested in mobile Chromium at 320 and 390 px. Physical iPhone verification remains open. |
-| M9.1 Pricing | Forge, listing and price changes share a median estimate and perfect-roll benchmark. |
-| M9.2 Supply | Separate Town Stock and Field Finds screens, Worn starter art and grouped adventurer offers. |
-| M9.3 Navigation | Forge, Town Stock and Field Finds are peer destinations on the workshop screen. |
-| M10 Inventory | Search, locks, tabs and swaps shipped with M9. Review repeat crafting and stash costs in playtesting. Offline install verification remains open. |
-| M10.1 Crafting sessions | Stash delivery, bulk currency orders, compatible orb display and manual selection after each craft. |
-| M11 World progression | Six personal trials and shared bosses, regional supplies, gear score, recovery contracts, bound relics, map and reports. Tune first-clear pacing during playtesting. |
-| M11 follow-up · Advanced | Test each advanced material against eligible content |
-| M12 Classes | Six classes, 29 bases, class-specific modifiers, contract checks and six-region reachability tested. Monitor sale rates and hybrid progression during playtesting. |
-| M12.1 Armor | Single and dual attribute body bases, class match percentages, effective stats, scoring and shop guidance. |
-| M12.2 Glyphs | Rename nine crafting materials and preserve stock and transaction history. |
-| M13.1 Glyph costs | Fixed prices, investment display, old inventory accounting and repeatable simulations. |
+The marketplace milestones M1–M13.1 are recorded in the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/blob/85ec5457939c568a9fa44f81a5ef3759b1b25310/ROADMAP.md).

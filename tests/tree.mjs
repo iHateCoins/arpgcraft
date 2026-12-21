@@ -126,7 +126,7 @@ test("Retirement clears all equipment and supplies but keeps rules", () => {
   for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, "Copper ring"));
   assert.ok(!r.purchase(w, "Copper ring"));
   const gear = structuredClone(w.hero.gear[0]);
-  gear.id = gear.book.id = ++w.serial;
+  gear.id = ++w.serial;
   w.overflow.push(gear);
   assert.ok(r.rotate(w, gear.id));
   w.materials[1] = 3;
@@ -150,7 +150,7 @@ test("capacity upgrades collect overflow, purchases and legacy migration", () =>
   r.recruit(w, 0);
   for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, "Copper ring"));
   const extra = structuredClone(w.stash[0]);
-  extra.id = extra.book.id = ++w.serial;
+  extra.id = ++w.serial;
   w.overflow.push(extra);
   buy(w, "purse", "chest", "bargain");
   assert.equal(w.overflow.length, 0);

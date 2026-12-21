@@ -61,7 +61,7 @@ import {
   runCompatible,
   evaluateRun as evaluate,
   roleOf,
-  type Buyer,
+  type Build,
 } from "./characters.ts";
 import {
   bases,
@@ -78,7 +78,7 @@ import { accepts, applyOrb, orbs } from "./orbs.ts";
 import { zones, regions, activeZone, maxTier } from "./campaign.ts";
 export { zones } from "./campaign.ts";
 export type Piece = Item & { id: number; starter: boolean };
-type Candidate = Pick<Buyer, "name" | "skill" | "links">;
+type Candidate = Pick<Build, "name" | "skill" | "links">;
 export type Hero = Candidate & {
   level: number;
   gear: Piece[];
@@ -123,9 +123,9 @@ type Report = {
   receipts?: Receipt[];
   remaining?: number;
   log?: RecordStats;
-  skill?: Buyer["skill"];
-  links?: Buyer["links"];
-  support?: Buyer["links"][number];
+  skill?: Build["skill"];
+  links?: Build["links"];
+  support?: Build["links"][number];
   name: string;
   zone: number;
   dead: boolean;
@@ -346,7 +346,6 @@ function piece(
     level: catalogue[base].level,
     spent: 0,
     mods: [],
-    book: { id, owner: "Artificer", left: 0, events: [] },
   };
 }
 export function recruit(w: Workshop, i: number) {
@@ -382,7 +381,7 @@ export function starterHero(
 type Combat = NonNullable<ReturnType<typeof evaluate>>;
 // Five skills already scale inside evaluate. Keep these bonuses local to expeditions.
 export const techniques: Record<
-  Buyer["skill"],
+  Build["skill"],
   { text: string; bonus: (v: Combat) => number }
 > = {
   Cleave: {
@@ -442,7 +441,7 @@ export const techniques: Record<
     bonus: (v) => 1 + Math.floor(v.rolls.Dexterity / 3),
   },
 };
-function legalSet(skill: Buyer["skill"], links: Buyer["links"]) {
+function legalSet(skill: Build["skill"], links: Build["links"]) {
   return (
     Array.isArray(links) &&
     links.length <= 5 &&
@@ -458,10 +457,10 @@ export function profile(h: Hero, gear = h.gear) {
     )
   )
     return null;
-  const b = { ...h, gear, coins: 0, thrift: 0 };
+  const b = { ...h, gear };
   const v = evaluate(b);
   if (!v) return null;
-  const has = (s: Buyer["links"][number]) => h.links.includes(s),
+  const has = (s: Build["links"][number]) => h.links.includes(s),
     spec = classes[roleOf(b)];
   const armed = spec.hands.every(
     (slot) =>
@@ -1143,7 +1142,6 @@ export function readRun(raw: string): Workshop {
       it.id > w.serial ||
       ids.has(it.id) ||
       !bases.includes(it.base) ||
-      it.book?.owner !== "Artificer" ||
       (it.unique !== undefined &&
         (!relics.includes(it.unique) || it.base !== "Copper ring")) ||
       !nat(it.spent) ||

@@ -1,9 +1,9 @@
 import { attack, duel, moves, riposteScale, type Zone } from "./campaign.ts";
-import type { Buyer } from "./characters.ts";
+import type { Build } from "./characters.ts";
 import type { Fight, Hero, profile } from "./run.ts";
 type Stats = NonNullable<ReturnType<typeof profile>>;
 
-type Skill = Buyer["skill"];
+type Skill = Build["skill"];
 type Damage = "physical" | "fire" | "cold" | "lightning";
 type Enemy = {
   id: number;

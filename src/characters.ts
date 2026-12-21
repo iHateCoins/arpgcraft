@@ -1,11 +1,9 @@
 import { resistValue, speedPercent } from "./affixes.ts";
-import type { Finds } from "./adventure.ts";
 import {
   catalogue,
   foundation,
-  required,
-  bodyDefense,
-  armorTraits, armorStyle, type ArmorStyle,
+  armorStyle,
+  type ArmorStyle,
   type Slot,
   type Base,
   type Item,
@@ -149,39 +147,15 @@ export const supports = {
 } as const;
 type Skill = keyof typeof skills;
 type Support = keyof typeof supports;
-export type Buyer = {
+export type Build = {
   name: string;
   skill: Skill;
   links: Support[];
   level: number;
-  coins: number;
   gear: Item[];
-  thrift: number;
-  xp?: number;
-  cleared?: number;
-  trial?: number;
-  deaths?: number;
-  setback?: {
-    region: number;
-    level: number;
-    score: number;
-    resist: number;
-    stat: "FireRes" | "ColdRes" | "LightningRes";
-    stage: "trial" | "boss";
-  };
-
-  veteran?: number;
-  finds?: Finds;
 };
 export const skillNames = Object.keys(skills) as Skill[];
-export const roleOf = (b: Buyer) => skills[b.skill].role;
-const byRole = classNames.map((name) =>
-  skillNames.filter((n) => skills[n].role === name),
-);
-export function pickSkill(random: () => number) {
-  const options = byRole[Math.floor(random() * byRole.length)];
-  return options[Math.floor(random() * options.length)];
-}
+export const roleOf = (b: Pick<Build, "skill">) => skills[b.skill].role;
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
 export const classArmor: Record<ClassName, ArmorStyle> = {
   Knight: "Plate", Battlemage: "Chain", Sorcerer: "Cloth",
@@ -192,19 +166,6 @@ export function runCompatible(role: ClassName, base: Base) {
   const slot = catalogue[base].slot;
   return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
 }
-// The archived marketplace uses its original fit and trading rules.
-export function compatible(role: ClassName, base: Base) {
-  const slot = catalogue[base].slot;
-  return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
-}
-// Count the wearer's primary attributes, never the affixes rolled on the item.
-export function effectiveness(role: ClassName, base: Base) {
-  const traits = armorTraits[base];
-  if (!traits) return compatible(role, base) ? 100 : 0;
-  const primary = classes[role].primary;
-  const matches = primary.filter((stat) => traits.includes(stat)).length;
-  return matches === primary.length ? 100 : matches === 1 ? 66 : 33;
-}
 export function fittedSlot(slot: Slot) {
   return slot === "shield" || slot === "book" || slot === "quiver"
     ? "offhand"
@@ -212,93 +173,8 @@ export function fittedSlot(slot: Slot) {
 }
 export const capacityFor = (slot: Slot) =>
   slot === "ring" || slot === "dagger" ? 2 : 1;
-export function migrateClasses(buyers: Buyer[], seed: number, client?: string) {
-  const generated = generate(seed);
-  for (const [i, b] of buyers.entries()) {
-    if (
-      !generated[i] ||
-      b.name === client ||
-      b.gear.length ||
-      b.trial !== undefined ||
-      b.cleared ||
-      b.setback
-    )
-      continue;
-    b.skill = generated[i].skill;
-    b.links = generated[i].links;
-  }
-}
-export const population = 500;
-const roots =
-  "Alder Ash Briar Cinder Crow Dawn Dusk Ember Fen Flint Frost Glen Hart Ivy Jade Lark Moss Oak Pine Reed Rose Sable Sage Snow Thorn".split(
-    " ",
-  );
-const endings =
-  "arrow bloom brook crest fall fern flame glade hearth light mark mist peak ridge rune shade song stone vale wing".split(
-    " ",
-  );
-
-// One independent socket group. The active socket is always first.
-export function sockets(b: Buyer) {
-  return [
-    { name: b.skill, color: skills[b.skill].color, role: "Active" },
-    ...b.links.map((name) => ({
-      name,
-      color: supports[name],
-      role: "Support",
-    })),
-  ];
-}
-export function generate(seed: number, prior: Buyer[] = []) {
-  let state = (seed ^ 0x85ebca6b) >>> 0;
-  const random = () =>
-    (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const pick = (n: number) => Math.floor(random() * n);
-  const names = roots.flatMap((a) => endings.map((b) => a + b));
-  const taken = new Set(prior.map((b) => b.name));
-  const free = names.filter((n) => !taken.has(n));
-  return Array.from({ length: population }, (_, i): Buyer => {
-    const old = prior[i];
-    const skill = old?.skill ?? (i === 0 ? "Cleave" : pickSkill(random));
-    const options: Support[] = skills[skill].options.slice(0, 3);
-    const links: Support[] = [];
-    const size = 1 + pick(3);
-    while (links.length < size)
-      links.push(...options.splice(pick(options.length), 1));
-    return {
-      name: old?.name ?? free.splice(pick(free.length), 1)[0],
-      skill,
-      links,
-      level: old?.level ?? 1 + pick(5),
-      coins: old?.coins ?? 18 + pick(32),
-      gear: old?.gear ?? [],
-      thrift: 0.8 + random() * 0.4,
-    };
-  });
-}
-export function evaluate(b: Buyer, gear = b.gear) {
-  const v = measure(b, gear, false);
-  if (!v) return null;
-  // Scale only the chest's marginal gear score, including its interactions
-  // with the rest of the build. Combat stats already use scaled rolls.
-  let total = v.rawScore;
-  if (v.partial) {
-    const without =
-      measure(
-        b,
-        gear.filter((it) => it !== v.partial),
-        true,
-      )?.rawScore ?? 0;
-    const maximum = measure(b, gear, true)?.rawScore ?? total;
-    total = without + (maximum - without) * v.fraction;
-  }
-  return { ...v, gearScore: Math.floor(total + 1e-9) };
-}
-export function evaluateRun(b: Buyer) {
-  const v = measure(b, b.gear, true, true);
-  return v && { ...v, gearScore: Math.floor(v.rawScore + 1e-9) };
-}
-function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
+// Combine rolls, bases and supports into the raw numbers a champion fights with.
+export function evaluateRun(b: Build) {
   const v = {
     Dexterity: 0,
     Ward: 0,
@@ -325,26 +201,16 @@ function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
     find = 0;
   let hit = 3,
     block = 3;
-  let strengthOfGear = 0,
-    xpStrength = 0;
-  let partial: Item | undefined,
-    fraction = 1;
+  let strengthOfGear = 0;
   const bodyStats = { Guard: 0, Ward: 0, Dodge: 0 };
   const seen = new Map<string, number>();
-  for (const item of gear) {
+  for (const item of b.gear) {
     const d = catalogue[item.base];
-    if (expedition ? !runCompatible(role, item.base) : required(item) > b.level) return null;
-    // Keep old shield provenance until a spellbook replaces it. No usable stats.
-    if (
-      !compatible(role, item.base) &&
-      !(role === "Sorcerer" && d.slot === "shield" && b.gear.includes(item))
-    )
-      return null;
+    if (!runCompatible(role, item.base)) return null;
     const slot = fittedSlot(d.slot);
     const count = (seen.get(slot) ?? 0) + 1;
     if (count > capacityFor(d.slot)) return null;
     seen.set(slot, count);
-    if (role === "Sorcerer" && d.slot === "shield") continue;
     const base = foundation(item);
     if (hands.has(d.slot)) {
       if (d.slot === "shield") block = base.rating;
@@ -352,19 +218,13 @@ function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
       else hit += base.damage;
     }
     const body = d.slot === "body";
-    const scale = body && !full ? effectiveness(role, item.base) / 100 : 1;
-    if (scale < 1) {
-      partial = item;
-      fraction = scale;
-    }
     if (base.defense && d.slot !== "shield" && d.slot !== "book")
-      bodyStats[base.defense] += base.rating * scale;
+      bodyStats[base.defense] += base.rating;
     let power = base.damage + base.rating;
-    quantity += base.quantity * scale;
-    find += base.find * scale;
+    quantity += base.quantity;
+    find += base.find;
     for (const m of base.implicit ? [base.implicit, ...item.mods] : item.mods) {
-      const value =
-        (m.stat.endsWith("Res") ? resistValue(m.value) : m.value) * scale;
+      const value = m.stat.endsWith("Res") ? resistValue(m.value) : m.value;
       if (
         body &&
         (m.stat === "Guard" || m.stat === "Dodge" || m.stat === "Ward")
@@ -373,31 +233,14 @@ function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
       else v[m.stat] += value;
       power += m.value;
     }
-    strengthOfGear += power * scale;
-    if (item.relic === undefined) xpStrength += power * scale;
+    strengthOfGear += power;
   }
-  // Innate attributes let specialists equip their own weapons. A heavy shield
-  // may depend on strength from other pieces. Never count its own bonus.
   const attributes = {
     Might: b.level + v.Might,
     Focus: b.level + v.Focus,
     Dexterity: b.level + v.Dexterity,
   };
   for (const stat of spec.primary) attributes[stat] += 3;
-  if (!expedition) for (const item of gear) {
-    const d = catalogue[item.base];
-    const grade = foundation(item).grade;
-    const need = !hands.has(d.slot) ? 0 : grade >= 2 ? [0, 0, 15, 26, 37, 48, 59][grade] : d.level >= 3 ? 5 : 0;
-    if (!need || !compatible(role, item.base)) continue;
-    const needs = d.slot === "shield" ? (["Might"] as const) : spec.primary;
-    for (const attr of needs)
-      if (
-        attributes[attr] -
-          (item.mods.find((m) => m.stat === attr)?.value ?? 0) <
-        need
-      )
-        return null;
-  }
   const has = (s: Support) => Number(b.links.includes(s));
   const caster = warded;
   const boost = 1 + 0.45 * has("Bulwark");
@@ -460,64 +303,19 @@ function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
         ),
       ),
   );
-  const score = fit + (b.setback ? resists[b.setback.stat] * 0.7 : 0);
   return {
     rolls: v,
     quantity,
     find,
     baseHit: hit + primary + element + extra,
-    offense,
-    defense,
     sustain,
-    score,
-    rawScore,
-    xpStrength,
-    partial,
-    fraction,
+    gearScore: Math.floor(rawScore + 1e-9),
     hp,
-    armed: seen.has(spec.hands[0]),
-    armour: guard,
     ward,
     dodge,
     evasion,
     mitigation,
     attributes,
     resists,
-    physical: role === "Sorcerer" ? 0 : caster ? offense / 2 : offense,
-    spell: caster ? (role === "Sorcerer" ? offense : offense / 2) : 0,
   };
-}
-
-export function priceLimit(b: Buyer, gain: number) {
-  return Math.min(b.coins, (12 + gain * 2) * b.thrift);
-}
-
-export function upgrade(b: Buyer, item: Item, price: number, gift = false) {
-  if (price > b.coins || (!gift && price < 1) || required(item) > b.level)
-    return null;
-  const slot = catalogue[item.base].slot;
-  if (!compatible(roleOf(b), item.base)) return null;
-  const matching = b.gear.filter(
-    (g) => fittedSlot(catalogue[g.base].slot) === fittedSlot(slot),
-  );
-  const duplicate =
-    item.relic === undefined
-      ? undefined
-      : b.gear.find((g) => g.relic === item.relic);
-  const choices = duplicate
-    ? [duplicate]
-    : matching.length < capacityFor(slot)
-      ? [undefined]
-      : matching;
-  const before = measure(b, b.gear, false)?.score ?? 0;
-  let best: { gear: Item[]; old: Item | undefined; gain: number } | null = null;
-  for (const old of choices) {
-    const gear = b.gear.filter((g) => g !== old).concat(item);
-    const next = measure(b, gear, false);
-    if (!next) continue;
-    const gain = next.score - before;
-    if (gain > 0 && price <= priceLimit(b, gain) && (!best || gain > best.gain))
-      best = { gear, old, gain };
-  }
-  return best;
 }

@@ -135,53 +135,6 @@ With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, 
 
 See [the design](M14.md) and [roadmap](ROADMAP.md). Run `node tools/campaign.mjs 120` to compare single enchantments, further crafting and full tree investment across the campaign. All three policies evaluate upgrades against the next zone and sell surplus items. See [seeded trials](BALANCE.md) for progression tests.
 
-## Archived marketplace prototype · M13.1
+## Archived marketplace prototype
 
-The following instructions apply only to the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/tree/85ec5457939c568a9fa44f81a5ef3759b1b25310).
-
-The Forge shows how many coins each glyph adds to your investment. Hold a glyph for details. Previously purchased stock is used first at its original cost. Applying a glyph consumes inventory without charging you again.
-
-Weapons and offhands are class-specific. All classes can wear any body armor at the required level. Select a class in Town Stock or Field Finds to see its percentages, or inspect a piece for the complete breakdown.
-
-Choose a class in Town Stock or Field Finds to see its weapon setup, attributes, defenses and compatible bases. Try Ranger for a bow, quiver and jerkin. In Adventurers, combine the Class and Status filters to find recovering buyers. Inspect a profile to see the effects of equipment. See [class rules](DECISIONS.md#m12-adventurer-classes) for all six loadouts.
-
-Open World Map in the workshop to see the current objective. Equip adventurers through contracts or storefront sales. Help them pass the Wolf Den and defeat Gorath with complementary weapons, life and fire resistance. Check a region’s Adventurers list and filter by Recovering to see individual retry goals. Each victory raises the winners’ field supply potential. The first victory and most recent battle record the gear worn, with ✦ marking new player crafts.
-
-M10.1 saves keep existing levels and gear. Each adventurer begins the new campaign in the Borderlands. Use Menu → Export backup before switching browser or origin, then import it from the same menu.
-
-With Node 24, run `npm ci`, then `npm run dev`. Run `npm test` for the headless simulation checks and `npm run build` for strict type checking and the static dist folder. Serve dist under any path.
-
-Open Town Stock and buy a Worn base with one scroll. Tap Browse Stash, open Currency and buy an Enchantment Glyph with your second scroll. Switch back to Equipment, select the base and tap To Forge. Tap the colored glyph to craft. Hold for details. Deliver a qualifying roll or sell to the merchant. Save enough to pay the listing fee.
-
-Town Stock, Field Finds and secondhand purchases go to the active equipment tab or the first tab with room. The shop stays open. Buy glyphs individually or in bulk through Stash → Currency or Market → Exchange. The forge only shows compatible glyphs. Gray means out of stock. Selling, listing or storing an item leaves an empty anvil. Tap Browse Stash to choose the next item.
-
-Read the gold diamond on the forge scale for the current estimated median before fees. A blank base starts at zero. Perfect roll shows the highest theoretical median for this base at its item level. Ask less for a quicker sale or try a higher price if you can wait. The listing and repricing dialogs show the same guide.
-
-Use Stash at the forge to put an item away. Tap the chest in the workshop to retrieve or swap it. Tap the selected item for details. The + button manages tabs. Currency takes no equipment space.
-
-This slice uses provisional gameplay values, 32 bases, one work slot, 500 generated buyers and a rotating order. Every five minutes expeditions earn coins, find supplies and grant XP to sufficiently equipped buyers. Reopening the game settles missed events. Saves are local to the browser origin and may change during alpha.
-
-See [design](GAME_DESIGN.md), [crafting](CRAFTING.md), [economy](ECONOMY.md), [simulation](SIMULATION.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [milestones](ROADMAP.md).
-
-Only introductory bases are unlimited. Look under Field Finds for bases above item level 1. Filter by base or sort by lowest price. Each row groups identical offers and names the adventurer who receives the coins. Reserve 5 more coins if you have no starting glyph. Inspect the tier, side and numeric range after rolling. If you cannot afford another opening cycle and have no usable gear in the forge, stash or listings, the merchant supplies recovery scrolls, accounting for stored starter glyphs.
-
-The historical [week-four calibration](reference/COVERAGE.md) sets relative glyph weights. Unit prices follow the [crafting balance tests](ECONOMY.md). The prototype does not fetch prices or expose hidden odds.
-
-Use Adventurers to browse the roster by skill, support, level and equipped items. Open a profile for its socket colors and modifiers. Try listing a Worn Ring, then filter by Worn Ring to see who equipped it. Characters begin with no enchanted equipment. Inspect Field Finds after the first expedition for higher item levels. A purchase can close a guild order before you deliver. Only you can craft.
-
-Run `node tools/balance.mjs` with Node 24.2+ for the five-seed [production and pause trials](SIMULATION.md#m7-production-and-pause-trials). The artwork lives in src/images with sprite positions in src/art.ts. The anvil responds to a successful glyph use once, respects reduced motion and has no idle animation.
-
-### M7.3 storefront
-
-Enter an asking price to preview proceeds and profit after all fees. Compare up to three recent personal sales of that base and rarity. In Storefront, read shoppers' comments at the prices they saw. Change price charges another listing fee. Open Recent sales to see the buyer, equipment replaced and profit breakdown. Earlier saves retain their ledger, with detailed receipts starting at M7.3.
-
-### Saves and recovery
-
-M8 uses IndexedDB. When first launched in the same browser profile and origin, it migrates an accessible M7.3 save automatically. Different downloaded file paths may have isolated storage. Use a consistent hosted URL when possible.
-
-- Menu → Export backup downloads your current town and history as JSON. Keep a copy outside the browser.
-- Import backup asks before replacing your town. Restore checkpoint can reverse the import until the next checkpoint.
-- The game keeps one local checkpoint at startup of a new town and refreshes it on the next save after 15 minutes. A confirmed reset clears the previous town and its checkpoint.
-- If you see Unsaved, export before leaving. A stale tab cannot overwrite a newer save. Reload the stale tab to resume from the saved copy.
-
-Browser storage remains finite and can be cleared. A checkpoint shares the same browser storage as the town.
+The game began as a marketplace simulation. That code left the main branch in M20.0. The last playable version is the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/tree/85ec5457939c568a9fa44f81a5ef3759b1b25310).

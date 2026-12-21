@@ -85,10 +85,6 @@ export type Slot =
 export type Mod = { stat: Stat; value: number; tier?: number };
 export type Item = {
   make?: number;
-  locked?: boolean;
-  relic?: number;
-  crafted?: boolean;
-  book?: import("./trade.ts").RecordBook;
   unique?: string;
   base: Base;
   rare?: boolean;
@@ -98,51 +94,51 @@ export type Item = {
 };
 export const catalogue: Record<
   Base,
-  { slot: Slot; level: number; cost: number; power: number }
+  { slot: Slot; level: number; power: number }
 > = {
-  "Cinder blade": { slot: "blade", level: 1, cost: 5, power: 3 },
-  "Yew wand": { slot: "wand", level: 1, cost: 5, power: 3 },
-  "Ash buckler": { slot: "shield", level: 1, cost: 5, power: 3 },
-  "Bronze edge": { slot: "blade", level: 3, cost: 11, power: 6 },
-  "Willow rod": { slot: "wand", level: 3, cost: 11, power: 6 },
-  "Oak shield": { slot: "shield", level: 3, cost: 11, power: 6 },
-  "Iron coif": { slot: "helm", level: 1, cost: 5, power: 3 },
-  "Quilted coat": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Hide gloves": { slot: "gloves", level: 1, cost: 5, power: 3 },
-  "Trail boots": { slot: "boots", level: 1, cost: 5, power: 3 },
-  "Braided belt": { slot: "belt", level: 1, cost: 5, power: 3 },
-  "Copper ring": { slot: "ring", level: 1, cost: 5, power: 3 },
-  "Ash spellbook": { slot: "book", level: 1, cost: 5, power: 3 },
-  "Spirit battle axe": { slot: "axe", level: 1, cost: 5, power: 3 },
-  "Elm bow": { slot: "bow", level: 1, cost: 5, power: 3 },
-  "Hide quiver": { slot: "quiver", level: 1, cost: 5, power: 3 },
-  "Iron dagger": { slot: "dagger", level: 1, cost: 5, power: 3 },
-  "Oak war staff": { slot: "staff", level: 1, cost: 5, power: 3 },
-  "Linen robe": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Leather jerkin": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Star grimoire": { slot: "book", level: 3, cost: 11, power: 6 },
-  "Runic spirit axe": { slot: "axe", level: 3, cost: 11, power: 6 },
-  "Yew longbow": { slot: "bow", level: 3, cost: 11, power: 6 },
-  "Hawk quiver": { slot: "quiver", level: 3, cost: 11, power: 6 },
-  "Fang dagger": { slot: "dagger", level: 3, cost: 11, power: 6 },
-  "Sun war staff": { slot: "staff", level: 3, cost: 11, power: 6 },
-  "Astral robe": { slot: "body", level: 3, cost: 11, power: 6 },
-  "Forest jerkin": { slot: "body", level: 3, cost: 11, power: 6 },
-  "Runebound mail": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Brigand vest": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Mistweave garb": { slot: "body", level: 1, cost: 5, power: 3 },
-  "Greathelm": { slot: "helm", level: 1, cost: 5, power: 3 },
-  "Gauntlets": { slot: "gloves", level: 1, cost: 5, power: 3 },
-  "Sabatons": { slot: "boots", level: 1, cost: 5, power: 3 },
-  "Steel cuirass": { slot: "body", level: 3, cost: 11, power: 6 },
-  "Mail mitts": { slot: "gloves", level: 1, cost: 5, power: 3 },
-  "Linked greaves": { slot: "boots", level: 1, cost: 5, power: 3 },
-  "Hauberk": { slot: "body", level: 3, cost: 11, power: 6 },
-  "Silk cowl": { slot: "helm", level: 1, cost: 5, power: 3 },
-  "Handwraps": { slot: "gloves", level: 1, cost: 5, power: 3 },
-  "Slippers": { slot: "boots", level: 1, cost: 5, power: 3 },
-  "Hunter hood": { slot: "helm", level: 1, cost: 5, power: 3 },
-  "Glass pendant": { slot: "amulet", level: 1, cost: 5, power: 3 },
+  "Cinder blade": { slot: "blade", level: 1, power: 3 },
+  "Yew wand": { slot: "wand", level: 1, power: 3 },
+  "Ash buckler": { slot: "shield", level: 1, power: 3 },
+  "Bronze edge": { slot: "blade", level: 3, power: 6 },
+  "Willow rod": { slot: "wand", level: 3, power: 6 },
+  "Oak shield": { slot: "shield", level: 3, power: 6 },
+  "Iron coif": { slot: "helm", level: 1, power: 3 },
+  "Quilted coat": { slot: "body", level: 1, power: 3 },
+  "Hide gloves": { slot: "gloves", level: 1, power: 3 },
+  "Trail boots": { slot: "boots", level: 1, power: 3 },
+  "Braided belt": { slot: "belt", level: 1, power: 3 },
+  "Copper ring": { slot: "ring", level: 1, power: 3 },
+  "Ash spellbook": { slot: "book", level: 1, power: 3 },
+  "Spirit battle axe": { slot: "axe", level: 1, power: 3 },
+  "Elm bow": { slot: "bow", level: 1, power: 3 },
+  "Hide quiver": { slot: "quiver", level: 1, power: 3 },
+  "Iron dagger": { slot: "dagger", level: 1, power: 3 },
+  "Oak war staff": { slot: "staff", level: 1, power: 3 },
+  "Linen robe": { slot: "body", level: 1, power: 3 },
+  "Leather jerkin": { slot: "body", level: 1, power: 3 },
+  "Star grimoire": { slot: "book", level: 3, power: 6 },
+  "Runic spirit axe": { slot: "axe", level: 3, power: 6 },
+  "Yew longbow": { slot: "bow", level: 3, power: 6 },
+  "Hawk quiver": { slot: "quiver", level: 3, power: 6 },
+  "Fang dagger": { slot: "dagger", level: 3, power: 6 },
+  "Sun war staff": { slot: "staff", level: 3, power: 6 },
+  "Astral robe": { slot: "body", level: 3, power: 6 },
+  "Forest jerkin": { slot: "body", level: 3, power: 6 },
+  "Runebound mail": { slot: "body", level: 1, power: 3 },
+  "Brigand vest": { slot: "body", level: 1, power: 3 },
+  "Mistweave garb": { slot: "body", level: 1, power: 3 },
+  "Greathelm": { slot: "helm", level: 1, power: 3 },
+  "Gauntlets": { slot: "gloves", level: 1, power: 3 },
+  "Sabatons": { slot: "boots", level: 1, power: 3 },
+  "Steel cuirass": { slot: "body", level: 3, power: 6 },
+  "Mail mitts": { slot: "gloves", level: 1, power: 3 },
+  "Linked greaves": { slot: "boots", level: 1, power: 3 },
+  "Hauberk": { slot: "body", level: 3, power: 6 },
+  "Silk cowl": { slot: "helm", level: 1, power: 3 },
+  "Handwraps": { slot: "gloves", level: 1, power: 3 },
+  "Slippers": { slot: "boots", level: 1, power: 3 },
+  "Hunter hood": { slot: "helm", level: 1, power: 3 },
+  "Glass pendant": { slot: "amulet", level: 1, power: 3 },
 };
 export const families: Record<
   Stat,
@@ -188,24 +184,7 @@ export function band(m: Mod) {
   if (!row) throw Error("Unknown tier");
   return row;
 }
-export function required(item: Item) {
-  return Math.max(
-    catalogue[item.base].level,
-    ...item.mods.map((m) => band(m).required),
-  );
-}
 // New families keep their own weights and share the same tier ladder.
-export type Attribute = "Might" | "Focus" | "Dexterity";
-export const armorTraits: Partial<Record<Base, readonly Attribute[]>> = {
-  "Quilted coat": ["Might"],
-  "Linen robe": ["Focus"],
-  "Astral robe": ["Focus"],
-  "Leather jerkin": ["Dexterity"],
-  "Forest jerkin": ["Dexterity"],
-  "Runebound mail": ["Might", "Focus"],
-  "Brigand vest": ["Might", "Dexterity"],
-  "Mistweave garb": ["Focus", "Dexterity"],
-};
 export type ArmorStyle = "Plate" | "Chain" | "Leather" | "Cloth";
 export const armorStyle: Partial<Record<Base, ArmorStyle>> = {
   "Greathelm": "Plate",

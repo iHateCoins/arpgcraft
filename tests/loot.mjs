@@ -81,7 +81,6 @@ test("all filter conditions apply together, and tier and affix refer to the same
   for (const prop of [
     { unique: relicName },
     { starter: true },
-    { locked: true },
   ])
     assert.equal(
       decision({ ...item, ...prop }, "Knight", [rule("Sell")]),
