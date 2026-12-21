@@ -1141,3 +1141,22 @@ button.lesson,
 .training small {
   color: var(--gold);
 }
+.gain {
+  color: #a4e6a2;
+}
+.loss {
+  color: #ffb097;
+}
+.boss-face {
+  background: radial-gradient(circle at 50%, #8e452b, transparent 70%);
+  width: 145px;
+  margin: auto;
+  padding: 8px;
+}
+.boss-face .wolf {
+  display: block;
+  width: 95px;
+  height: 74px;
+  margin: auto;
+  filter: drop-shadow(0 4px 5px #140809);
+}

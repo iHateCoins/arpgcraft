@@ -72,6 +72,8 @@ export function record() {
     criticals: 0,
     dodged: 0,
     healed: 0,
+    largest: 0,
+    largestKind: "physical" as Damage,
     absorbed: 0,
     secondary: 0,
     ongoing: 0,
@@ -317,6 +319,10 @@ export function step(
     log.absorbed += absorbed;
     const taken = Math.min(f.hp, damage - absorbed);
     log.last = kind;
+    if (taken > (log.largest ?? 0)) {
+      log.largest = taken;
+      log.largestKind = kind;
+    }
     log.damage[kind] += taken;
     f.hp -= taken;
     f.taken += taken;
@@ -356,6 +362,7 @@ export function step(
 export function checkLog(log: RecordStats) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return (
+    (log.largestKind === undefined || kinds.includes(log.largestKind)) &&
     kinds.includes(log.last) &&
     Array.isArray(log.events) &&
     log.events.length <= 6 &&
@@ -364,7 +371,7 @@ export function checkLog(log: RecordStats) {
     Object.entries(record()).every(
       ([key, value]) =>
         typeof value !== "number" ||
-        (key === "riposte" && !(key in log)) ||
+        ((key === "riposte" || key === "largest") && !(key in log)) ||
         nat(log[key as keyof RecordStats] as number),
     )
   );

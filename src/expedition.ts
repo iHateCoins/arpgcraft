@@ -49,6 +49,7 @@ import {
   advanceRun,
   zones,
   readRun,
+  type Keepsake,
   type Workshop,
 } from "./run.ts";
 import { classes, skills, supports, effectiveness } from "./characters.ts";
@@ -56,7 +57,7 @@ import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
-import { sprite, battlefield, landscape } from "./side.ts";
+import { creature, sprite, battlefield, landscape } from "./side.ts";
 import { description, supportChanges } from "./links.ts";
 function details(h: Hero, starting = false) {
   const info = description(h.skill, h.links[0]),
@@ -487,7 +488,8 @@ function inspect(id: number, message = "") {
         .map((g) => {
           const v = preview(w, id, g?.id);
           if (!v) return "";
-          const change = (n: number) => (n > 0 ? "+" : "") + n;
+          const change = (n: number, key: string) =>
+            `<span class="${n > 0 ? "gain" : n < 0 ? "loss" : ""}">${n > 0 ? "+" : ""}${+n.toFixed(2)} ${key}</span>`;
           const extra = Object.entries({
             ...([8, 9].includes(w.zone)
               ? {
@@ -496,6 +498,11 @@ function inspect(id: number, message = "") {
                     forecast(zones[w.zone], before).counter,
                 }
               : {}),
+            "hit DPS": v.dps - before.dps,
+            "attacks/s": 10 / v.interval - 10 / before.interval,
+            "accuracy %": 100 * (v.accuracy - before.accuracy),
+            "quantity %": v.quantity - before.quantity,
+            "magic find %": v.find - before.find,
             Ward: v.ward - before.ward,
             "Fire %": v.resist.fire - before.resist.fire,
             "Cold %": v.resist.cold - before.resist.cold,
@@ -504,17 +511,14 @@ function inspect(id: number, message = "") {
             "Dodge %": Math.round(100 * (v.dodge - before.dodge)),
             "Crit %": Math.round(100 * (v.crit - before.crit)),
             Recovery: v.regen - before.regen,
-            "Speed (ms saved)": Math.round(
-              (before.interval - v.interval) * 100,
-            ),
           })
             .filter(([, n]) => n)
-            .map(([k, n]) => change(n) + " " + k)
+            .map(([k, n]) => change(n, k))
             .join(" · ");
           return btn(
             "equip " + id + " " + (g?.id ?? 0),
             (g ? "Replace " + itemName(g) + " #" + g.id : "Equip") +
-              `<small>${change(v.hp - before.hp)} life · ${change(v.attack - before.attack)} hit · ${change(v.score - before.score)} score</small><small>${extra}</small>`,
+              `<small>${change(v.hp - before.hp, "life")} · ${change(v.attack - before.attack, "hit")} · ${change(v.score - before.score, "score")}</small><small>${extra}</small>`,
             "primary",
           );
         })
@@ -564,9 +568,16 @@ function materialList(ids: number[]) {
     })
     .join("");
 }
+function memory(s: Keepsake) {
+  return `<details class="report"><summary>Final equipment · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${equipmentIcon(it)} ${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
+ ${s.purchases ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ") || "None"}</p></details>` : ""}`;
+}
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill(zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
  <p>${r.dead ? "Killed by " + (r.zone === 8 && r.log?.riposte === undefined ? "Bloodfang" : zones[r.zone].enemy) + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
+ ${r.remaining !== undefined && !(r.zone === 9 && w.report === r) ? `<strong>${zones[r.zone].enemy} had ${r.remaining}% life left</strong>` : ""}
+ ${r.dead && r.log?.largest ? `<p>Largest hit · ${r.log.largest} life lost to ${r.log.largestKind}</p>` : ""}
+ ${r.snapshot ? memory(r.snapshot) : ""}
  ${r.log?.riposte ? `<strong class="counter">Riposte · ${r.log.riposte} damage returned</strong>` : ""}${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
  ${r.dead && r.lostStored !== undefined ? "<small>Gear, gold and supplies expire. Your next recruit gets a fresh kit.</small>" : ""}
@@ -696,14 +707,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.8</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.9</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.8 backup") +
+      btn("import", "Import M14–M18.9 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -794,7 +805,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.8 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.9 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -807,7 +818,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.8.json";
+    a.download = "Last-Artificer-M18.9.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -964,13 +975,20 @@ document.addEventListener("click", (e) => {
   if (a === "depart") {
     const v = profile(w.hero!)!,
       z = zones[w.zone];
+    const weak = [...new Set(z.pattern)].filter(
+      (k) => k !== "physical" && v.resist[k] < Math.min(50, 10 + 10 * z.region),
+    );
+    const warning =
+      z.boss && weak.length
+        ? `<p class="loss">Low resistance · ${weak.join(" and ")}. Check your stash before entering.</p>`
+        : "";
     const defenses = [...new Set(z.pattern)].map((k) =>
       k === "physical"
         ? "Guard " + Math.round((1 - v.reduction) * 100) + "%"
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2>${z.boss ? "<h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
+      `<h2>${z.name}</h2>${z.boss ? '<div class="boss-face">' + creature(z.region, true) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
         (w.gold ? btn("branch 3", "Artificer tree · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );

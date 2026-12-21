@@ -208,7 +208,7 @@ export function landscape(canvas: HTMLCanvasElement, region = 0) {
   for (let i = 0; i < 1200; i++)
     box(rand() * 660, 163 + rand() * 32, rand() * 10, rand() * 3, "#db977529");
 }
-function creature(region: number, boss: boolean) {
+export function creature(region: number, boss: boolean) {
   if (!region) return wolf;
   const [metal, light] = [
     ["", ""],

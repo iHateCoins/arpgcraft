@@ -91,7 +91,23 @@ export type Fight = Haul & {
   dealt: number;
   taken: number;
 };
+export type Keepsake = { gear: Item[]; purchases?: NodeId[] };
+export function keepsake(w: Workshop): Keepsake {
+  return {
+    gear: w.hero!.gear.map(({ base, level, mods, rare, unique, make }) => ({
+      base,
+      level,
+      mods: mods.map((m) => ({ ...m })),
+      spent: 0,
+      ...(rare ? { rare } : {}),
+      ...(unique ? { unique } : {}),
+      ...(make !== undefined ? { make } : {}),
+    })),
+    ...(w.purchases ? { purchases: [...w.purchases] } : {}),
+  };
+}
 type Report = {
+  snapshot?: Keepsake;
   materials?: number[];
   receipts?: Receipt[];
   remaining?: number;
@@ -115,6 +131,7 @@ type Report = {
 export type Workshop = {
   format: "artificer-run/5";
   victories: string[];
+  purchases?: NodeId[];
   tree: Tree;
   draft: number;
   overflow: Piece[];
@@ -198,6 +215,7 @@ export function invest(w: Workshop, id: NodeId) {
   if (!node || blocker(w, id)) return false;
   w.gold -= node[3];
   w.tree.owned.push(id);
+  w.purchases?.push(id);
   collect(w);
   return true;
 }
@@ -222,6 +240,7 @@ function clearInventory(w: Workshop) {
 function endRun(w: Workshop) {
   clearInventory(w);
   delete w.hero;
+  delete w.purchases;
   w.zone = 0;
   w.offers = offer(w);
 }
@@ -283,6 +302,7 @@ export function recruit(w: Workshop, i: number) {
   const c = w.offers[i];
   if (w.hero || !c || w.report) return false;
   w.hero = starterHero(c, w);
+  w.purchases = [];
   w.offers = [];
   return true;
 }
@@ -708,7 +728,8 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     f.gold += 3 * Number(owns(w, "purse")) + 5 * Number(owns(w, "windfall"));
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
-    ...(dead && w.zone === 9
+    ...(dead ? { snapshot: keepsake(w) } : {}),
+    ...(dead && activeZone(w).boss
       ? { remaining: Math.ceil((100 * f.foe) / activeZone(w).hp) }
       : {}),
     materials: f.materials,
@@ -803,6 +824,7 @@ export function readRun(raw: string): Workshop {
     ["artificer-run/1", "artificer-run/2", "artificer-run/3"].includes(w.format)
   ) {
     w.tree = emptyTree();
+    delete w.purchases;
     w.draft = w.seed;
     w.overflow = w.stash.splice(20);
     w.graduates = [];
@@ -857,9 +879,35 @@ export function readRun(raw: string): Workshop {
     legalSet(h.skill, h.links);
   const indices = (g: number[]) =>
     Array.isArray(g) && g.every((i) => nat(i) && i < orbs.length);
+  const purchases = (a?: NodeId[]) =>
+    a === undefined ||
+    (Array.isArray(a) &&
+      new Set(a).size === a.length &&
+      a.every((id) => w.tree.owned.includes(id)));
+  const validSnapshot = (s: Keepsake) =>
+    !!s &&
+    purchases(s.purchases) &&
+    Array.isArray(s.gear) &&
+    s.gear.length <= 10 &&
+    s.gear.every(
+      (it) =>
+        bases.includes(it.base) &&
+        nat(it.level!) &&
+        it.level! <= 61 &&
+        (it.make === undefined || (nat(it.make) && it.make < 4)) &&
+        (!it.unique || relics.includes(it.unique)) &&
+        Array.isArray(it.mods) &&
+        it.mods.every(
+          (m) => stats.includes(m.stat) && nat(m.value) && nat(m.tier ?? 10),
+        ),
+    );
   const report = (r: Report) =>
+    (r.snapshot === undefined || validSnapshot(r.snapshot)) &&
     (r.remaining === undefined ||
-      (r.dead && r.zone === 9 && nat(r.remaining) && r.remaining <= 100)) &&
+      (r.dead &&
+        zones[r.zone]?.boss &&
+        nat(r.remaining) &&
+        r.remaining <= 100)) &&
     (r.materials === undefined || regional(r.materials)) &&
     (r.receipts === undefined || validReceipts(r.receipts)) &&
     (!r.log ||
@@ -893,6 +941,7 @@ export function readRun(raw: string): Workshop {
     !Array.isArray(w.victories) ||
     !w.victories.every((n) => names.includes(n)) ||
     !validTree(w.tree) ||
+    !purchases(w.purchases) ||
     !nat(w.draft) ||
     !Array.isArray(w.overflow) ||
     w.stash.length > capacity(w) ||

@@ -78,3 +78,24 @@ test("relative magic find, increased quantity, and recovery ranks", () => {
   r.deploy(w);
   assert.ok(w.fight.target > plain.fight.target);
 });
+test("every boss records the last hit, equipment and purchases without transferring gear", () => {
+  for (let zone = 9; zone < 60; zone += 10) {
+    const w = r.startRun(382);
+    r.recruit(w, 0);
+    w.zone = zone;
+    w.hero.level = zone + 1;
+    w.gold = 200;
+    assert.ok(r.invest(w, "spark"));
+    const count = w.hero.gear.length;
+    r.deploy(w);
+    w.fight.hp = 1;
+    r.advanceRun(w, 200000);
+    const x = r.readRun(JSON.stringify(w));
+    assert.ok(
+      x.report.dead && x.report.remaining > 0 && x.report.log.largest === 1,
+    );
+    assert.equal(x.report.snapshot.gear.length, count);
+    assert.deepEqual(x.report.snapshot.purchases, ["spark"]);
+    assert.equal(x.stash.length, 0);
+  }
+});

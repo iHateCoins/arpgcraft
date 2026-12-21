@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.9 · Boss preparation and last stands
+
+Gear comparisons include direct DPS and defense changes. Boss previews flag low resistances. Death records preserve final equipment, largest life loss, boss health and purchases tracked from recruitment.
+
 ## M18.8 · Discovery and Reclamation
 
 Invest in quantity, magic find, glyphs, regional finds and unique boss drops. Extraction and Twin Imprint improve dismantling. Unmodified drop and recovery rates stay unchanged.

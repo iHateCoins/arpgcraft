@@ -14,6 +14,10 @@ New finds from level 4 gain six grades and competing Vanguard, Watch, Scout and 
 
 Invest in quantity, magic find, glyphs, regional finds and unique boss drops. Extraction and Twin Imprint improve dismantling. Unmodified drop and recovery rates stay unchanged.
 
+## M18.9 · Boss preparation and last stands
+
+Gear comparisons include direct DPS and defense changes. Boss previews flag low resistances. Death records preserve final equipment, largest life loss, boss health and purchases tracked from recruitment.
+
 ## M18.5 · Provisioning
 
 Reset all inventory on death and retirement. Replace glyphs with the baseline 4/2/2 plus purchased ranks and zero regional materials. Apply the same rule to between-run backups. Active runs retain their current supplies. Each of the seven upgrades grants one glyph per rank for future runs only. The rank caps are 5/3/5/2/2/1/1 in glyph order. Gold prices are playtest values. Prismatic, Nullification and regional supplies remain expedition rewards. Specializations are deferred.
