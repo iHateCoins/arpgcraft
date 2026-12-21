@@ -1,4 +1,4 @@
-import { owns } from "./tree.ts";
+import { owns, rank } from "./tree.ts";
 import { compatible, effectiveness, type ClassName } from "./characters.ts";
 import {
   bases,
@@ -91,6 +91,7 @@ export type Receipt = {
   action: Rule["action"];
   coins: number;
   glyph: number;
+  doubled?: boolean;
 };
 const between = (n: number, a: number, b: number) =>
   Number.isInteger(n) && a <= n && n <= b;
@@ -148,11 +149,12 @@ export function recover(it: Piece, random: () => number, w?: Workshop) {
   const boost = w?.tree
     ? Number(owns(w, "scrap")) * 0.05 + Number(owns(w, "salvage")) * 0.1
     : 0;
+  const extraction = w ? rank(w, "extract") * 0.05 : 0;
   if (
     random() >=
     {
-      Normal: 0.1 + boost,
-      Magic: 0.3 + boost,
+      Normal: 0.1 + boost + extraction,
+      Magic: 0.3 + boost + extraction + (w ? rank(w, "refine") * 0.05 : 0),
       Rare: w && owns(w, "rare") ? 0.9 : 0.75,
       Unique: 1,
     }[quality]
@@ -166,11 +168,18 @@ export function recover(it: Piece, random: () => number, w?: Workshop) {
         : [0, 1, 2];
   return options[Math.floor(random() * options.length)];
 }
+export function creditGlyph(w: Workshop, glyph: number, random: () => number) {
+  if (glyph < 0) return false;
+  const chance = 0.05 * rank(w, "echoes");
+  const doubled = chance > 0 && random() < chance;
+  w.stock[glyph] += doubled ? 2 : 1;
+  return doubled;
+}
 export function destroy(w: Workshop, id: number, random: () => number) {
   const index = w.stash.findIndex((it) => it.id === id);
   if (index < 0 || w.fight || !value(w.stash[index])) return null;
   const glyph = recover(w.stash.splice(index, 1)[0], random, w);
-  if (glyph >= 0) w.stock[glyph]++;
+  creditGlyph(w, glyph, random);
   return glyph;
 }
 // A regional material rerolls a magic item. All legal families can still win.
@@ -237,6 +246,7 @@ export function validReceipts(rows: Receipt[]) {
         typeof r.name === "string" &&
         actions.includes(r.action) &&
         between(r.coins, 0, 20) &&
+        (r.doubled === undefined || typeof r.doubled === "boolean") &&
         between(r.glyph, -1, orbs.length - 1),
     )
   );

@@ -5,7 +5,7 @@ import { nodes, capacity, validLink, jobs, emptyTree } from "../src/tree.ts";
 import { starters } from "../src/items.ts";
 import { recover } from "../src/loot.ts";
 const reload = (w) => r.readRun(JSON.stringify(w));
-const rich = (seed = 9824181) => ({ ...r.startRun(seed), gold: 10000 });
+const rich = (seed = 9824181) => ({ ...r.startRun(seed), gold: 20000 });
 function buy(w, ...keys) {
   for (const k of keys) assert.ok(r.invest(w, k), k);
 }
@@ -51,7 +51,7 @@ test("all nodes, legal links and three distinct classes across seeds", () => {
     const w = rich(i * 1234567);
     r.recruit(w, 0);
     buy(w, ...nodes.map((n) => n[0]));
-    assert.equal(w.gold, 10000 - nodes.reduce((s, n) => s + n[3], 0));
+    assert.equal(w.gold, 20000 - nodes.reduce((s, n) => s + n[3], 0));
     retire(w);
     assert.equal(new Set(w.offers.map(r.role)).size, 3);
     for (const c of w.offers) {
@@ -94,7 +94,7 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
   const locked = reload(next);
   assert.equal(r.configure(next, clean), false);
   assert.deepEqual(next, locked);
-  next.gold = 10000;
+  next.gold = 20000;
   assert.equal(r.invest(next, "link5"), false);
   assert.deepEqual(next.offers, locked.offers);
 
@@ -195,7 +195,7 @@ test("Recruitment training follows the next hire and scales with specific modifi
   r.recruit(w, 0);
   buy(w, "link2", "lining");
   retire(w);
-  w.gold = 10000;
+  w.gold = 20000;
   const offer = r.starterHero(w.offers[0], { serial: 0, tree: w.tree });
   r.recruit(w, 0);
   const hero = w.hero;
@@ -246,7 +246,7 @@ test("Provisioning is permanent, ordered, and only supplies future runs", () => 
   assert.ok(w.materials.every((n) => n === 0));
   assert.deepEqual(reload(w).stock, w.stock);
   r.recruit(w, 0);
-  w.gold = 10000;
+  w.gold = 20000;
   const ranks = nodes.filter((n) => n[1] === 5);
   assert.equal(ranks.length, 19);
   buy(w, ...ranks.slice(1).map((n) => n[0]));

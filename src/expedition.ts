@@ -14,7 +14,7 @@ import {
   exclusionView,
   exclusionDraft,
 } from "./treeView.ts";
-import { nodes, capacity, type NodeId } from "./tree.ts";
+import { rank, nodes, capacity, type NodeId } from "./tree.ts";
 import {
   invest,
   configure,
@@ -374,7 +374,7 @@ function protection(v: Profile) {
  ${line(toxin ? "Poison" : burns ? "Burn" : "Damage over time", toxin || burns ? tick + " / s" : "None")}
  ${toxin || burns ? "<small>From a normal hit. " + (toxin ? "Poison stacks up to three packets." : "The strongest burn applies.") + "</small>" : ""}
  ${line("Strength", v.attributes.Might)}${line("Intelligence", v.attributes.Focus)}${line("Dexterity", v.attributes.Dexterity)}
- ${line("Item quantity", v.quantity.toFixed(1) + "%")}${line("Magic find", v.find.toFixed(1) + "%")}
+ ${line("Item quantity", (v.quantity + rank(w, "quantity") * 5).toFixed(1) + "%")}${line("Magic find", (v.find + rank(w, "find") * 10).toFixed(1) + "%")}
  <h3>Defense</h3>${line("Maximum life", v.hp)}${line("Life / s", v.regen / 2 + " · ticks every 2s")}${line("Ward", v.ward)}
  ${line("Physical reduction", ((1 - v.reduction) * 100).toFixed(1) + "%")}${line("Dodge", (v.dodge * 100).toFixed(1) + "%")}
  <h3>Resistances · max 75%</h3>${(["fire", "cold", "lightning"] as const).map((k) => line(k, cap(v.rawResist[k], 75))).join("")}
@@ -573,7 +573,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
  ${r.lostStored ? `<p>Stash and overflow · ${r.lostStored} lost</p>` : ""}
  ${r.lostGold ? `<p>${cost(r.lostGold)} unspent gold lost</p>Carried loot · ` : ""}${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
- ${r.receipts ? `<details class="delivery" ${r.receipts.length <= 5 ? "open" : ""}><summary>${r.receipts.length} items · ${r.receipts.filter((row) => row.action === "Keep").length} kept</summary><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name}</small></div>`).join("")}</details>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
+ ${r.receipts ? `<details class="delivery" ${r.receipts.length <= 5 ? "open" : ""}><summary>${r.receipts.length} items · ${r.receipts.filter((row) => row.action === "Keep").length} kept</summary><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name + (row.doubled ? " × 2" : "")}</small></div>`).join("")}</details>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
  ${orbs
    .map((o, i) => {
      const n = r.glyphs.filter((x) => x === i).length;
@@ -696,14 +696,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.7</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.8</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.7 backup") +
+      btn("import", "Import M14–M18.8 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -794,7 +794,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.7 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.8 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -807,7 +807,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.7.json";
+    a.download = "Last-Artificer-M18.8.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -906,7 +906,7 @@ document.addEventListener("click", (e) => {
         (mods(it) || rarity(it)) +
         "</p><p>" +
         (a === "break"
-          ? "Destroy for a chance at one random glyph. Higher rarity improves recovery."
+          ? "Destroy for a chance at a random glyph. Higher rarity improves recovery."
           : "Sell permanently for " + cost(value(it)) + ".") +
         "</p>" +
         btn(
@@ -917,6 +917,7 @@ document.addEventListener("click", (e) => {
     );
   }
   if (a === "confirmBreak") {
+    const prior = w.stock.slice();
     const glyph = dismantle(w, n);
     save();
     screen();
@@ -927,7 +928,8 @@ document.addEventListener("click", (e) => {
           ? "<h2>Dismantled</h2><p>No glyph recovered.</p>"
           : "<h2>Glyph recovered</h2>" +
             orbIcon(orbs[glyph].id) +
-            orbs[glyph].name,
+            orbs[glyph].name +
+            (w.stock[glyph] - prior[glyph] === 2 ? " × 2" : ""),
     );
   }
 

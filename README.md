@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.8 · Discovery and Reclamation
+
+Invest in quantity, magic find, glyphs, regional finds and unique boss drops. Extraction and Twin Imprint improve dismantling. Unmodified drop and recovery rates stay unchanged.
+
 ## M18.7 · Equipment foundations
 
 New finds from level 4 gain six grades and competing Vanguard, Watch, Scout and Seeker bases. The forge separates inherent properties, fixed implicits and rolled affixes. Existing saves keep their original equipment.

@@ -1,5 +1,8 @@
 import {
   blocker,
+  training,
+  paths,
+  rank,
   startingStock,
   provisionRanks,
   provisions,
@@ -33,7 +36,10 @@ const action = (key: string, text: string, style = "") =>
   `<button class="${style}" data-act="${key}">${text}</button>`;
 function twig(w: Workshop, id: NodeId): string {
   const n = nodes.find((n) => n[0] === id)!;
-  const children = nodes.filter((c) => c[4] === id);
+  const children = nodes.filter(
+    (c) =>
+      c[4] === id && !paths.some((path) => path.some((row) => row[0] === c[0])),
+  );
   const status = owns(w, id)
     ? "owned"
     : n[4] && !owns(w, n[4])
@@ -80,6 +86,29 @@ export function treeView(w: Workshop, i: number) {
              ? '</ul><h3>Exclusion slots</h3><ul class="roots limits">'
              : "",
          )}</ul>`
+ }
+ ${
+   i === 1 || i === 4
+     ? `<h3>Advanced training</h3><div class="training">${training
+         .map(([key, branch, name], j) => {
+           if (i !== branch) return "";
+           const count = rank(w, key),
+             path = paths[j],
+             node = path[count] ?? path[count - 1];
+           const parent = nodes.find((p) => p[0] === node[4]);
+           const note =
+             count === path.length
+               ? "Max"
+               : parent && !owns(w, parent[0])
+                 ? "Requires " + parent[2]
+                 : "◈ " + node[3];
+           return action(
+             "node " + node[0],
+             `<b>${name} · ${count}/${path.length}</b><small>${note}</small>`,
+           );
+         })
+         .join("")}</div>`
+     : ""
  }
  <small>Tap a node for details. All purchases are permanent.</small></section>`;
 }

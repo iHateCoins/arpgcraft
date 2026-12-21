@@ -10,6 +10,7 @@ import {
   possible,
   validTree,
   startingStock,
+  rank,
   emptyTree,
   capacity,
   deposit,
@@ -21,6 +22,7 @@ import {
 export { validLink } from "./tree.ts";
 import {
   decision,
+  creditGlyph,
   destroy,
   infuse,
   price,
@@ -574,7 +576,10 @@ function dropCount(w: Workshop) {
     Number(owns(w, "scout")) +
     min +
     Math.floor(lootRandom(w) * (max - min + 1));
-  const bonus = (count * (w.hero ? profile(w.hero)!.quantity : 0)) / 100;
+  const bonus =
+    (count *
+      (w.hero ? profile(w.hero)!.quantity + 5 * rank(w, "quantity") : 0)) /
+    100;
   return (
     count + Math.floor(bonus) + (bonus % 1 && lootRandom(w) < bonus % 1 ? 1 : 0)
   );
@@ -620,7 +625,7 @@ function loot(w: Workshop, f: Fight) {
   const choose = <T>(list: readonly T[]) =>
     list[Math.floor(rng() * list.length)];
   f.gold += 2 + Math.floor(rng() * 3);
-  if (!f.glyphs.length || rng() < 0.4)
+  if (!f.glyphs.length || rng() < 0.4 * (1 + 0.05 * rank(w, "glyphs")))
     f.glyphs.push(
       choose(
         w.zone >= 9
@@ -631,13 +636,18 @@ function loot(w: Workshop, f: Fight) {
   if (f.kills === 1 && owns(w, "cache")) f.glyphs.push(choose([0, 1, 2, 3, 4]));
   const { region, boss } = zones[w.zone];
   if (
-    rng() < (owns(w, "prospect") ? 0.26 : 0.16) ||
+    rng() <
+      (owns(w, "prospect") ? 0.26 : 0.16) * (1 + 0.05 * rank(w, "region")) ||
     (!f.materials.length && f.kills === activeZone(w).count)
   )
     f.materials.push(region);
   const due = Math.ceil((f.target * f.kills) / activeZone(w).count);
   while (f.items.length < due) {
-    if (boss && !f.items.length && rng() < 0.05) {
+    if (
+      boss &&
+      !f.items.length &&
+      rng() < 0.05 * (1 + 0.1 * rank(w, "treasure"))
+    ) {
       const ring = piece(w, "Copper ring");
       ring.unique = relics[region];
       ring.mods = [
@@ -682,7 +692,13 @@ function loot(w: Workshop, f: Fight) {
     );
     if (w.zone >= 2) it.level = w.zone + 2;
     if (it.level! >= 4) it.make = (w.lootSeed >>> 8) % 4;
-    rollDrop(it, w.zone, rng, owns(w, "relic"), profile(w.hero!)!.find);
+    rollDrop(
+      it,
+      w.zone,
+      rng,
+      owns(w, "relic"),
+      profile(w.hero!)!.find + 10 * rank(w, "find"),
+    );
     f.items.push(it);
   }
 }
@@ -739,8 +755,14 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
         action === "Dismantle" ? recover(it, () => lootRandom(w), w) : -1;
       if (action === "Keep") deposit(w, it);
       w.gold += coins;
-      if (glyph >= 0) w.stock[glyph]++;
-      return { name: itemName(it), action, coins, glyph };
+      const doubled = creditGlyph(w, glyph, () => lootRandom(w));
+      return {
+        name: itemName(it),
+        action,
+        coins,
+        glyph,
+        ...(doubled ? { doubled } : {}),
+      };
     });
     w.zone++;
     hero.level++;

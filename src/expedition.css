@@ -1128,3 +1128,16 @@ button.lesson,
 .loadout .grade-art {
   width: 100%;
 }
+.training {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.training button {
+  font-size: 14px;
+  padding: 7px 4px;
+  margin: 0;
+}
+.training small {
+  color: var(--gold);
+}

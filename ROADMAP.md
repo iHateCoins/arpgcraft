@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M18.7 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M18.8 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -20,6 +20,7 @@
 | M18.5 · Provisioning | Six branches. All inventory resets on death and retirement. Seven Provisioning upgrades supply future runs. |
 | M18.6 · Attack timing and character sheet | Fractional attack deadlines retain speed gains between ticks. Tempo multiplies final speed by 1.125. Open Offense & defense for direct DPS, ailments, defenses and excess ratings. |
 | M18.7 · Equipment foundations | New finds from level 4 gain six grades and competing Vanguard, Watch, Scout and Seeker bases. The forge separates inherent properties, fixed implicits and rolled affixes. Existing saves keep their original equipment. |
+| M18.8 · Discovery and Reclamation | Invest in quantity, magic find, glyphs, regional finds and unique boss drops. Extraction and Twin Imprint improve dismantling. Unmodified drop and recovery rates stay unchanged. |
 | M19 · Legacy | Complete memorials, retirement and selectable New Game+ tiers with randomized regional modifiers. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |

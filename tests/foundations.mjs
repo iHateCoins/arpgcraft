@@ -48,3 +48,33 @@ test("new quivers scale hit, preserve old stats and trade damage for loot", () =
   h.gear[0].mods = [{ stat: "Dexterity", value: 4 }];
   assert.ok(r.profile(h));
 });
+import { rollDrop, recover, creditGlyph } from "../src/loot.ts";
+import { nodes, rank } from "../src/tree.ts";
+test("relative magic find, increased quantity, and recovery ranks", () => {
+  const w = r.startRun(42);
+  r.recruit(w, 0);
+  const a = { ...w.hero.gear[0], starter: false },
+    b = structuredClone(a);
+  rollDrop(a, 0, () => 0.02);
+  rollDrop(b, 0, () => 0.02, false, 50);
+  assert.ok(!a.rare && b.rare);
+  const normal = { ...a, mods: [] };
+  assert.equal(
+    recover(normal, () => 0.29, w),
+    -1,
+  );
+  const plain = structuredClone(w);
+  r.deploy(plain);
+  w.tree.owned = nodes.map((n) => n[0]);
+  assert.equal(rank(w, "quantity"), 5);
+  assert.ok(recover(normal, () => 0.29, w) >= 0);
+  assert.equal(
+    recover(normal, () => 0.31, w),
+    -1,
+  );
+  const count = w.stock[1];
+  assert.ok(creditGlyph(w, 1, () => 0.09));
+  assert.equal(w.stock[1], count + 2);
+  r.deploy(w);
+  assert.ok(w.fight.target > plain.fight.target);
+});

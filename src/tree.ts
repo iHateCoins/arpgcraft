@@ -58,6 +58,85 @@ export function startingStock(tree: Tree) {
     );
   });
 }
+export const training = [
+  [
+    "quantity",
+    4,
+    "Item Quantity",
+    "scout",
+    [30, 65, 120, 205, 330],
+    "+5% equipment found",
+  ],
+  [
+    "find",
+    4,
+    "Magic Find",
+    "scout",
+    [35, 75, 130, 210, 340],
+    "+10% increased magic and rare discovery",
+  ],
+  [
+    "glyphs",
+    4,
+    "Glyph Hunter",
+    "scout",
+    [65, 145, 275],
+    "+5% increased glyph discovery on later kills",
+  ],
+  [
+    "region",
+    4,
+    "Deep Prospector",
+    "prospect",
+    [55, 130, 270],
+    "+5% increased regional material discovery",
+  ],
+  [
+    "treasure",
+    4,
+    "Treasure Hunter",
+    "relic",
+    [115, 245, 410],
+    "+10% increased unique boss drop chance",
+  ],
+  [
+    "extract",
+    1,
+    "Fine Extraction",
+    "salvage",
+    [60],
+    "Normal recovery reaches 30%. Magic recovery reaches 50%.",
+  ],
+  [
+    "refine",
+    1,
+    "Magic Extraction",
+    "extract1",
+    [130],
+    "Magic recovery reaches 55%.",
+  ],
+  [
+    "echoes",
+    1,
+    "Twin Imprint",
+    "distill",
+    [200, 390],
+    "5% more chance to recover a second copy of a recovered glyph.",
+  ],
+] as const;
+export const paths = training.map(([key, branch, name, root, costs, detail]) =>
+  costs.map(
+    (price, i) =>
+      [
+        `${key}${i + 1}`,
+        branch,
+        name + " · " + (i + 1) + "/" + costs.length,
+        price,
+        i === 0 ? root : (`${key}${i}` as const),
+        detail,
+      ] as const,
+  ),
+);
 export const nodes = [
   [
     "spark",
@@ -271,6 +350,7 @@ export const nodes = [
     "Recover one extra glyph on the first kill in every zone.",
   ],
   ...provisionRanks.flat(),
+  ...paths.flat(),
 ] as const;
 export type NodeId = (typeof nodes)[number][0];
 export type Tree = { owned: NodeId[]; excluded: Exclusions };
@@ -366,4 +446,10 @@ export function blocker(w: Workshop, id: NodeId) {
     return "Clear some exclusions to keep three eligible classes.";
   if (w.gold < node[3]) return "Need " + (node[3] - w.gold) + " more gold";
   return "";
+}
+
+export function rank(w: Workshop, key: (typeof training)[number][0]) {
+  return paths[training.findIndex((row) => row[0] === key)].filter((n) =>
+    owns(w, n[0]),
+  ).length;
 }
