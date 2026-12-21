@@ -1295,3 +1295,178 @@ button.lesson,
   display: block;
   margin-top: 8px;
 }
+
+/* Field journal */
+header .notebook {
+  width: auto;
+  padding: 0 6px;
+  margin: 0;
+  font: 15px Georgia;
+  color: var(--gold);
+}
+.notebook b {
+  display: inline-block;
+  min-width: 18px;
+  padding: 2px 4px;
+  background: #7f3824;
+  border: 1px solid #cf9561;
+  border-radius: 12px;
+  font: 12px Georgia;
+  color: #fff1c6;
+}
+@media (max-width: 385px) {
+  header {
+    letter-spacing: 0.04em;
+  }
+  header .menu {
+    width: 34px;
+  }
+  header .notebook,
+  header .coin {
+    font-size: 13px;
+  }
+}
+.aside,
+.item small.aside {
+  color: #cfb995;
+  font: italic 14px/1.4 Georgia;
+  margin: 6px 0;
+}
+.dossier {
+  margin: 8px 0;
+  padding: 9px;
+  border-block: 1px solid var(--line);
+  font-size: 15px;
+}
+.dossier small {
+  display: block;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.codex {
+  padding: 4px 2px;
+  overflow-wrap: anywhere;
+}
+.codex .rubric {
+  font: small-caps 14px Georgia;
+  letter-spacing: 0.1em;
+  color: #dfbc83;
+}
+.codex .chapter,
+.codex .leaf,
+.codex .sealed {
+  text-align: left;
+  display: block;
+  padding: 10px 12px;
+}
+.codex .chapter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.codex .gauge {
+  display: block;
+  height: 3px;
+  background: #0e0d0e;
+  margin: 7px 0 1px;
+  grid-column: 1/-1;
+}
+.codex .gauge i {
+  display: block;
+  height: 100%;
+  background: #c69350;
+}
+.codex .leaf b,
+.codex .back {
+  color: var(--gold);
+}
+.codex small {
+  display: block;
+  color: #cbbda8;
+  font: 14px/1.4 Georgia;
+}
+.codex .sealed {
+  color: #b6a693;
+  font-size: 14px;
+  border-bottom: 1px solid #624531;
+}
+.codex article {
+  background: radial-gradient(ellipse at center, #f4e5c0, #d2b488);
+  border: 4px double #6e4a2e;
+  box-shadow: inset 0 0 24px #6f48184d;
+  color: #38261d;
+  padding: 24px 17px 18px;
+  margin: 6px 0 12px;
+}
+.codex article h2 {
+  color: #402414;
+  line-height: 1.1;
+  margin: 14px 0;
+}
+.codex article p {
+  text-align: left;
+  line-height: 1.55;
+  font-size: 18px;
+}
+.codex article p::first-letter {
+  float: left;
+  font: 44px/0.85 Georgia;
+  padding: 5px 5px 0 0;
+  color: #873e25;
+}
+.codex article .rubric,
+.codex article footer {
+  font: small-caps 14px/1.35 Georgia;
+  color: #6b4027;
+}
+.codex article footer {
+  margin-top: 22px;
+  border-top: 1px solid #946d46;
+  padding-top: 13px;
+}
+.codex .ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: #92592e;
+  font-size: 11px;
+}
+.codex .ornament::before,
+.codex .ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #986d42;
+}
+.codex .ledger {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #65442f;
+  padding: 5px;
+}
+.codex h3 {
+  margin: 18px 0 6px;
+}
+.codex .shut {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  float: right;
+  width: 44px;
+  margin: 0 0 0 5px;
+  padding: 0;
+  color: var(--gold);
+  font-size: 23px;
+}
+.codex .back:first-of-type,
+.codex .shut + .back {
+  width: calc(100% - 49px);
+  margin-top: 0;
+}
+.codex > .rubric {
+  padding-top: 3px;
+}
+.codex > h2 {
+  font-size: 22px;
+}

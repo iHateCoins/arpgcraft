@@ -2,6 +2,12 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M19.1 · The Artificer’s Journal
+
+The Artificer volunteered for a fabricated conviction to study Attunement and earn an Imperial appointment. Equipment and glyphs bind to their finder. Death severs the bond and leaves gold in the field. Retiring champions take their possessions. The Artificer retains knowledge. The Citadel revelation opens research into living inscriptions. The fate of the ancient civilization and the Empire’s full intentions remain unresolved.
+
+The journal combines achievements and narrative. Discoveries have no economic or combat rewards. Resolve kills at fight settlement, including fatal fights. Count finds only on safe return, before filtering. Include automated salvage and keep item rerolls specific to a single piece. Store identifiers and counts independently of the inventory, supply timestamps from the interface, and preserve read status in backups. Dossiers derive from draft, name and skill without consuming random draws. Use the three existing NG+ tiers for additional observations. No change to difficulty, drop rates or crafting availability.
+
 ## M18.6 · Attack timing and character sheet
 
 Fractional attack deadlines retain speed gains between ticks. Tempo multiplies final speed by 1.125. Open Offense & defense for direct DPS, ailments, defenses and excess ratings.

@@ -154,6 +154,13 @@ const bands = [
   { tier: 6, level: 16, required: 16, min: 18, max: 24, weight: 7 },
   { tier: 7, level: 10, required: 10, min: 13, max: 17, weight: 8 },
 ];
+export function bestTier(it: Item) {
+  return Math.min(
+    ...bands
+      .filter((b) => b.level <= (it.level ?? catalogue[it.base].level))
+      .map((b) => b.tier),
+  );
+}
 export function band(m: Mod) {
   const row = bands.find((b) => b.tier === (m.tier ?? 10));
   if (!row) throw Error("Unknown tier");

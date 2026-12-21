@@ -1,5 +1,11 @@
 # The Last Artificer
 
+## M19.1 · Artificer’s Journal
+
+Open Journal in the header to read discoveries, track achievements, review the ledger or replay the prologue. New workshops see the skippable opening once. Recruit cards open a prisoner record. The campaign route holds field notes. Boss reports link to new findings.
+
+M19.1 uses a separate local save and copies an earlier workshop on first launch at the same origin. When opening a different standalone file, export a backup from the old build and import it through the new menu. Known milestones receive credit as earlier records. Missing lifetime counts begin here. Keep backups before switching builds.
+
 ## M19 · Legacy and New Game+
 
 Retire after The Crownless to preserve a build in the Hall and unlock the next difficulty. Choose Normal or any unlocked tier before hiring. Three New Game+ tiers add seeded regional hazards, boss attacks and bonus gold.

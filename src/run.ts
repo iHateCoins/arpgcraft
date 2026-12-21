@@ -1,4 +1,13 @@
 import {
+  count,
+  emptyJournal,
+  observe,
+  restoreJournal,
+  salvage,
+  study,
+  type Journal,
+} from "./journal.ts";
+import {
   jobs,
   allowed,
   options,
@@ -91,9 +100,10 @@ export type Fight = Haul & {
   dealt: number;
   taken: number;
 };
-export type Keepsake = { gear: Item[]; purchases?: NodeId[] };
+export type Keepsake = { origin?: number; gear: Item[]; purchases?: NodeId[] };
 export function keepsake(w: Workshop): Keepsake {
   return {
+    origin: w.draft,
     gear: w.hero!.gear.map(({ base, level, mods, rare, unique, make }) => ({
       base,
       level,
@@ -131,6 +141,7 @@ type Report = {
   taken: number;
 };
 export type Workshop = {
+  journal: Journal;
   format: "artificer-run/5";
   victories: string[];
   tier?: number;
@@ -218,6 +229,8 @@ export function invest(w: Workshop, id: NodeId) {
   const node = nodes.find((n) => n[0] === id);
   if (!node || blocker(w, id)) return false;
   w.gold -= node[3];
+  count(w, "spent", node[3]);
+  if (!w.gold) count(w, "poor");
   w.tree.owned.push(id);
   w.purchases?.push(id);
   collect(w);
@@ -242,6 +255,7 @@ function clearInventory(w: Workshop) {
   delete w.recent;
 }
 function endRun(w: Workshop) {
+  w.journal.rolls = {};
   clearInventory(w);
   delete w.hero;
   delete w.purchases;
@@ -283,6 +297,7 @@ export function graduate(w: Workshop) {
     snapshot: keepsake(w),
   });
   w.victories.push(name);
+  count(w, "retired");
   endRun(w);
   return true;
 }
@@ -296,6 +311,7 @@ export function rotate(w: Workshop, id: number) {
 }
 export function startRun(seed: number, tree = emptyTree()): Workshop {
   const w: Workshop = {
+    journal: emptyJournal(),
     format: "artificer-run/5",
     victories: [],
     tree,
@@ -338,6 +354,8 @@ export function recruit(w: Workshop, i: number) {
   const c = w.offers[i];
   if (w.hero || !c || w.report) return false;
   w.hero = starterHero(c, w);
+  count(w, "hired");
+  count(w, "hire" + role(c));
   w.purchases = [];
   w.offers = [];
   return true;
@@ -559,6 +577,7 @@ export function equip(w: Workshop, id: number, replace?: number) {
       ),
     );
   gear.push(item);
+  count(w, "equip");
   collect(w);
   return true;
 }
@@ -598,6 +617,9 @@ export function craft(w: Workshop, id: number, index: number) {
   const saved = owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
   if (!saved) w.stock[index]--;
   else target.spent -= orb.cost;
+  count(w, "orb" + index);
+  if (saved) count(w, "preserved");
+  study(w, target, index === 2 || index === 5);
   return true;
 }
 export function buy(w: Workshop, i: number) {
@@ -612,14 +634,29 @@ function lootRandom(w: Workshop) {
   return w.lootSeed / 4294967296;
 }
 export function dismantle(w: Workshop, id: number) {
+  const unique = w.stash.find((it) => it.id === id)?.unique;
   const result = destroy(w, id, () => lootRandom(w));
-  if (result !== null) collect(w);
+  if (result !== null) {
+    salvage(w, result);
+    if (unique) count(w, "uniqueBreak");
+    delete w.journal.rolls[id];
+    collect(w);
+  }
   return result;
 }
 export function temper(w: Workshop, id: number, i: number) {
   const ok = infuse(w, id, i, () => random(w));
   if (ok && owns(w, "master") && lootRandom(w) < 0.2) w.materials[i]++;
-  if (ok) stowUnsupported(w);
+  if (ok) {
+    stowUnsupported(w);
+    count(w, "temper");
+    count(w, "temper" + i);
+    study(
+      w,
+      [...w.stash, ...w.hero!.gear, ...w.overflow].find((it) => it.id === id)!,
+      true,
+    );
+  }
   return ok;
 }
 export const shopCost = (w: Workshop) => (owns(w, "bargain") ? 7 : price);
@@ -662,6 +699,8 @@ export function discardStarter(w: Workshop, id: number) {
 export function sell(w: Workshop, id: number) {
   const i = w.stash.findIndex((g) => g.id === id);
   if (w.fight || i < 0 || !value(w.stash[i])) return false;
+  if (w.stash[i].unique) count(w, "soldUnique");
+  delete w.journal.rolls[id];
   w.gold += value(w.stash.splice(i, 1)[0]);
   collect(w);
   return true;
@@ -800,6 +839,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     dealt,
     taken,
   };
+  observe(w, f, dead, profile(hero)!.hp);
   w.report = report;
   w.latest = report;
   delete w.fight;
@@ -826,6 +866,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
       const coins = action === "Sell" ? value(it) : 0;
       const glyph =
         action === "Dismantle" ? recover(it, () => lootRandom(w), w) : -1;
+      if (action === "Dismantle") salvage(w, glyph);
       if (action === "Keep") deposit(w, it);
       w.gold += coins;
       const doubled = creditGlyph(w, glyph, () => lootRandom(w));
@@ -938,6 +979,7 @@ export function readRun(raw: string): Workshop {
       a.every((id) => w.tree.owned.includes(id)));
   const validSnapshot = (s: Keepsake) =>
     !!s &&
+    (s.origin === undefined || nat(s.origin)) &&
     purchases(s.purchases) &&
     Array.isArray(s.gear) &&
     s.gear.length <= 10 &&
@@ -1147,5 +1189,6 @@ export function readRun(raw: string): Workshop {
   }
   // Older backups between runs can still contain the previous champion’s gear.
   if (!h) clearInventory(w);
+  restoreJournal(w);
   return w;
 }

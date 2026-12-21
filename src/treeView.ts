@@ -112,10 +112,18 @@ export function treeView(w: Workshop, i: number) {
  }
  <small>Tap a node for details. All purchases are permanent.</small></section>`;
 }
+const notes = [
+  "The trial pieces are piling up faster than I can label them.",
+  "Even a broken inscription has something to teach us.",
+  "A light purse lends remarkable clarity to the accounts.",
+  "The Ministry lists their crimes. I keep a separate list of their talents.",
+  "Half our early specimens went out with the sweepings.",
+  "I pack each kit as if I were going myself.",
+];
 export function nodeView(w: Workshop, id: NodeId) {
   const n = nodes.find((n) => n[0] === id)!,
     msg = blocker(w, id);
-  return `<section class="tree">${seal(n[1])}<h3>${branches[n[1]]}</h3><h2>${n[2]}</h2><p>${n[5]}</p>
+  return `<section class="tree">${seal(n[1])}<h3>${branches[n[1]]}</h3><h2>${n[2]}</h2><p>${n[5]}</p><p class="aside">${notes[n[1]]}</p>
  ${msg ? `<p class="balance">${msg} · ◈ ${n[3]}</p>` : `<p class="balance">◈ ${w.gold} → ${w.gold - n[3]} gold</p><p>This purchase is permanent. No refunds.</p>${action("invest " + id, "Spend " + n[3] + " gold", "primary")}`}
  ${action("branch " + n[1], "Back to tree")}</section>`;
 }
