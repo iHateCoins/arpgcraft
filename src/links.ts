@@ -16,16 +16,17 @@ export function description(skill: Skill, support: Support) {
     spec = classes[job];
   const defenses = spec.defenses.map((k) => names[k]).join(" and ");
   const effects = {
-    Aegis: "Begin each zone with 8 additional Ward.",
-    Mending: "Recover 1 extra life every 2 seconds.",
-    Surety: "Gain 1 damage per hit and 100% accuracy.",
-    Drive:
-      "Adds 18% damage and makes Strength contribute 50% more to your hit.",
-    Depth: "Adds 18% damage. Mana adds extra life through sustain.",
-    Cinders: "Adds 18% damage, strengthens Fire Damage and ignites targets.",
-    Tempo: "12.5% more attacks or casts per second after gear bonuses.",
-    Keen: "Raises the chance to deal double damage. Critical Strike Rating raises both accuracy and critical chance.",
-    Bulwark: "Adds 12 life and boosts your " + defenses + " by 45%.",
+    Aegis: "+8 starting Ward each zone, applied after Ward scaling.",
+    Mending: "+1 life recovered every 2s, even without recovery on gear.",
+    Surety: "+1 damage per hit. Accuracy reaches 100%.",
+    Drive: "+18% hit damage. Strength on gear contributes 50% more to primary damage.",
+    Depth: "+18% hit damage. The first 15 Maximum Mana on gear grant 0.6 extra life each, up to +9.",
+    Cinders: "+18% hit damage and +1 base damage per Fire Damage on gear. " +
+      (skill === "Spirit call" ? "Hits now burn." : "The skill already burns. Only the strongest burn deals damage."),
+    Tempo: "12.5% more attacks or casts per second after equipment bonuses.",
+    Keen: "+18 percentage points to critical chance, up to 80%. Critical hits deal double damage.",
+    Bulwark: "+12 maximum life. Increases " + defenses + " from equipment by 45%" +
+      (spec.hands.some(hand => hand === "shield") ? ", excluding the shield’s base Armour." : "."),
   };
   return {
     job,
@@ -42,6 +43,7 @@ export function supportChanges(h: Hero, omit?: Support) {
     })!;
   const rows = [
     ["Hit", base.attack, v.attack],
+    ["Direct DPS", base.dps.toFixed(1), v.dps.toFixed(1)],
     ["Life", base.hp, v.hp],
     ["Ward", base.ward, v.ward],
     ["Recovery / 2s", base.regen, v.regen],
@@ -52,13 +54,13 @@ export function supportChanges(h: Hero, omit?: Support) {
     ],
     [
       "Dodge",
-      Math.round(base.dodge * 100) + "%",
-      Math.round(v.dodge * 100) + "%",
+      +(base.dodge * 100).toFixed(2) + "%",
+      +(v.dodge * 100).toFixed(2) + "%",
     ],
     [
-      "Guard",
-      Math.round(100 * (1 - base.reduction)) + "%",
-      Math.round(100 * (1 - v.reduction)) + "%",
+      "Physical reduction",
+      +(100 * (1 - base.reduction)).toFixed(2) + "%",
+      +(100 * (1 - v.reduction)).toFixed(2) + "%",
     ],
     [
       "Hit interval",

@@ -18,23 +18,21 @@ type Enemy = {
 };
 type Shot = { x: number; power: number; passed: number[] };
 export const kinds = ["physical", "fire", "cold", "lightning"] as const;
-export const effects: Record<Skill, string> = {
-  Cleave: "Cuts a second nearby foe for 60% damage.",
-  "Ash arc": "Scorches the target and splashes a nearby foe.",
-  "Shield bash": "Every third slam staggers its target.",
-  Starfall: "Hits at range and blasts nearby enemies.",
-  "Coal storm": "Launches burning coals that ignite the target.",
-  "Spirit call": "Sends a spirit that restores 1 life on impact.",
-  "Rune cleave": "Catches enemies in a wide arc for half damage.",
-  "Ember sweep": "Burns the target and sweeps nearby foes.",
-  "Piercing shot": "Arrows pass through the pack, losing 30% damage per hit.",
-  "Flame volley": "Splits off burning arrows against other enemies.",
-  "Twin strike":
-    "Strikes with both daggers and stacks poison up to three times.",
-  "Shadow step": "Closes distance instantly and poisons its victim.",
-  "Storm palm": "Lightning chains from the target to the next foe.",
-  "Sun wheel": "Scorches enemies within reach and heals 1 life on hit.",
+// Shared by combat and the skill inspector. Ratios apply before rounding.
+export const splashRules: Partial<Record<Skill, {ratio:number; radius:number; single:boolean}>> = {
+  Cleave: {ratio: .60, radius: 18, single: true},
+  "Ash arc": {ratio: .35, radius: 18, single: true},
+  "Rune cleave": {ratio: .50, radius: 32, single: false},
+  "Storm palm": {ratio: .65, radius: 80, single: true},
+  Starfall: {ratio: .55, radius: 32, single: false},
+  "Flame volley": {ratio: .45, radius: 80, single: false},
+  "Ember sweep": {ratio: .35, radius: 32, single: false},
+  "Sun wheel": {ratio: .35, radius: 32, single: false},
 };
+export const pierceRatio = .7;
+export const pulseDamage = (hit: number) => Math.max(1, Math.round(hit * .08));
+export const projectile = (skill: Skill) =>
+  ["Coal storm", "Spirit call", "Piercing shot", "Flame volley"].includes(skill);
 export function reach(skill: Skill) {
   switch (skill) {
     case "Starfall":
@@ -186,7 +184,7 @@ export function step(
     if (!secondary && n === v.attack * 2) a.criticalAt = f.elapsed;
     hurt(e, n, secondary ? "secondary" : "direct");
     if (toxin || burns) {
-      const packet = Math.max(1, Math.round(n * 0.08));
+      const packet = pulseDamage(n);
       e.power = toxin
         ? Math.min(packet * 3, e.power + packet)
         : Math.max(e.power, packet);
@@ -207,33 +205,13 @@ export function step(
       e.stun = 10;
       event("Shield bash · stagger");
     }
-    const splash =
-      skill === "Cleave"
-        ? 0.6
-        : skill === "Rune cleave"
-          ? 0.5
-          : skill === "Storm palm"
-            ? 0.65
-            : skill === "Starfall"
-              ? 0.55
-              : skill === "Flame volley"
-                ? 0.45
-                : ["Ash arc", "Ember sweep", "Sun wheel"].includes(skill)
-                  ? 0.35
-                  : 0;
+    const splash = splashRules[skill];
     if (!splash) return;
-    const radius =
-      skill === "Cleave" || skill === "Ash arc"
-        ? 18
-        : skill === "Storm palm" || skill === "Flame volley"
-          ? 80
-          : 32;
     for (const other of a.enemies) {
-      if (other === e || other.hp <= 0 || Math.abs(other.x - e.x) > radius)
+      if (other === e || other.hp <= 0 || Math.abs(other.x - e.x) > splash.radius)
         continue;
-      strike(other, n * splash, true);
-      if (skill === "Storm palm" || skill === "Cleave" || skill === "Ash arc")
-        break;
+      strike(other, n * splash.ratio, true);
+      if (splash.single) break;
     }
   };
   const target = a.enemies[0];
@@ -251,11 +229,7 @@ export function step(
         event("Critical · " + skill);
       }
       const power = v.attack * (crit ? 2 : 1);
-      if (
-        ["Coal storm", "Spirit call", "Piercing shot", "Flame volley"].includes(
-          skill,
-        )
-      ) {
+      if (projectile(skill)) {
         a.shots.push({ x: 0, power, passed: [] });
         a.shotsFired++;
       } else strike(target, power);
@@ -271,7 +245,7 @@ export function step(
         bolt.x = 100;
         break;
       }
-      bolt.power *= 0.7;
+      bolt.power *= pierceRatio;
     }
   }
   a.shots = a.shots.filter((s) => s.x < 90);

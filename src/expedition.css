@@ -1477,3 +1477,27 @@ header .notebook {
 .gear.armor.Leather { filter:sepia(.75) saturate(1.4) }
 .gear.armor.Chain { filter:grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) }
 .gear.armor.Cloth { filter:grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) }
+
+.ability-guide { display:grid; gap:10px; min-width:0; line-height:1.38; }
+.ability-guide article,.other-links { border:1px solid #866646; border-radius:6px; padding:12px; background:linear-gradient(150deg,#30261d,#181517 60%); }
+.ability-guide .skill-card { border-color:#699791; background:linear-gradient(155deg,#19312f,#12191c 55%); }
+.ability-guide h3 { display:flex; align-items:center; margin:0; gap:5px; color:#ffda9d; font: bold 20px Georgia,serif; text-transform:none; letter-spacing:0; }
+.ability-guide .skill-card h3 { color:#ade6da; }
+.ability-guide h3 small { margin-left:auto; color:#c9bcaa; text-transform:uppercase; letter-spacing:1px; font:11px system-ui; }
+.ability-guide p { margin:7px 0; }
+.link-tags { font: 12px/1.45 system-ui; color:#d8c8b6; margin:4px 0 8px; }
+.skill-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; padding:1px; background:#324343; margin:10px 0; }
+.skill-metrics div { text-align:center; background:#101719; padding:6px 1px; }
+.skill-metrics small { display:block; font:11px/1.35 system-ui; color:#cad9d5; margin:0; }
+.skill-metrics b { font:600 16px/1.45 system-ui; color:#fff0d2; font-variant-numeric:tabular-nums; }
+.ability-guide .skill-rule { color:#bfc7ff; }
+.skill-kit,.link-diff { border-top:1px solid #ffffff25; padding-top:8px; margin-top:10px; }
+.ability-guide .skill-kit p { margin:3px 0; }
+.ability-guide summary { color:var(--gold); padding:11px 0 4px; font-size:14px; cursor:pointer; }
+.ability-guide .other-links summary { padding:3px 0; }
+.ability-guide details p { font-size:14px; }
+.ability-guide .change { font:13px/1.65 system-ui; font-variant-numeric:tabular-nums; flex-wrap:wrap; gap:4px; }
+.ability-guide .change span { min-width:64px; }
+.ability-guide .missing-kit { color:#ffb197; }
+dialog:has(.hire-action) { scroll-padding-bottom:66px; }
+dialog .hire-action { position:sticky; bottom:0; z-index:3; box-shadow:0 0 0 5px #1a1412,0 -7px 14px #100c09aa; }

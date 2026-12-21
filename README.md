@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M19.4 · Skills and supports
+
+Inspect a recruit or tap the skill link in the workshop or during a fight. The skill card shows hit values, critical damage, expected direct DPS, range, secondary hits and ailments. Expand Damage and timing for scaling and caps. Each support shows its contribution with all other links held constant. Expand Compatible skills or Other compatible supports to plan future recruitment.
+
 ## M19.3 · Arcane Research
 
 Start a fresh workshop. Knights wear plate, Battlemages wear chain, Rangers and Rogues wear leather, and Monks and Sorcerers wear cloth. The four armor slots follow the same rule. Weapons and offhands still depend on class. Belts, amulets and rings suit everyone. Item level determines crafting potential. The loot filter distinguishes usable and unusable gear.

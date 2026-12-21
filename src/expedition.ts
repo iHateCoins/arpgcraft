@@ -42,13 +42,12 @@ import { eligible, materials } from "./loot.ts";
 import { equipmentSlots, slotNames } from "./equipment.ts";
 import { families, type Slot, starters } from "./items.ts";
 import { purchase, dismantle, temper } from "./run.ts";
-import { effects, kinds, reach, type RecordStats } from "./combat.ts";
+import { kinds, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import "./combat-art.css";
 import {
   startRun,
   starterHero,
-  techniques,
   type Hero,
   recruit,
   role,
@@ -73,40 +72,8 @@ import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
 import { creature, sprite, battlefield, enemyLeft } from "./side.ts";
-import { description, supportChanges } from "./links.ts";
-function details(h: Hero, starting = false) {
-  const info = description(h.skill, h.links[0]),
-    v = profile(h)!;
-  const gem = (kind: string) => `<span class="socket ${kind}" aria-hidden="true"></span>`;
-  return `<section class="guide">
- <h3>${info.job} · ${starting ? "Starting kit" : "Required gear"}</h3>
- <p>${info.weapon} · ${classArmor[role(h)]} armor · ${v.armed ? "Ready" : "Incomplete"}</p>
- <small>Damage scales with ${info.primary} on gear.${classes[role(h)].hands.length === 1 ? " Two-handed training adds " + Math.floor(h.level * 0.48 + Math.max(0, h.level - 9) * 0.9) + " damage at this level." : ""}</small>
- ${h.training ? `<small>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " hit" : ""}</small>` : ""}
- <h2>${gem("active-skill")}${h.skill} <small>Skill</small></h2>
- <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
- <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${(v.interval / 10).toFixed(3)}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
-${h.links
-  .map(
-    (
-      support,
-    ) => `<h2>${gem("support")}${support} <small>Support</small></h2>
-<p>${description(h.skill, support).effect}</p>
-${
-  v.armed
-    ? "<small>Without → with this support</small>" +
-      supportChanges(h, support)
-        .map(
-          ([stat, before, after]) =>
-            `<div class="change"><span>${stat}</span> ${before} → <b>${after}</b></div>`,
-        )
-        .join("")
-    : "<p>Equip the full weapon set to see combat values.</p>"
-}`,
-  )
-  .join("")}
- </section>`;
-}
+import { details } from "./skillView.ts";
+import { description } from "./links.ts";
 const key = "artificer-run/6.3";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
@@ -741,7 +708,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M19.3 · Arcane Research</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M19.4 · Skills and supports</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -749,7 +716,7 @@ function menu() {
       ) +
       btn("journal", "Artificer’s Journal") +
       btn("export", "Export backup") +
-      btn("import", "Import M19.3 backup") +
+      btn("import", "Import workshop backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -868,7 +835,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M19.3.json";
+    a.download = "Last-Artificer-M19.4.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -885,7 +852,7 @@ document.addEventListener("click", (e) => {
     tab = "Gear";
   }
   if (a === "build" && w.hero)
-    return modal(dossier(w.hero.name, w.hero.skill, w.draft) + details(w.hero));
+    return modal(details(w.hero) + dossier(w.hero.name, w.hero.skill, w.draft));
   if (a === "pick") {
     const h = w.offers[n];
     selection = n;
@@ -896,7 +863,7 @@ document.addEventListener("click", (e) => {
         dossier(h.name, h.skill, w.draft) +
         details(starterHero(h, { serial: 0, tree: w.tree }), true) +
         "<small>Skills and links are fixed for life. Death severs Attunement. All gear, even in storage, and all supplies go inert. Carried loot and gold are lost. Research and journal entries stay.</small>" +
-        btn("recruit", "Recruit " + h.name, "primary"),
+        btn("recruit", "Recruit " + h.name, "primary hire-action"),
     );
   }
   if (a === "recruit") recruit(w, selection);

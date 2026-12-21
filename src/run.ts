@@ -386,59 +386,59 @@ export const techniques: Record<
   { text: string; bonus: (v: Combat) => number }
 > = {
   Cleave: {
-    text: "Swing your sword. Every 3 Strength on gear adds 1 extra damage.",
+    text: "Sweep your sword through the front line.",
     bonus: (v) => Math.floor(v.rolls.Might / 3),
   },
   "Ash arc": {
-    text: "Strike with a burning blade for +1 damage. Fire Damage on gear scales the strike.",
+    text: "Cut a fiery arc through the nearest foes.",
     bonus: () => 1,
   },
   Starfall: {
-    text: "Call a star down on one foe. Maximum Mana adds damage to each hit.",
+    text: "Call down a star that bursts on impact.",
     bonus: () => 0,
   },
   "Coal storm": {
-    text: "Blast one foe with embers for +1 damage. Fire Damage on gear strengthens the blast.",
+    text: "Launch a burning coal at the lead enemy.",
     bonus: () => 1,
   },
   "Shield bash": {
-    text: "Slam the enemy with your shield. Armour boosts damage and protection. Bosses resist further staggers for 4s.",
+    text: "Every third successful bash staggers for 1s. Bosses resist another stagger for 4s.",
     bonus: () => 0,
   },
   "Spirit call": {
-    text: "Send a spirit to strike for +1 damage. Maximum Life on gear powers its attack.",
+    text: "Send a spirit that restores 1 life on impact.",
     bonus: () => 1,
   },
   "Rune cleave": {
-    text: "Strike with your axe. Every 3 Ward adds 1 damage to the blow.",
+    text: "Carve a broad arc with your spirit axe.",
     bonus: (v) => Math.floor(v.ward / 3),
   },
   "Ember sweep": {
-    text: "Sweep your axe through one foe for +1 damage and 1 more per 2 Fire Damage.",
+    text: "Sweep a burning axe through the pack.",
     bonus: (v) => 1 + Math.floor(v.rolls.Ember / 2),
   },
   "Piercing shot": {
-    text: "Fire a single arrow. Every 2 Critical Strike Rating adds 1 damage, even on normal hits.",
+    text: "Fire one arrow through every enemy in its path.",
     bonus: (v) => Math.floor(v.rolls.Precision / 2),
   },
   "Flame volley": {
-    text: "Fire a volley with +1 damage and 1 more per 2 Fire Damage.",
+    text: "Fire a cluster of arrows that land as one hit on the lead enemy.",
     bonus: (v) => 1 + Math.floor(v.rolls.Ember / 2),
   },
   "Twin strike": {
-    text: "Both daggers land one combined hit. Every 15% increased Attack and Cast Speed adds 1 damage.",
+    text: "Strike once with both daggers together.",
     bonus: (v) => Math.floor(v.rolls.Haste / 3),
   },
   "Shadow step": {
-    text: "Dart in for a dagger hit with +1 damage. Every 3 Dodge Rating adds 1 more.",
+    text: "Ambush the lead enemy from long range.",
     bonus: (v) => 1 + Math.floor(v.dodge / 3),
   },
   "Storm palm": {
-    text: "Channel a strike through your staff. Every 3 Intelligence on gear adds 1 damage.",
+    text: "Send a shock from your staff to a second foe.",
     bonus: (v) => Math.floor(v.rolls.Focus / 3),
   },
   "Sun wheel": {
-    text: "Spin your staff with +1 damage. Every 3 Dexterity on gear adds 1 more.",
+    text: "Spin your staff through the pack and recover 1 life on the primary hit.",
     bonus: (v) => 1 + Math.floor(v.rolls.Dexterity / 3),
   },
 };
