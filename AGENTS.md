@@ -1,6 +1,10 @@
 # Development guide
 
-For roguelite work, read M14.md first. Its ownership, active-time and recruitment rules supersede the marketplace-specific instructions below. Preserve M13.1 saves separately.
+For roguelite work, read M14.md first. Its ownership, active-time and recruitment rules supersede the marketplace-specific instructions below.
+
+**Save policy during development**
+
+Never factor compatibility with earlier saves or backups into development decisions. Change the save format freely and assume a fresh start when needed. Skip migrations and cross-version compatibility tests. Keep saving and loading reliable within the current build. This supersedes earlier compatibility guidance.
 
 Read DECISIONS.md and ROADMAP.md before changing systems. Keep prototype tuning separate from approved rules. Update the relevant design record when a decision changes.
 

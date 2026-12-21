@@ -27,7 +27,7 @@
 | M19 · Legacy and New Game+ | Retire after The Crownless to preserve a build in the Hall and unlock the next difficulty. Choose Normal or any unlocked tier before hiring. Three New Game+ tiers add seeded regional hazards, boss attacks and bonus gold. |
 | M19.1 · Journal | 100 achievement pages plus three NG+ observations, recruit dossiers, prologue and campaign lore. Physical phone testing remains open. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
-| M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |
+| M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
 ## Marketplace history through M13.1
 

@@ -2,6 +2,10 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## Save policy during development
+
+Development builds may invalidate any earlier save or backup. Do not spend development time on backward compatibility, migrations or carrying progress between versions. Historical migration notes describe previous releases only. Saving and loading within a build still matter.
+
 ## M19.1 · The Artificer’s Journal
 
 The Artificer volunteered for a fabricated conviction to study Attunement and earn an Imperial appointment. Equipment and glyphs bind to their finder. Death severs the bond and leaves gold in the field. Retiring champions take their possessions. The Artificer retains knowledge. The Citadel revelation opens research into living inscriptions. The fate of the ancient civilization and the Empire’s full intentions remain unresolved.
