@@ -23,8 +23,7 @@ export function description(skill: Skill, support: Support) {
       "Adds 18% damage and makes Strength contribute 50% more to your hit.",
     Depth: "Adds 18% damage. Mana adds extra life through sustain.",
     Cinders: "Adds 18% damage, strengthens Fire Damage and ignites targets.",
-    Tempo:
-      "Faster attacks and casts. Speed on gear shortens the interval further.",
+    Tempo: "12.5% more attacks or casts per second after gear bonuses.",
     Keen: "Raises the chance to deal double damage. Critical Strike Rating raises both accuracy and critical chance.",
     Bulwark: "Adds 12 life and boosts your " + defenses + " by 45%.",
   };
@@ -61,7 +60,11 @@ export function supportChanges(h: Hero, omit?: Support) {
       Math.round(100 * (1 - base.reduction)) + "%",
       Math.round(100 * (1 - v.reduction)) + "%",
     ],
-    ["Hit interval", base.interval / 10 + "s", v.interval / 10 + "s"],
+    [
+      "Hit interval",
+      (base.interval / 10).toFixed(3) + "s",
+      (v.interval / 10).toFixed(3) + "s",
+    ],
     [
       "Crit chance",
       Math.round(100 * base.crit) + "%",

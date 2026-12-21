@@ -416,10 +416,13 @@ export function profile(h: Hero, gear = h.gear) {
               .length) +
         Number(has("Surety")),
     );
-  const interval = Math.max(
-    3,
-    Math.round((has("Tempo") ? 8 : 9) / (1 + v.rolls.Haste * 0.05)),
-  );
+  // Speed has diminishing marginal value. Tempo multiplies the final rate.
+  const interval =
+    (has("Tempo") ? 8 : 9) / Math.pow(1 + v.rolls.Haste * 0.05, 0.86);
+  const critRaw = (has("Keen") ? 0.26 : 0.08) + v.rolls.Precision * 0.02;
+  const accuracyRaw = (has("Surety") ? 1 : 0.95) + v.rolls.Precision * 0.01;
+  const crit = Math.min(0.8, critRaw),
+    accuracy = Math.min(1, accuracyRaw);
   const hp =
     lining + Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
   const reduction = 1 / (1 + v.mitigation * 0.06);
@@ -437,16 +440,21 @@ export function profile(h: Hero, gear = h.gear) {
     regen:
       Math.round((35 * v.rolls.Resolve) / (35 + v.rolls.Resolve)) +
       Number(has("Mending")),
-    accuracy: Math.min(
-      1,
-      (has("Surety") ? 1 : 0.95) + v.rolls.Precision * 0.01,
-    ),
+    accuracy,
+    accuracyRaw,
+    crit,
+    critRaw,
+    rawResist: {
+      fire: v.rolls.FireRes,
+      cold: v.rolls.ColdRes,
+      lightning: v.rolls.LightningRes,
+    },
+    dps: (10 / interval) * attack * accuracy * (1 + crit),
     resist: {
       fire: v.resists.FireRes,
       cold: v.resists.ColdRes,
       lightning: v.resists.LightningRes,
     },
-    crit: Math.min(0.8, (has("Keen") ? 0.26 : 0.08) + v.rolls.Precision * 0.02),
   };
 }
 export function preview(w: Workshop, id: number, replace?: number) {

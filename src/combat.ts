@@ -50,6 +50,20 @@ export function reach(skill: Skill) {
       return 27;
   }
 }
+export function ailments(h: Hero) {
+  const skill = h.skill;
+  const toxin = skill === "Twin strike" || skill === "Shadow step";
+  const burns =
+    h.links.includes("Cinders") ||
+    [
+      "Ash arc",
+      "Coal storm",
+      "Ember sweep",
+      "Flame volley",
+      "Sun wheel",
+    ].includes(skill);
+  return { toxin, burns };
+}
 export function record() {
   return {
     riposte: 0,
@@ -159,16 +173,7 @@ export function step(
     f.dealt += hit;
     if (source !== "direct") log[source] += hit;
   };
-  const toxin = skill === "Twin strike" || skill === "Shadow step";
-  const burns =
-    h.links.includes("Cinders") ||
-    [
-      "Ash arc",
-      "Coal storm",
-      "Ember sweep",
-      "Flame volley",
-      "Sun wheel",
-    ].includes(skill);
+  const { toxin, burns } = ailments(h);
   const strike = (e: Enemy, n: number, secondary = false) => {
     if (e.hp <= 0) return;
     hurt(e, n, secondary ? "secondary" : "direct");
@@ -217,8 +222,9 @@ export function step(
     }
   };
   const target = a.enemies[0];
-  if (f.elapsed >= a.next && target.x <= reach(skill)) {
-    a.next = f.elapsed + v.interval;
+  while (target.hp > 0 && f.elapsed >= a.next && target.x <= reach(skill)) {
+    // Keep the fractional deadline, but never bank attacks while closing distance.
+    a.next = (f.elapsed - a.next >= 1 ? f.elapsed : a.next) + v.interval;
     if (random() >= v.accuracy) {
       log.misses++;
       event(skill + " missed");
@@ -368,7 +374,10 @@ export function checkArena(f: Fight, z: Zone) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return (
     checkLog(a.log) &&
-    [a.ward, a.next, a.shotsFired, a.charge].every(nat) &&
+    Number.isFinite(a.next) &&
+    a.next >= 0 &&
+    a.next <= Number.MAX_SAFE_INTEGER &&
+    [a.ward, a.shotsFired, a.charge].every(nat) &&
     Array.isArray(a.enemies) &&
     a.enemies.length <= z.pack &&
     a.enemies.length + f.kills <= z.count &&
@@ -380,7 +389,7 @@ export function checkArena(f: Fight, z: Zone) {
         e.x <= 100,
     ) &&
     Array.isArray(a.shots) &&
-    a.shots.length <= 8 &&
+    a.shots.length <= 64 &&
     a.shots.every(
       (s) =>
         nat(s.x) &&

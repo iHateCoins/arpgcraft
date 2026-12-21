@@ -2,6 +2,10 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18.6 · Attack timing and character sheet
+
+Fractional attack deadlines retain speed gains between ticks. Tempo multiplies final speed by 1.125. Open Offense & defense for direct DPS, ailments, defenses and excess ratings.
+
 ## M18.5 · Provisioning
 
 Reset all inventory on death and retirement. Replace glyphs with the baseline 4/2/2 plus purchased ranks and zero regional materials. Apply the same rule to between-run backups. Active runs retain their current supplies. Each of the seven upgrades grants one glyph per rank for future runs only. The rank caps are 5/3/5/2/2/1/1 in glyph order. Gold prices are playtest values. Prismatic, Nullification and regional supplies remain expedition rewards. Specializations are deferred.

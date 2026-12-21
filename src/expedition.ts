@@ -1,5 +1,5 @@
 import { renderShots } from "./projectiles.ts";
-import { forecast } from "./combat.ts";
+import { ailments, forecast } from "./combat.ts";
 import {
   regions,
   attack,
@@ -69,7 +69,7 @@ function details(h: Hero, starting = false) {
  ${h.training ? `<small>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " hit" : ""}</small>` : ""}
  <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
  <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
- <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${v.interval / 10}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
+ <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${(v.interval / 10).toFixed(3)}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
 ${h.links
   .map(
     (
@@ -91,7 +91,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/5.5";
+const key = "artificer-run/6";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -103,6 +103,7 @@ function load() {
   try {
     const data =
       localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/5.5") ??
       localStorage.getItem("artificer-run/5.4") ??
       localStorage.getItem("artificer-run/5.3") ??
       localStorage.getItem("artificer-run/5.2") ??
@@ -315,10 +316,32 @@ ${regions
   })
   .join("")}`;
 }
-const protection = (
-  v: Profile,
-) => `<details class="defenses"><summary>Ward ${v.ward} · Dodge ${Math.round(v.dodge * 100)}% · Resistances</summary>
- <p>Fire ${v.resist.fire}% · Cold ${v.resist.cold}% · Lightning ${v.resist.lightning}%</p><small>Ward absorbs damage before life. Guard reduces physical hits. Recover ${v.regen} life every 2s.</small></details>`;
+function protection(v: Profile) {
+  const { toxin, burns } = ailments(w.hero!);
+  const cap = (raw: number, max: number) =>
+    Math.min(max, +raw.toFixed(1)) +
+    "%" +
+    (raw >= max
+      ? " · capped" +
+        (raw > max + 0.01 ? " (+" + +(raw - max).toFixed(1) + "%)" : "")
+      : "");
+  const line = (key: string, val: string | number) =>
+    `<div class="change"><span>${key}</span><b>${val}</b></div>`;
+  const tick = Math.max(1, Math.round(v.attack * 0.08));
+  return `<details class="defenses sheet-stats"><summary>Offense & defense · ${v.armed ? Math.round(v.dps) : 0} hit DPS</summary>
+ <h3>Offense</h3>
+ ${line("Damage per hit", v.attack)}${line("Attacks or casts / s", (10 / v.interval).toFixed(2))}
+ ${line("Accuracy · max 100%", cap(v.accuracyRaw * 100, 100))}
+ ${line("Crit · max 80%", cap(v.critRaw * 100, 80))}${line("Critical damage", "×2")}
+ ${line("Single target DPS", v.armed ? v.dps.toFixed(1) : "Unarmed")}
+ <small>Average direct hits including misses and crits. Excludes travel, ripostes and lingering damage.</small>
+ ${line(toxin ? "Poison" : burns ? "Burn" : "Damage over time", toxin || burns ? tick + " / s" : "None")}
+ ${toxin || burns ? "<small>From a normal hit. " + (toxin ? "Poison stacks up to three packets." : "The strongest burn applies.") + "</small>" : ""}
+ <h3>Defense</h3>${line("Maximum life", v.hp)}${line("Life / s", v.regen / 2 + " · ticks every 2s")}${line("Ward", v.ward)}
+ ${line("Physical reduction", ((1 - v.reduction) * 100).toFixed(1) + "%")}${line("Dodge", (v.dodge * 100).toFixed(1) + "%")}
+ <h3>Resistances · max 75%</h3>${(["fire", "cold", "lightning"] as const).map((k) => line(k, cap(v.rawResist[k], 75))).join("")}
+ </details>`;
+}
 function storage() {
   return `<p class="tip">Stash · ${w.stash.length} / ${capacity(w)} · Clears after this run</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
 }
@@ -439,7 +462,9 @@ function inspect(id: number, message = "") {
             "Dodge %": Math.round(100 * (v.dodge - before.dodge)),
             "Crit %": Math.round(100 * (v.crit - before.crit)),
             Recovery: v.regen - before.regen,
-            "Speed (ms saved)": (before.interval - v.interval) * 100,
+            "Speed (ms saved)": Math.round(
+              (before.interval - v.interval) * 100,
+            ),
           })
             .filter(([, n]) => n)
             .map(([k, n]) => change(n) + " " + k)
@@ -628,14 +653,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.6</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.5 backup") +
+      btn("import", "Import M14–M18.6 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -726,7 +751,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.5 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.6 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -739,7 +764,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.5.json";
+    a.download = "Last-Artificer-M18.6.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

@@ -1070,3 +1070,15 @@ button.lesson,
 .kit-list small {
   font-size: 12px;
 }
+.sheet-stats .change {
+  font-size: 14px;
+  gap: 6px;
+  text-align: right;
+}
+.sheet-stats .change span {
+  text-align: left;
+  text-transform: capitalize;
+}
+.sheet-stats .change b {
+  color: var(--gold);
+}

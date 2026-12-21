@@ -130,7 +130,11 @@ test("fast attacks never suppress burn ticks, even under repeated refreshes", ()
     ["Haste", 100],
     ["Precision", 5],
   ]);
-  assert.equal(profile(w.hero).interval, 3);
+  const fast = profile(w.hero);
+  assert.ok(fast.interval < 3);
+  const faster = profile({ ...w.hero, links: [...w.hero.links, "Tempo"] });
+  assert.ok(faster.interval < fast.interval);
+  assert.ok(Math.abs(faster.dps / fast.dps - 1.125) < 1e-9);
   advanceRun(w, 2000);
   assert.ok(w.fight.arena.log.ongoing > 0);
 });

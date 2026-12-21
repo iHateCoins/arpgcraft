@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.6 · Attack timing and character sheet
+
+Fractional attack deadlines retain speed gains between ticks. Tempo multiplies final speed by 1.125. Open Offense & defense for direct DPS, ailments, defenses and excess ratings.
+
 ## M18.5 · Provisioning
 
 The Last Artificer is a single-player crafting roguelite for phones. Choose a champion, forge their gear and send them through 60 zones. Every expedition lasts one life. The Artificer tree shapes future runs.
