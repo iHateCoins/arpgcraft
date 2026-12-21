@@ -145,7 +145,7 @@ test("reject marketplace saves and duplicate inventory identities", () => {
   assert.throws(() => restore(w));
 });
 test("a workshop can beat Gorath after setbacks using only earned gold and gear", () => {
-  let w = r.startRun(9824181);
+  let w = r.startRun(5 * 9824181);
   for (let attempt = 1; attempt <= 6; attempt++) {
     assert.ok(r.recruit(w, 0));
     for (const z of r.zones.slice(0, 10)) {

@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.11 · Campaign balance
+
+Later enemies hit harder. Bosses resist repeated Shield Bash staggers for four seconds. Two-handed fighters and Ward specialists scale with level. Repriced late tree upgrades and reduced additional glyph drops from Gorath onward. Rare equipment and dismantling odds are unchanged. See BALANCE.md for seeded trials.
+
 ## M18.10 · Combat effects
 
 Flame Volley shows three flaming arrows per shot with impact flashes on struck enemies. Other projectiles, poison, burn, critical hits and incoming boss attacks have distinct cues.

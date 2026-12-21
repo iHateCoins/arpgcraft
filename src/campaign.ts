@@ -117,10 +117,10 @@ export const zones = regions.flatMap((r, region) =>
         ? [43, 53, 76, 94, 122, 152, 165, 203, 1850][stage]
         : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const hit = boss
-      ? [57, 49, 54, 60, 66, 76][region]
+      ? [57, 55, 86, 116, 150, 175][region]
       : region === 0
         ? [6, 8, 10, 12, 14, 17, 20, 23, 33][stage]
-        : Math.round(7 + stage * 0.48);
+        : Math.round(7 + stage * 0.48 + Math.max(0, stage - 15) ** 1.5 * 0.16);
     const hint = boss
       ? r.hint
       : stage === 8

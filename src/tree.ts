@@ -137,7 +137,7 @@ export const paths = training.map(([key, branch, name, root, costs, detail]) =>
       ] as const,
   ),
 );
-export const nodes = [
+const catalogue = [
   [
     "spark",
     0,
@@ -242,21 +242,21 @@ export const nodes = [
     "Reinforced lining",
     120,
     "link2",
-    "Future recruits gain 85 life plus 4 per point of Maximum Life on gear, up to 180 extra life.",
+    "Future recruits gain 55 life plus 3 per point of Maximum Life on gear, up to 130 extra life.",
   ],
   [
     "edge",
     3,
     "Honed edge",
-    245,
+    370,
     "lining",
-    "Future recruits gain 16 damage per hit plus 1 per point of their primary attributes on gear, up to 39 extra damage.",
+    "Future recruits gain 9 damage per hit plus 3 per 4 points of their primary attributes on gear, up to 22 extra damage.",
   ],
   [
     "link3",
     3,
     "Third support",
-    165,
+    255,
     "link2",
     "Future recruits get three distinct supports.",
   ],
@@ -264,7 +264,7 @@ export const nodes = [
     "link4",
     3,
     "Fourth support",
-    390,
+    720,
     "link3",
     "Future recruits get four distinct supports.",
   ],
@@ -272,7 +272,7 @@ export const nodes = [
     "link5",
     3,
     "Fifth support",
-    850,
+    1500,
     "link4",
     "Future recruits get five distinct supports.",
   ],
@@ -352,6 +352,16 @@ export const nodes = [
   ...provisionRanks.flat(),
   ...paths.flat(),
 ] as const;
+// Retain entry costs. More advanced ranks are long-term objectives.
+export const nodes = catalogue.map(
+  ([id, branch, label, cost, parent, detail]) => {
+    const advanced = parent && branch !== 3;
+    const price = advanced
+      ? Math.round(cost * (cost >= 180 ? 5 : cost >= 70 ? 3 : 1.5))
+      : cost;
+    return [id, branch, label, price, parent, detail] as const;
+  },
+);
 export type NodeId = (typeof nodes)[number][0];
 export type Tree = { owned: NodeId[]; excluded: Exclusions };
 export const emptyTree = (): Tree => ({

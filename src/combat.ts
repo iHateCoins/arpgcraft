@@ -12,6 +12,7 @@ type Enemy = {
   ailment: number;
   power: number;
   stun: number;
+  staggeredAt?: number;
   impact?: number;
   pulse?: number;
 };
@@ -195,7 +196,14 @@ export function step(
     }
     if (secondary) return;
     if (skill === "Spirit call" || skill === "Sun wheel") heal(1);
-    if (skill === "Shield bash" && log.hits % 3 === 0) {
+    if (
+      skill === "Shield bash" &&
+      log.hits % 3 === 0 &&
+      (!z.boss ||
+        e.staggeredAt === undefined ||
+        f.elapsed - e.staggeredAt >= 40)
+    ) {
+      e.staggeredAt = f.elapsed;
       e.stun = 10;
       event("Shield bash · stagger");
     }
@@ -397,6 +405,7 @@ export function checkArena(f: Fight, z: Zone) {
     a.enemies.length + f.kills <= z.count &&
     a.enemies.every(
       (e) =>
+        (e.staggeredAt === undefined || nat(e.staggeredAt)) &&
         (e.pulse === undefined || nat(e.pulse)) &&
         (e.impact === undefined || nat(e.impact)) &&
         [e.id, e.hp, e.x, e.ailment, e.power, e.stun].every(nat) &&

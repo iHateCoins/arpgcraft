@@ -66,7 +66,7 @@ function details(h: Hero, starting = false) {
   return `<section class="guide">
  <h3>${info.job} · ${starting ? "Starting kit" : "Required gear"}</h3>
  <p>${info.weapon} · ${v.armed ? "Ready" : "Incomplete"}</p>
- <small>Damage scales with ${info.primary} on gear.${classes[role(h)].hands.length === 1 ? " Two-handed training adds " + Math.floor(h.level * 0.48) + " damage at this level." : ""}</small>
+ <small>Damage scales with ${info.primary} on gear.${classes[role(h)].hands.length === 1 ? " Two-handed training adds " + Math.floor(h.level * 0.48 + Math.max(0, h.level - 9) * 0.9) + " damage at this level." : ""}</small>
  ${h.training ? `<small>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " hit" : ""}</small>` : ""}
  <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
  <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
@@ -726,14 +726,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.10</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.11</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.10 backup") +
+      btn("import", "Import M14–M18.11 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -824,7 +824,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.10 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.11 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -837,7 +837,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.10.json";
+    a.download = "Last-Artificer-M18.11.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

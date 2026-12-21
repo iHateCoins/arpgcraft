@@ -22,6 +22,20 @@ export function outfit(w, z, policy) {
         (s, k) => s + (k === "physical" ? v.reduction : 1 - v.resist[k] / 100),
         0,
       ) / z.pattern.length;
+    const survival = (v.hp + v.ward + v.regen * 8) / (1 - v.dodge) / damage;
+    if (policy === "offense") return v.dps ** 2 * survival;
+    if (policy === "defense") return v.dps * survival ** 2;
+    if (policy === "boss") {
+      const boss = r.zones[z.region * 10 + 9];
+      const pressure = boss.pattern.reduce(
+        (sum, k, i) =>
+          sum +
+          (k === "physical" ? v.reduction : 1 - v.resist[k] / 100) *
+            (i === 2 ? 2 : 1),
+        0,
+      );
+      return (v.dps * survival) / (pressure + 0.25);
+    }
     return (
       (((v.attack * (1 + v.crit) * v.accuracy) / v.interval) *
         (v.hp + v.ward + Math.min(z.hit * 0.7, v.regen) * 14)) /

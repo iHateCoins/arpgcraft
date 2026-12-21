@@ -349,7 +349,7 @@ export const techniques: Record<
     bonus: () => 1,
   },
   "Shield bash": {
-    text: "Slam the enemy with your shield. Armour increases both damage and protection.",
+    text: "Slam the enemy with your shield. Armour boosts damage and protection. Bosses resist further staggers for 4s.",
     bonus: () => 0,
   },
   "Spirit call": {
@@ -416,13 +416,14 @@ export function profile(h: Hero, gear = h.gear) {
       spec.hands.filter((s) => s === slot).length,
   );
   const lining = h.training
-    ? Math.min(180, 85 + Math.floor(v.rolls.Life * 4))
+    ? Math.min(130, 55 + Math.floor(v.rolls.Life * 3))
     : 0;
   const edge =
     h.training === 2
       ? Math.min(
-          39,
-          16 + Math.floor(spec.primary.reduce((n, k) => n + v.rolls[k], 0)),
+          22,
+          9 +
+            Math.floor(spec.primary.reduce((n, k) => n + v.rolls[k], 0) * 0.75),
         )
       : 0;
   const attack =
@@ -431,7 +432,9 @@ export function profile(h: Hero, gear = h.gear) {
       (6 +
         v.baseHit +
         h.level +
-        (spec.hands.length === 1 ? Math.floor(h.level * 0.48) : 0) +
+        (spec.hands.length === 1
+          ? Math.floor(h.level * 0.48 + Math.max(0, h.level - 9) * 0.9)
+          : 0) +
         techniques[h.skill].bonus(v)) *
         (1 +
           0.18 *
@@ -458,7 +461,15 @@ export function profile(h: Hero, gear = h.gear) {
     reduction,
     armed,
     score: v.gearScore,
-    ward: Math.round(v.ward * 5) + 8 * Number(has("Aegis")),
+    ward:
+      Math.round(
+        v.ward *
+          (5 +
+            (spec.defenses.some((k) => k === "Ward")
+              ? Math.max(0, h.level - 10) * 0.155
+              : 0)),
+      ) +
+      8 * Number(has("Aegis")),
     dodge: v.evasion,
     regen:
       Math.round((35 * v.rolls.Resolve) / (35 + v.rolls.Resolve)) +
@@ -645,11 +656,14 @@ function loot(w: Workshop, f: Fight) {
   const choose = <T>(list: readonly T[]) =>
     list[Math.floor(rng() * list.length)];
   f.gold += 2 + Math.floor(rng() * 3);
-  if (!f.glyphs.length || rng() < 0.4 * (1 + 0.05 * rank(w, "glyphs")))
+  if (
+    !f.glyphs.length ||
+    rng() < (w.zone < 9 ? 0.4 : 0.28) * (1 + 0.05 * rank(w, "glyphs"))
+  )
     f.glyphs.push(
       choose(
         w.zone >= 9
-          ? [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8]
+          ? [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7, 8]
           : [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4],
       ),
     );

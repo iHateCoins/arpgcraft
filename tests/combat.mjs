@@ -55,14 +55,14 @@ test("Ward depletes first, fire resistance prevents damage and reports reconcile
     ["Resolve", 2],
   ]);
   const p = profile(w.hero);
-  assert.equal(p.ward, 25);
+  assert.equal(p.ward, 26);
   advanceRun(w, 1600);
   assert.equal(w.fight.hp, p.hp);
-  assert.ok(w.fight.arena.ward < 25);
+  assert.ok(w.fight.arena.ward < 26);
   advanceRun(w, 180000);
   const l = w.report.log;
   assert.ok(l.blocked.fire > 0 && l.healed > 0);
-  assert.equal(l.absorbed, 25);
+  assert.equal(l.absorbed, 26);
   assert.equal(
     Object.values(l.damage).reduce((a, b) => a + b),
     w.report.taken,

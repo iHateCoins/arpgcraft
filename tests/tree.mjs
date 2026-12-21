@@ -5,7 +5,7 @@ import { nodes, capacity, validLink, jobs, emptyTree } from "../src/tree.ts";
 import { starters } from "../src/items.ts";
 import { recover } from "../src/loot.ts";
 const reload = (w) => r.readRun(JSON.stringify(w));
-const rich = (seed = 9824181) => ({ ...r.startRun(seed), gold: 20000 });
+const rich = (seed = 9824181) => ({ ...r.startRun(seed), gold: 100000 });
 function buy(w, ...keys) {
   for (const k of keys) assert.ok(r.invest(w, k), k);
 }
@@ -51,7 +51,7 @@ test("all nodes, legal links and three distinct classes across seeds", () => {
     const w = rich(i * 1234567);
     r.recruit(w, 0);
     buy(w, ...nodes.map((n) => n[0]));
-    assert.equal(w.gold, 20000 - nodes.reduce((s, n) => s + n[3], 0));
+    assert.equal(w.gold, 100000 - nodes.reduce((s, n) => s + n[3], 0));
     retire(w);
     assert.equal(new Set(w.offers.map(r.role)).size, 3);
     for (const c of w.offers) {
@@ -94,7 +94,7 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
   const locked = reload(next);
   assert.equal(r.configure(next, clean), false);
   assert.deepEqual(next, locked);
-  next.gold = 20000;
+  next.gold = 100000;
   assert.equal(r.invest(next, "link5"), false);
   assert.deepEqual(next.offers, locked.offers);
 
@@ -195,25 +195,25 @@ test("Recruitment training follows the next hire and scales with specific modifi
   r.recruit(w, 0);
   buy(w, "link2", "lining");
   retire(w);
-  w.gold = 20000;
+  w.gold = 100000;
   const offer = r.starterHero(w.offers[0], { serial: 0, tree: w.tree });
   r.recruit(w, 0);
   const hero = w.hero;
   assert.deepEqual(r.profile(hero), r.profile(offer));
-  assert.equal(r.profile(hero).lining, 85);
+  assert.equal(r.profile(hero).lining, 55);
   buy(w, "edge");
   assert.equal(r.profile(hero).edge, 0);
   assert.deepEqual(reload(w), w);
   hero.gear[0].mods = [{ stat: "Life", value: 3, tier: 10 }];
-  assert.equal(r.profile(hero).lining, 97);
+  assert.equal(r.profile(hero).lining, 64);
   const next = { ...hero, training: 2 };
-  assert.equal(r.profile(next).edge, 16);
+  assert.equal(r.profile(next).edge, 9);
   next.gear[0].mods = ["Might", "Focus", "Dexterity"].map((stat) => ({
     stat,
     value: 3,
     tier: 10,
   }));
-  assert.ok(r.profile(next).edge >= 19);
+  assert.ok(r.profile(next).edge >= 11);
   w.hero.training = 3;
   assert.throws(() => reload(w));
 });
@@ -246,7 +246,7 @@ test("Provisioning is permanent, ordered, and only supplies future runs", () => 
   assert.ok(w.materials.every((n) => n === 0));
   assert.deepEqual(reload(w).stock, w.stock);
   r.recruit(w, 0);
-  w.gold = 20000;
+  w.gold = 100000;
   const ranks = nodes.filter((n) => n[1] === 5);
   assert.equal(ranks.length, 19);
   buy(w, ...ranks.slice(1).map((n) => n[0]));
