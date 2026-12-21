@@ -56,7 +56,7 @@ export function editor(w: Workshop, i: number) {
  ${select("stat", "Affix", ["Any", ...stats], (n) => (n === "Any" ? n : affixes[n as keyof typeof affixes].name))}
  ${select("tier", "Affix tier", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], (n) => (n === "0" ? "Any" : "T" + n + " or better"))}
  ${select("count", "Min modifiers", [0, 1, 2, 3, 4, 5, 6])}
- </div><small>Partial includes mismatched armor. Unusable means another class’s weapon or offhand. T1 is strongest.</small>
+ </div><small>Unusable gear includes other armor styles and weapons or offhands your class cannot equip. T1 is strongest.</small>
  <p role="alert" id="invalid"></p>${button("rules-save " + i, "Save rule")}${w.rules[i] ? button("rules-delete " + i, "Delete rule") : ""}${button("rules", "Back to filter")}`;
 }
 export function readEditor(dialog: HTMLDialogElement, old = blank()) {

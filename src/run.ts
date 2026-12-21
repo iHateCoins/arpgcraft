@@ -58,15 +58,14 @@ import {
   classes,
   skills,
   skillNames,
-  compatible,
-  evaluate,
+  runCompatible,
+  evaluateRun as evaluate,
   roleOf,
   type Buyer,
 } from "./characters.ts";
 import {
   bases,
   catalogue,
-  foundation,
   starters,
   stats,
   band,
@@ -455,7 +454,7 @@ export function profile(h: Hero, gear = h.gear) {
   if (!legalSet(h.skill, h.links)) return null;
   if (
     gear.some(
-      (it) => (it.level ?? 1) > h.level || !compatible(role(h), it.base),
+      (it) => !runCompatible(role(h), it.base),
     )
   )
     return null;
@@ -592,19 +591,6 @@ export function remove(w: Workshop, id: number) {
   w.hero.gear = gear;
   return true;
 }
-// A reroll can remove the attribute supporting another hand item.
-function stowUnsupported(w: Workshop) {
-  const h = w.hero;
-  if (!h || profile(h)) return;
-  for (const it of [...h.gear].sort(
-    (a, b) => foundation(b).threshold - foundation(a).threshold,
-  )) {
-    if (!foundation(it).threshold) continue;
-    h.gear.splice(h.gear.indexOf(it), 1);
-    deposit(w, it);
-    if (profile(h)) break;
-  }
-}
 export function craft(w: Workshop, id: number, index: number) {
   const target =
       w.stash.find((g) => g.id === id) ?? w.hero?.gear.find((g) => g.id === id),
@@ -613,7 +599,6 @@ export function craft(w: Workshop, id: number, index: number) {
     return false;
   const next = applyOrb(target, orb, () => random(w));
   Object.assign(target, next);
-  if (w.hero?.gear.includes(target)) stowUnsupported(w);
   const saved = owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
   if (!saved) w.stock[index]--;
   else target.spent -= orb.cost;
@@ -648,7 +633,6 @@ export function temper(w: Workshop, id: number, i: number) {
   const ok = infuse(w, id, i, () => random(w));
   if (ok && owns(w, "master") && lootRandom(w) < 0.2) w.materials[i]++;
   if (ok) {
-    stowUnsupported(w);
     count(w, "temper");
     count(w, "temper" + i);
     study(
@@ -665,6 +649,7 @@ export function purchase(w: Workshop, base: Base) {
     w.fight ||
     w.stash.length >= capacity(w) ||
     !starters.includes(base) ||
+    (w.hero && !runCompatible(role(w.hero), base)) ||
     w.gold < shopCost(w)
   )
     return false;
@@ -796,7 +781,7 @@ function loot(w: Workshop, f: Fight) {
     const it = piece(
       w,
       choose(
-        rng() < 0.8 ? pool.filter((b) => compatible(role(w.hero!), b)) : pool,
+        rng() < 0.8 ? pool.filter((b) => runCompatible(role(w.hero!), b)) : pool,
       ),
     );
     if (w.zone >= 2) it.level = w.zone + 2;

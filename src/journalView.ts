@@ -101,7 +101,7 @@ export function journalView(j: Journal, section?: number, entry?: number) {
      );
    })
    .join("")}
- <h3>Workshop ledger</h3>
+ <h3>Workshop records</h3>
  ${[
    ["hired", "Champions"],
    ["dead", "Fallen"],
@@ -114,7 +114,7 @@ export function journalView(j: Journal, section?: number, entry?: number) {
  ]
    .map(
      ([key, label]) =>
-       '<div class="ledger">' +
+       '<div class="records">' +
        label +
        "<b>" +
        (c[key] ?? 0).toLocaleString() +
@@ -237,5 +237,5 @@ export function flavor(it: Piece) {
   if (it.make !== undefined) return makes[it.make];
   return it.starter
     ? "The quartermaster has scratched out the name of the previous owner."
-    : "The mark dims in my hands. It brightens as the finder draws near.";
+    : "I can tell when the finder is near by the light under my thumb.";
 }

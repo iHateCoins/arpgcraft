@@ -1,3 +1,5 @@
+import { runCompatible } from "../src/characters.ts";
+import { role } from "../src/run.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -47,7 +49,7 @@ test("all filter conditions apply together, and tier and affix refer to the same
     quality: "Magic",
     base: item.base,
     stat: "Haste",
-    fit: "Full",
+    fit: "Usable",
     tier: 9,
     count: 2,
     min: 3,
@@ -70,7 +72,7 @@ test("all filter conditions apply together, and tier and affix refer to the same
   assert.ok(
     match(
       { base: "Linen robe", mods: [] },
-      rule("Keep", { fit: "Partial" }),
+      rule("Keep", { fit: "Unusable" }),
       "Knight",
     ),
   );
@@ -97,6 +99,7 @@ test("merchant delivers Worn gear to stash, starter gear gives no return, all no
   assert.ok(w.stash.some((g) => g.id === id));
   assert.equal(purchase(w, "Bronze edge"), false);
   for (const b of starters) {
+    if (!runCompatible(role(w.hero), b)) { assert.ok(!purchase(w, b)); continue; }
     w.gold = price;
     assert.ok(purchase(w, b));
     assert.equal(w.gold, 0);
@@ -126,7 +129,7 @@ test("whole glyph recovery respects thresholds, ownership and no repeat dismantl
     else assert.ok(recover(item, () => 0) >= 3);
   }
   const w = workshop();
-  purchase(w, "Iron coif");
+  purchase(w, "Braided belt");
   const id = w.serial,
     stock = [...w.stock];
   const glyph = dismantle(w, id);
@@ -137,7 +140,7 @@ test("whole glyph recovery respects thresholds, ownership and no repeat dismantl
 test("settle new drops once, never reprocess stash, preview or equipment", () => {
   const w = workshop();
   w.rules = [rule("Sell")];
-  purchase(w, "Iron coif");
+  purchase(w, "Braided belt");
   const prior = structuredClone(w.stash),
     gold = w.gold,
     gear = structuredClone(w.hero.gear);
@@ -145,7 +148,7 @@ test("settle new drops once, never reprocess stash, preview or equipment", () =>
   manual.filters = false;
   for (const x of [manual, w]) {
     assert.ok(deploy(x));
-    assert.ok(!purchase(x, "Iron coif"));
+    assert.ok(!purchase(x, "Braided belt"));
     assert.equal(dismantle(x, x.serial), null);
     advanceRun(x, 60000);
     assert.ok(!x.report.dead);

@@ -64,3 +64,42 @@
 .art28{--art:url("./images/combat/28.webp");--ratio:1.08235}
 .art29{--art:url("./images/combat/29.webp");--ratio:0.96196}
 .art30{--art:url("./images/combat/30.webp");--ratio:1.26897}
+
+/* Each impact belongs to the enemy hit by the simulation. */
+.skill-impact { display:none; pointer-events:none }
+.battle .beast.impact:after { background:var(--skill) }
+@media (prefers-reduced-motion:no-preference) {
+  .impact .skill-impact {
+    display:block; position:absolute; z-index:1; left:45%; top:54%;
+    width:80%; aspect-ratio:1; color:var(--skill); border-radius:50%;
+    border-top:3px solid currentColor; filter:drop-shadow(0 0 4px currentColor);
+    animation:arcCut .20s ease-out both;
+  }
+  [data-skill="Ash arc"] .skill-impact, [data-skill="Ember sweep"] .skill-impact {
+    box-shadow:inset 0 6px 5px #ff5c2766; width:110%;
+  }
+  [data-skill="Rune cleave"] .skill-impact { border-bottom:2px solid; border-radius:22% }
+  [data-skill="Twin strike"] .skill-impact { border-bottom:3px solid; height:17%; border-radius:15% }
+  [data-skill="Shadow step"] .skill-impact { border-radius:0; height:3px; box-shadow:0 6px 8px currentColor }
+  [data-skill="Starfall"] .skill-impact, [data-skill="Storm palm"] .skill-impact {
+    border:0; background:linear-gradient(white,currentColor); width:47%; height:132%;
+    clip-path:polygon(60% 0,44% 47%,76% 44%,21% 100%,38% 57%,12% 62%);
+    animation:skyStrike .2s ease-out both;
+  }
+  [data-skill="Storm palm"] .skill-impact { rotate:65deg; transform-origin:0 0 }
+  [data-skill="Shield bash"] .skill-impact, [data-skill="Sun wheel"] .skill-impact,
+  [data-skill="Spirit call"] .skill-impact, [data-skill="Coal storm"] .skill-impact,
+  [data-skill="Flame volley"] .skill-impact {
+    border:2px solid; animation:shockRing .2s ease-out both;
+  }
+  [data-skill="Sun wheel"] .skill-impact { outline:2px dashed; outline-offset:4px }
+  [data-skill="Spirit call"] .skill-impact { box-shadow:inset 0 0 10px currentColor; border-style:dotted }
+  [data-skill="Coal storm"] .skill-impact, [data-skill="Flame volley"] .skill-impact {
+    border:0; background:radial-gradient(circle,#fff5bc,currentColor 24%,transparent 68%);
+  }
+  [data-skill="Piercing shot"] .skill-impact { height:2px; width:112%; animation:pierceLine .18s ease-out both }
+  @keyframes arcCut { from {transform:translate(-50%,-50%) rotate(-130deg) scale(.5)} to {transform:translate(-50%,-50%) rotate(45deg) scale(1.2);opacity:0} }
+  @keyframes shockRing { from {transform:translate(-50%,-50%) scale(.23)} to {transform:translate(-50%,-50%) scale(1.15);opacity:0} }
+  @keyframes skyStrike { from {transform:translate(-50%,-115%)} to {transform:translate(-50%,-74%);opacity:0} }
+  @keyframes pierceLine { from {transform:translateX(-100%)} to {transform:translateX(0);opacity:0} }
+}

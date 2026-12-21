@@ -10,12 +10,12 @@ const town = () => {
   r.recruit(w, 0);
   return w;
 };
-test("103 unique pages, with sealed disclosures and stable recruit dossiers", () => {
+test("99 unique pages, with sealed disclosures and stable recruit dossiers", () => {
   assert.deepEqual(
     sections.map((_, i) => pages.filter((p) => p.section === i).length),
-    [20, 25, 10, 15, 10, 8, 12, 3],
+    [20, 25, 10, 15, 6, 8, 12, 3],
   );
-  assert.equal(new Set(pages.map((p) => p.id)).size, 103);
+  assert.equal(new Set(pages.map((p) => p.id)).size, 99);
   const w = town(),
     before = structuredClone(w);
   const bio = (h) => dossier(h.hero.name, h.hero.skill, h.draft);

@@ -339,7 +339,7 @@ dialog::backdrop {
   filter: none;
   margin-right: 5px;
 }
-.gear.salvage {
+.gear.salvage:not(.armor) {
   background-image: url("./images/worn.webp");
   background-size: 400% 300%;
   filter: drop-shadow(0 3px 4px #000b);
@@ -1439,7 +1439,7 @@ header .notebook {
   height: 1px;
   background: #986d42;
 }
-.codex .ledger {
+.codex .records {
   display: flex;
   justify-content: space-between;
   border-bottom: 1px solid #65442f;
@@ -1470,3 +1470,10 @@ header .notebook {
 .codex > h2 {
   font-size: 22px;
 }
+
+.socket { background: transparent; border: 1.5px solid #efd59b; box-shadow: none; }
+.socket.active-skill { border-radius: 1px; transform: rotate(45deg); background: #efd59b; margin: 0 6px 0 2px; }
+.gear.armor.Plate { filter:grayscale(.8) brightness(1.28) }
+.gear.armor.Leather { filter:sepia(.75) saturate(1.4) }
+.gear.armor.Chain { filter:grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) }
+.gear.armor.Cloth { filter:grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) }

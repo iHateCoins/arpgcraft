@@ -68,7 +68,7 @@ function kit(w: Workshop) {
 }
 export function treeView(w: Workshop, i: number) {
   const branch = nodes.filter((n) => n[1] === i);
-  return `<section class="tree"><h2>Artificer tree</h2>
+  return `<section class="tree"><h2>Arcane Research</h2>
  <div class="balance">◈ ${w.gold} gold · ${w.tree.owned.length} of ${nodes.length} owned</div>
  <small>Upgrades are permanent. Unspent gold is lost on death or retirement.</small>
  <div class="seals">${branches.map((name, j) => `<button data-act="branch ${j}" aria-label="${name}" aria-pressed="${i === j}">${seal(j)}<small>${["Forge", "Salvage", "Gold", "Recruits", "Loot", "Kit"][j]}</small></button>`).join("")}</div>
@@ -125,7 +125,7 @@ export function nodeView(w: Workshop, id: NodeId) {
     msg = blocker(w, id);
   return `<section class="tree">${seal(n[1])}<h3>${branches[n[1]]}</h3><h2>${n[2]}</h2><p>${n[5]}</p><p class="aside">${notes[n[1]]}</p>
  ${msg ? `<p class="balance">${msg} · ◈ ${n[3]}</p>` : `<p class="balance">◈ ${w.gold} → ${w.gold - n[3]} gold</p><p>This purchase is permanent. No refunds.</p>${action("invest " + id, "Spend " + n[3] + " gold", "primary")}`}
- ${action("branch " + n[1], "Back to tree")}</section>`;
+ ${action("branch " + n[1], "Back to research")}</section>`;
 }
 export function exclusionView(w: Workshop) {
   const t = w.tree;
@@ -148,7 +148,7 @@ export function exclusionView(w: Workshop) {
    })
    .join("")}
  <p id="eligible"></p>${w.hero && t.owned.some((n) => /^(class|skill|support)/.test(n)) ? action("applyExclusions", "Save for future recruits", "primary") : ""}
- ${action("branch 3", "Back to tree")}`;
+ ${action("branch 3", "Back to research")}`;
 }
 export function exclusionDraft(w: Workshop, el: HTMLDialogElement) {
   const selected = (name: string) =>

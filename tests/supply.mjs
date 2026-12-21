@@ -8,7 +8,7 @@ import { pack, unpack } from "../src/backup.ts";
 import { equipmentIcon } from "../src/art.ts";
 
 test("only Worn level one bases can be bought in town", () => {
-  assert.equal(starters.length, 21);
+  assert.equal(starters.length, 30);
   const w = start(0, 29);
   for (const [i, base] of bases.entries()) {
     assert.equal(available(w, i), starters.includes(base));

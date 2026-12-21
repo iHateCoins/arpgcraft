@@ -1,5 +1,5 @@
 import { owns, rank } from "./tree.ts";
-import { compatible, effectiveness, type ClassName } from "./characters.ts";
+import { runCompatible, type ClassName } from "./characters.ts";
 import {
   bases,
   catalogue,
@@ -13,7 +13,7 @@ import { rarity, orbs } from "./orbs.ts";
 import type { Piece, Workshop } from "./run.ts";
 export const actions = ["Keep", "Sell", "Dismantle"] as const;
 export const rarities = ["Normal", "Magic", "Rare", "Unique"] as const;
-export const fits = ["Any", "Full", "Partial", "Unusable"] as const;
+export const fits = ["Any", "Usable", "Unusable"] as const;
 export type Rule = {
   action: (typeof actions)[number];
   quality: string;
@@ -112,11 +112,7 @@ export function validRule(r: Rule) {
 }
 export function match(it: Item, r: Rule, job: ClassName) {
   const level = it.level ?? catalogue[it.base].level;
-  const fit = !compatible(job, it.base)
-    ? "Unusable"
-    : effectiveness(job, it.base) === 100
-      ? "Full"
-      : "Partial";
+  const fit = runCompatible(job, it.base) ? "Usable" : "Unusable";
   return (
     r.enabled &&
     (r.quality === "Any" || r.quality === rarity(it)) &&

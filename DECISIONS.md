@@ -6,6 +6,12 @@
 
 Development builds may invalidate any earlier save or backup. Do not spend development time on backward compatibility, migrations or carrying progress between versions. Historical migration notes describe previous releases only. Saving and loading within a build still matter.
 
+## M19.3 · Arcane Research
+
+Strict armor fit covers head, body, hands and feet. Knight wears plate, Battlemage chain, Sorcerer and Monk cloth, Rogue and Ranger leather. Keep hand restrictions and universal accessories. Remove partial effectiveness, attribute checks and equip levels from expeditions. Preserve crafting levels and the existing 80% class-filtered draw plus 20% unrestricted draw. Recruitment uses skill-specific support pools. Diamonds indicate skills and circles indicate supports. Color belongs to combat effects.
+
+Keep ordinary base and maker discoveries out of the journal. Write in the Artificer’s voice with concrete observations and varied sentence lengths. Avoid stock dramatic endings and bookkeeping language.
+
 ## M19.1 · The Artificer’s Journal
 
 The Artificer volunteered for a fabricated conviction to study Attunement and earn an Imperial appointment. Equipment and glyphs bind to their finder. Death severs the bond and leaves gold in the field. Retiring champions take their possessions. The Artificer retains knowledge. The Citadel revelation opens research into living inscriptions. The fate of the ancient civilization and the Empire’s full intentions remain unresolved.

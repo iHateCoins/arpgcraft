@@ -5,7 +5,7 @@ import {
   foundation,
   required,
   bodyDefense,
-  armorTraits,
+  armorTraits, armorStyle, type ArmorStyle,
   type Slot,
   type Base,
   type Item,
@@ -183,6 +183,16 @@ export function pickSkill(random: () => number) {
   return options[Math.floor(random() * options.length)];
 }
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
+export const classArmor: Record<ClassName, ArmorStyle> = {
+  Knight: "Plate", Battlemage: "Chain", Sorcerer: "Cloth",
+  Monk: "Cloth", Rogue: "Leather", Ranger: "Leather",
+};
+export function runCompatible(role: ClassName, base: Base) {
+  if (armorStyle[base]) return armorStyle[base] === classArmor[role];
+  const slot = catalogue[base].slot;
+  return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
+}
+// The archived marketplace uses its original fit and trading rules.
 export function compatible(role: ClassName, base: Base) {
   const slot = catalogue[base].slot;
   return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
@@ -284,7 +294,11 @@ export function evaluate(b: Buyer, gear = b.gear) {
   }
   return { ...v, gearScore: Math.floor(total + 1e-9) };
 }
-function measure(b: Buyer, gear: Item[], full: boolean) {
+export function evaluateRun(b: Buyer) {
+  const v = measure(b, b.gear, true, true);
+  return v && { ...v, gearScore: Math.floor(v.rawScore + 1e-9) };
+}
+function measure(b: Buyer, gear: Item[], full: boolean, expedition = false) {
   const v = {
     Dexterity: 0,
     Ward: 0,
@@ -319,7 +333,7 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
   const seen = new Map<string, number>();
   for (const item of gear) {
     const d = catalogue[item.base];
-    if (required(item) > b.level) return null;
+    if (expedition ? !runCompatible(role, item.base) : required(item) > b.level) return null;
     // Keep old shield provenance until a spellbook replaces it. No usable stats.
     if (
       !compatible(role, item.base) &&
@@ -370,9 +384,10 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
     Dexterity: b.level + v.Dexterity,
   };
   for (const stat of spec.primary) attributes[stat] += 3;
-  for (const item of gear) {
+  if (!expedition) for (const item of gear) {
     const d = catalogue[item.base];
-    const need = foundation(item).threshold;
+    const grade = foundation(item).grade;
+    const need = !hands.has(d.slot) ? 0 : grade >= 2 ? [0, 0, 15, 26, 37, 48, 59][grade] : d.level >= 3 ? 5 : 0;
     if (!need || !compatible(role, item.base)) continue;
     const needs = d.slot === "shield" ? (["Might"] as const) : spec.primary;
     for (const attr of needs)

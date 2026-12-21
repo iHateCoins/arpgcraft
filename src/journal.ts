@@ -80,7 +80,6 @@ export function observe(w: Workshop, f: Fight, dead: boolean, hp: number) {
   for (const it of f.items) {
     if (it.unique) count(w, "relic" + relics.indexOf(it.unique));
     if (it.rare) count(w, "rare");
-    if (it.make !== undefined) count(w, "make" + it.make);
   }
 }
 // Save identifiers only. All displayed prose comes from the local catalogue.

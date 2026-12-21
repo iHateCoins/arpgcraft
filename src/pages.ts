@@ -41,20 +41,20 @@ export const landscapes = [
   "Six roads meet beneath the spires. The warning on each milestone faces those leaving.",
 ];
 export const bosses = [
-  "The first settlers put up fences against the wolves. Their children built walls.",
-  "A maker’s mark sits beneath each eye. Six signatures, all in the same hand.",
+  "Under the fallen masonry I found the sharpened stakes of the first wolf fence.",
+  "Whoever signed the plates beneath those six eyes took care to use a different name each time.",
   "The ice beneath her feet holds the impressions of bare feet walking the other way.",
-  "The herald has read his titles every morning for nine hundred years. He is nearly through.",
+  "We ate breakfast within earshot of the herald and left while he was still naming the minor baronies.",
   "Beneath the scales a strip of ceremonial braid still carries the royal colours.",
-  "I have translated the last inscription six times. ‘Let us remain.’",
+  "All six readings of the last inscription give the same plea, ‘Let us remain.’",
 ];
 const reports = [
   "The expedition chest grew warm when Gorath fell, twelve miles from the workshop. Whatever ties the finder to the find, distance seems to trouble it very little.",
   "I mistook the narrow grooves in the foundry floor for drains. Each fits a glyph edgewise. At full speed the Widow could have supplied our entire army in a season.",
-  "A sliver from the Mirror Pool has thawed. Its veins form the same figure I use to ward a breastplate. It grew another vein overnight.",
+  "At dusk I traced the veins in a sliver of ice from the Mirror Pool onto my breastplate pattern. By morning the ice had added a stroke I have never seen in a ward.",
   "Nine petitioners begged the Crown for the use of a healing mark. All nine were refused. The stable accounts record its use on a favourite mare.",
-  "Mordren carried a brass key fused to the bone. It fits the firing mechanism on the inside of the caldera. Someone here gave the order.",
-  "I spent years translating the word for ‘sheath’. Beside it in the Citadel primer is a drawing of human skin. The first inscriptions were made in living flesh. Our celebrated weapons were a classroom exercise.",
+  "We had to saw through Mordren’s wrist to free the brass key that fits the firing mechanism inside the caldera.",
+  "I spent years translating the word for ‘sheath’. Beside it in the Citadel primer is a drawing of human skin. The students here practised on weapons before their masters let them inscribe living flesh.",
 ];
 const letters = [
   "To the Ministry of Justice — Enter sedition on the public roll. The petitioner’s pardon and appointment to the Chair depend upon delivery of the Citadel research. Kindly see that the trunk of instruments travels dry.",
@@ -104,7 +104,7 @@ group(0, [
     10,
     "The reckoning",
     "Slay 10 enemies",
-    "The charcoal marks on the door are a count. I have asked them to use the ledger. We rent the door.",
+    "I spent Sunday copying the hunters’ tally onto paper before the landlord came to collect his door.",
   ],
   [
     "kills",
@@ -419,8 +419,8 @@ group(3, [
   ],
 ]);
 const relicNotes = [
-  "The tooth has a hole through the root, worn smooth by a cord. Someone kept Gorath close once.",
-  "Inside the coil is a short length of hair braided with copper. The machine kept a keepsake.",
+  "A narrow groove in the root shows where a cord once held Gorath’s tooth against someone’s chest.",
+  "Halfway through unwinding the coil I found a lock of hair braided into the copper.",
   "Warm it in the palm and a name appears beneath the frost. The same name is carved on the oldest tree.",
   "Pressed into wax the seal leaves the impression of an open door. The royal archives use a closed one.",
   "The ring beats twice for each beat of the wearer. I wonder which of the two is listening.",
@@ -439,19 +439,9 @@ relics.forEach((r, i) =>
 export const makes = [
   "The Vanguard mark faces the enemy. On surviving pieces it is usually the first detail worn away.",
   "A Watch stamp hides beneath the lining, where a sentry could touch it without breaking formation.",
-  "Every Scout fitting carries an extra loop. Even their smiths expected them to come back laden.",
-  "The Seeker emblem is a small open eye. Gold leaf survives only in the pupil.",
+  "The spare loop on a Scout fitting will take the weight of a full pack.",
+  "A fleck of gold leaf catches the light in the pupil of the Seeker’s eye.",
 ];
-makes.forEach((body, i) =>
-  add(
-    4,
-    "make" + i,
-    1,
-    ["Vanguard", "Watch", "Scout", "Seeker"][i],
-    "Bring back " + ["Vanguard", "Watch", "Scout", "Seeker"][i] + " gear",
-    body,
-  ),
-);
 group(6, [
   [
     "soldUnique",
@@ -500,7 +490,7 @@ group(6, [
     10000,
     "An expensive education",
     "Invest 10,000 gold in research",
-    "I have begun keeping two ledgers. One for myself and one for eventual submission to the Collegium.",
+    "When the Collegium asks how I paid for these experiments, I shall have to be selective about which receipts I enclose.",
   ],
   [
     "spent",

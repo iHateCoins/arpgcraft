@@ -25,15 +25,21 @@ export function enemyLeft(pack: number, rank: number, x: number) {
   if (pack === 2) return 36 + 23 * rank + Math.min(14, distance * .38);
   return 39 + distance * .51;
 }
+const skillColors: Record<keyof typeof skills, string> = {
+  Cleave: "#ffe1a3", "Ash arc": "#ff9851", Starfall: "#a5dfff",
+  "Coal storm": "#ff723a", "Shield bash": "#ffdb79", "Spirit call": "#82ffdf",
+  "Rune cleave": "#d5a1ff", "Ember sweep": "#ffb052", "Piercing shot": "#e7ffc4",
+  "Flame volley": "#ff9844", "Twin strike": "#c9ff85", "Shadow step": "#c59aff",
+  "Storm palm": "#7adfff", "Sun wheel": "#ffde60",
+};
 export function battlefield(w: Workshop) {
   const z = activeZone(w);
-  const color = { red: "#ff9c49", blue: "#72daff", green: "#c2efa0" }[
-    skills[w.hero!.skill].color
-  ];
+  const skill = w.hero!.skill;
+  const color = skillColors[skill];
   const pack = Array.from(
     { length: z.pack },
     (_, i) =>
-      `<div hidden class="beast ${z.boss || duel(z) ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic)}</div>`,
+      `<div hidden class="beast ${z.boss || duel(z) ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic)}<i class="skill-impact" aria-hidden="true"></i></div>`,
   ).join("");
-  return `<div class="battle region${z.region} pack${z.pack}"><div class="vista"></div><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" data-skill="${w.hero!.skill}" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
+  return `<div data-skill="${skill}" style="--skill:${color}" class="battle region${z.region} pack${z.pack}"><div class="vista"></div><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" data-skill="${w.hero!.skill}" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
 }

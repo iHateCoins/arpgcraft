@@ -1,12 +1,18 @@
 # The Last Artificer
 
+## M19.3 · Arcane Research
+
+Start a fresh workshop. Knights wear plate, Battlemages wear chain, Rangers and Rogues wear leather, and Monks and Sorcerers wear cloth. The four armor slots follow the same rule. Weapons and offhands still depend on class. Belts, amulets and rings suit everyone. Item level determines crafting potential. The loot filter distinguishes usable and unusable gear.
+
+Recruitment shows a diamond for the skill and circles for its supports. The journal keeps unique discoveries and leaves maker descriptions on the items themselves.
+
 ## M19.2 · Combat art
 
 Six painted battlefields, class sprites and individual creatures now appear through the campaign. Combat art lives in `src/images/combat/`, with sprite assignments in `src/side.ts` and styling in `src/combat-art.css`.
 
 ## M19.1 · Artificer’s Journal
 
-Open Journal in the header to read discoveries, track achievements, review the ledger or replay the prologue. New workshops see the skippable opening once. Recruit cards open a prisoner record. The campaign route holds field notes. Boss reports link to new findings.
+Open Journal in the header to read discoveries, track achievements, review workshop records or replay the prologue. New workshops see the skippable opening once. Recruit cards open a prisoner record. The campaign route holds field notes. Boss reports link to new findings.
 
 M19.1 uses a separate local save and copies an earlier workshop on first launch at the same origin. When opening a different standalone file, export a backup from the old build and import it through the new menu. Known milestones receive credit as earlier records. Missing lifetime counts begin here. Keep backups before switching builds.
 

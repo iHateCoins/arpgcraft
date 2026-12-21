@@ -33,6 +33,17 @@ export const bases = [
   "Runebound mail",
   "Brigand vest",
   "Mistweave garb",
+  "Greathelm",
+  "Gauntlets",
+  "Sabatons",
+  "Steel cuirass",
+  "Mail mitts",
+  "Linked greaves",
+  "Hauberk",
+  "Silk cowl",
+  "Handwraps",
+  "Slippers",
+  "Hunter hood",
 ] as const;
 export type Base = (typeof bases)[number];
 export const stats = [
@@ -120,6 +131,17 @@ export const catalogue: Record<
   "Runebound mail": { slot: "body", level: 1, cost: 5, power: 3 },
   "Brigand vest": { slot: "body", level: 1, cost: 5, power: 3 },
   "Mistweave garb": { slot: "body", level: 1, cost: 5, power: 3 },
+  "Greathelm": { slot: "helm", level: 1, cost: 5, power: 3 },
+  "Gauntlets": { slot: "gloves", level: 1, cost: 5, power: 3 },
+  "Sabatons": { slot: "boots", level: 1, cost: 5, power: 3 },
+  "Steel cuirass": { slot: "body", level: 3, cost: 11, power: 6 },
+  "Mail mitts": { slot: "gloves", level: 1, cost: 5, power: 3 },
+  "Linked greaves": { slot: "boots", level: 1, cost: 5, power: 3 },
+  "Hauberk": { slot: "body", level: 3, cost: 11, power: 6 },
+  "Silk cowl": { slot: "helm", level: 1, cost: 5, power: 3 },
+  "Handwraps": { slot: "gloves", level: 1, cost: 5, power: 3 },
+  "Slippers": { slot: "boots", level: 1, cost: 5, power: 3 },
+  "Hunter hood": { slot: "helm", level: 1, cost: 5, power: 3 },
   "Glass pendant": { slot: "amulet", level: 1, cost: 5, power: 3 },
 };
 export const families: Record<
@@ -184,10 +206,34 @@ export const armorTraits: Partial<Record<Base, readonly Attribute[]>> = {
   "Brigand vest": ["Might", "Dexterity"],
   "Mistweave garb": ["Focus", "Dexterity"],
 };
+export type ArmorStyle = "Plate" | "Chain" | "Leather" | "Cloth";
+export const armorStyle: Partial<Record<Base, ArmorStyle>> = {
+  "Greathelm": "Plate",
+  "Quilted coat": "Plate",
+  "Gauntlets": "Plate",
+  "Sabatons": "Plate",
+  "Steel cuirass": "Plate",
+  "Iron coif": "Chain",
+  "Runebound mail": "Chain",
+  "Mail mitts": "Chain",
+  "Linked greaves": "Chain",
+  "Hauberk": "Chain",
+  "Silk cowl": "Cloth",
+  "Linen robe": "Cloth",
+  "Handwraps": "Cloth",
+  "Slippers": "Cloth",
+  "Astral robe": "Cloth",
+  "Mistweave garb": "Cloth",
+  "Hunter hood": "Leather",
+  "Leather jerkin": "Leather",
+  "Hide gloves": "Leather",
+  "Trail boots": "Leather",
+  "Forest jerkin": "Leather",
+  "Brigand vest": "Leather",
+};
 export function bodyDefense(base: Base): "Guard" | "Dodge" | "Ward" {
-  if (base === "Mistweave garb") return "Ward";
-  if (base === "Linen robe" || base === "Astral robe") return "Ward";
-  if (base === "Leather jerkin" || base === "Forest jerkin") return "Dodge";
+  if (armorStyle[base] === "Cloth") return "Ward";
+  if (armorStyle[base] === "Leather") return "Dodge";
   return "Guard";
 }
 const hybrid = { Life: 5, FireRes: 2, ColdRes: 2, LightningRes: 2 };
@@ -284,7 +330,8 @@ const profiles = {
 } satisfies Record<string, Partial<Record<Stat, number>>>;
 function profileFor(base: Base): Partial<Record<Stat, number>> | undefined {
   const slot = catalogue[base].slot;
-  if (slot === "body") {
+  if (armorStyle[base]) {
+    if (armorStyle[base] === "Chain") return profiles["Runebound mail"];
     if (
       base === "Runebound mail" ||
       base === "Brigand vest" ||
@@ -375,12 +422,21 @@ const worn: Partial<Record<Base, string>> = {
   "Cinder blade": "Worn Blade",
   "Yew wand": "Worn Wand",
   "Ash buckler": "Worn Buckler",
-  "Iron coif": "Worn Helm",
-  "Quilted coat": "Worn Coat",
+  "Iron coif": "Worn Coif",
+  "Quilted coat": "Worn Cuirass",
   "Hide gloves": "Worn Gloves",
   "Trail boots": "Worn Boots",
   "Braided belt": "Worn Belt",
   "Copper ring": "Worn Ring",
+  "Greathelm": "Worn Greathelm",
+  "Gauntlets": "Worn Gauntlets",
+  "Sabatons": "Worn Sabatons",
+  "Mail mitts": "Worn Mail Mitts",
+  "Linked greaves": "Worn Linked Greaves",
+  "Silk cowl": "Worn Silk Cowl",
+  "Handwraps": "Worn Handwraps",
+  "Slippers": "Worn Slippers",
+  "Hunter hood": "Worn Hunter Hood",
   "Glass pendant": "Worn Pendant",
   "Ash spellbook": "Worn Spellbook",
   "Spirit battle axe": "Worn Spirit Axe",
@@ -400,7 +456,7 @@ export function isWorn(it: Identity) {
   return (it.level ?? catalogue[it.base].level) === 1 && !!worn[it.base];
 }
 export function baseName(it: Identity) {
-  return isWorn(it) ? worn[it.base]! : it.base;
+  return isWorn(it) ? worn[it.base]! : it.base === "Quilted coat" ? "Cuirass" : it.base;
 }
 export function itemName(it: Identity & Pick<Item, "unique">) {
   return (
@@ -429,15 +485,7 @@ export function foundation(it: Identity) {
     "shield",
   ].includes(slot);
   const defense: "Guard" | "Dodge" | "Ward" | null =
-    slot === "body"
-      ? bodyDefense(it.base)
-      : slot === "helm" || slot === "shield"
-        ? "Guard"
-        : slot === "boots"
-          ? "Dodge"
-          : slot === "gloves" || slot === "book"
-            ? "Ward"
-            : null;
+    armorStyle[it.base] ? bodyDefense(it.base) : slot === "shield" ? "Guard" : slot === "book" ? "Ward" : null;
   const variant = it.make ?? 0;
   const rating =
     (slot === "shield"
@@ -455,13 +503,6 @@ export function foundation(it: Identity) {
     hand && !defense
       ? high + grade * (slot === "axe" || slot === "staff" ? 3 : 2)
       : 0;
-  const threshold = hand
-    ? grade >= 2
-      ? [0, 0, 15, 26, 37, 48, 59][grade]
-      : d.level >= 3
-        ? 5
-        : 0
-    : 0;
   const amount = Math.ceil(grade / 2);
   const implicit: Mod | undefined =
     grade && variant < 2
@@ -492,7 +533,7 @@ export function foundation(it: Identity) {
       " " +
       ["Vanguard", "Watch", "Scout", "Seeker"][variant] +
       " " +
-      it.base
+      baseName(it)
     : baseName(it);
   return {
     name,
@@ -500,7 +541,7 @@ export function foundation(it: Identity) {
     damage,
     defense,
     rating,
-    threshold,
+    style: armorStyle[it.base],
     implicit,
     quantity,
     find,

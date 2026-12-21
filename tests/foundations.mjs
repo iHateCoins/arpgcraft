@@ -43,8 +43,8 @@ test("new quivers scale hit, preserve old stats and trade damage for loot", () =
   assert.ok(r.profile(h).quantity > 0 && r.profile(h).attack < v.attack);
   it.make = 3;
   assert.ok(r.profile(h).find > 0);
-  h.level = 22;
-  assert.equal(r.profile(h), null);
+  h.level = 1;
+  assert.ok(r.profile(h), "high-level quiver needs no attributes or levels");
   h.gear[0].mods = [{ stat: "Dexterity", value: 4 }];
   assert.ok(r.profile(h));
 });

@@ -123,8 +123,8 @@ test("Retirement clears all equipment and supplies but keeps rules", () => {
   const w = rich();
   r.recruit(w, 0);
   assert.ok(!r.graduate(w));
-  for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, starters[0]));
-  assert.ok(!r.purchase(w, starters[0]));
+  for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, "Copper ring"));
+  assert.ok(!r.purchase(w, "Copper ring"));
   const gear = structuredClone(w.hero.gear[0]);
   gear.id = gear.book.id = ++w.serial;
   w.overflow.push(gear);
@@ -148,7 +148,7 @@ test("Retirement clears all equipment and supplies but keeps rules", () => {
 test("capacity upgrades collect overflow, purchases and legacy migration", () => {
   const w = rich();
   r.recruit(w, 0);
-  for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, starters[0]));
+  for (let i = 0; i < 20; i++) assert.ok(r.purchase(w, "Copper ring"));
   const extra = structuredClone(w.stash[0]);
   extra.id = extra.book.id = ++w.serial;
   w.overflow.push(extra);
@@ -156,7 +156,7 @@ test("capacity upgrades collect overflow, purchases and legacy migration", () =>
   assert.equal(w.overflow.length, 0);
   assert.equal(capacity(w), 40);
   const before = w.gold;
-  assert.ok(r.purchase(w, starters[0]));
+  assert.ok(r.purchase(w, "Copper ring"));
   assert.equal(w.gold, before - 7);
   const migrated = reload({ ...w, format: "artificer-run/3" });
   assert.deepEqual([...migrated.stash, ...migrated.overflow], w.stash);

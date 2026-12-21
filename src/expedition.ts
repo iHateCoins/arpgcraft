@@ -67,7 +67,7 @@ import {
   type Keepsake,
   type Workshop,
 } from "./run.ts";
-import { classes, skills, supports, effectiveness } from "./characters.ts";
+import { classes, classArmor, runCompatible } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
@@ -77,20 +77,20 @@ import { description, supportChanges } from "./links.ts";
 function details(h: Hero, starting = false) {
   const info = description(h.skill, h.links[0]),
     v = profile(h)!;
-  const gem = (color: string) => `<span class="socket ${color}"></span>`;
+  const gem = (kind: string) => `<span class="socket ${kind}" aria-hidden="true"></span>`;
   return `<section class="guide">
  <h3>${info.job} · ${starting ? "Starting kit" : "Required gear"}</h3>
- <p>${info.weapon} · ${v.armed ? "Ready" : "Incomplete"}</p>
+ <p>${info.weapon} · ${classArmor[role(h)]} armor · ${v.armed ? "Ready" : "Incomplete"}</p>
  <small>Damage scales with ${info.primary} on gear.${classes[role(h)].hands.length === 1 ? " Two-handed training adds " + Math.floor(h.level * 0.48 + Math.max(0, h.level - 9) * 0.9) + " damage at this level." : ""}</small>
  ${h.training ? `<small>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " hit" : ""}</small>` : ""}
- <h2>${gem(skills[h.skill].color)}${h.skill} <small>Skill</small></h2>
+ <h2>${gem("active-skill")}${h.skill} <small>Skill</small></h2>
  <p>${effects[h.skill]} ${techniques[h.skill].text}</p>
  <small>${reach(h.skill) > 60 ? "Long reach" : reach(h.skill) > 30 ? "Medium reach" : "Close combat"} · ${v.attack} hit every ${(v.interval / 10).toFixed(3)}s · ${Math.round(100 * v.accuracy)}% accuracy · ${Math.round(v.crit * 100)}% crit</small>
 ${h.links
   .map(
     (
       support,
-    ) => `<h2>${gem(supports[support])}${support} <small>Support</small></h2>
+    ) => `<h2>${gem("support")}${support} <small>Support</small></h2>
 <p>${description(h.skill, support).effect}</p>
 ${
   v.armed
@@ -107,7 +107,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/6.1";
+const key = "artificer-run/6.3";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -117,19 +117,7 @@ const error = (msg: string) =>
 let blocked = false;
 function load() {
   try {
-    const data =
-      localStorage.getItem(key) ??
-      localStorage.getItem("artificer-run/6") ??
-      localStorage.getItem("artificer-run/5.5") ??
-      localStorage.getItem("artificer-run/5.4") ??
-      localStorage.getItem("artificer-run/5.3") ??
-      localStorage.getItem("artificer-run/5.2") ??
-      localStorage.getItem("artificer-run/5.1") ??
-      localStorage.getItem("artificer-run/5") ??
-      localStorage.getItem("artificer-run/4") ??
-      localStorage.getItem("artificer-run/3") ??
-      localStorage.getItem("artificer-run/2") ??
-      localStorage.getItem("artificer-run/1");
+    const data = localStorage.getItem(key);
     if (data) return readRun(data);
   } catch {
     blocked = true;
@@ -158,11 +146,11 @@ const head = () =>
   `<header>${btn("menu", "☰", "menu")}<span>The Last Artificer</span>${btn("journal", badge(w.journal), "notebook")}${cost(w.gold)}</header>`;
 const pill = (s: string) => `<div class="eyebrow">${s}</div>`;
 const link = (c: Workshop["offers"][number]) =>
-  `<span class="socket ${skills[c.skill].color}"></span>${c.skill}${c.links.map((s) => ` <span class="chain">─</span> <span class="socket ${supports[s]}"></span>${s}`).join("")}`;
+  `<span class="socket active-skill"></span>${c.skill}${c.links.map((s) => ` <span class="chain">─</span> <span class="socket support"></span>${s}`).join("")}`;
 const treeButton = () =>
   btn(
     "branch 3",
-    "Artificer tree · " + w.tree.owned.length + " / " + nodes.length + "  ›",
+    "Arcane Research · " + w.tree.owned.length + " / " + nodes.length + "  ›",
   );
 function lesson(h: Hero, v: Profile) {
   if (w.zone > 9 || tab !== "Gear" || !v.armed) return "";
@@ -222,7 +210,7 @@ function lesson(h: Hero, v: Profile) {
     );
   if (w.zone === 4 && !w.tree.owned.includes("link2"))
     return tip(
-      "Spend gold before you fall. Tree upgrades are permanent. Second support gives your next recruits another linked ability.",
+      "Spend gold before you fall. Arcane Research lasts across runs. Second support gives your next recruits another linked ability.",
       "node link2",
       "See Second support",
     );
@@ -314,7 +302,7 @@ function victoryRecords() {
 }
 const offers =
   () => `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Your research endures.</p></section>
-${chooseTier()}${nextLesson()}${treeButton()}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0) + " glyphs ›", "log-button")}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
+${chooseTier()}${nextLesson()}${treeButton()}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0) + " glyphs ›", "log-button")}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons} · ${classArmor[role(c)]}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
 <p class="note">Links last for life. Tap a recruit to inspect each effect.</p>${w.hall.length + w.graduates.length + w.victories.length ? btn("hall", "Hall of Remembrance · " + (w.hall.length + w.graduates.length + w.victories.length)) : ""}`;
 type Piece = Workshop["stash"][number];
 const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
@@ -339,22 +327,7 @@ function properties(it: Piece) {
       : b.find
         ? "+" + b.find + "% magic find"
         : "None";
-  const req =
-    b.threshold && effectiveness(role(w.hero!), it.base)
-      ? classes[role(w.hero!)].primary
-          .map(
-            (k) =>
-              b.threshold +
-              " " +
-              {
-                Might: "Strength",
-                Focus: "Intelligence",
-                Dexterity: "Dexterity",
-              }[k],
-          )
-          .join(" · ")
-      : "";
-  return `<div class="base-info grade${b.grade}"><small>Base properties · Requires level ${it.level}${req ? " · " + req : ""}</small><b>${values.join(" · ") || "No innate combat bonus"}</b><small>Implicit · Fixed</small>${implicit}</div>`;
+  return `<div class="base-info grade${b.grade}"><small>Base properties · Item level ${it.level}${b.style ? " · " + b.style + " armor" : ""}</small><b>${values.join(" · ") || "No innate combat bonus"}</b><small>Implicit · Fixed</small>${implicit}</div>`;
 }
 const mods = (it: Piece) => it.mods.map((m) => bonus(m)).join(" · ");
 function gearArt(it: Piece) {
@@ -367,7 +340,7 @@ const title = (it: Piece) => `<b class="${rarity(it)}">${itemName(it)}</b>`;
 const row = (it: Piece) =>
   btn(
     "item " + it.id,
-    `${gearArt(it)}<span>${title(it)}<small>${(mods(it) ? "Lv " + it.level + " · " + mods(it) : "") || (it.starter ? "Starter · Normal" : "Normal · Level " + it.level)}</small></span><strong>›</strong>`,
+    `${gearArt(it)}<span>${title(it)}<small>${foundation(it).style ? foundation(it).style + " · " : ""}${w.hero && !runCompatible(role(w.hero), it.base) ? "Unusable · " : ""}${(mods(it) ? "Lv " + it.level + " · " + mods(it) : "") || (it.starter ? "Starter · Normal" : "Normal · Level " + it.level)}</small></span><strong>›</strong>`,
     "item",
   );
 type Profile = NonNullable<ReturnType<typeof profile>>;
@@ -437,7 +410,7 @@ function trader() {
   if (w.stash.length >= capacity(w))
     return '<p class="tip">Stash full. Make room or expand it in Prosperity.</p>';
 
-  return `<div class="merchant"><h2>Town merchant</h2></div><p class="tip">Normal Worn equipment · Delivered to stash</p>${starters.map((base, i) => btn("purchase " + i, equipmentIcon({ base }) + "<span>" + itemName({ base }) + "</span>" + cost(price), "item", w.gold < price)).join("")}`;
+  return `<div class="merchant"><h2>Town merchant</h2></div><p class="tip">Normal Worn equipment · Delivered to stash</p>${starters.map((base, i) => !runCompatible(role(w.hero!), base) ? "" : btn("purchase " + i, equipmentIcon({ base }) + "<span>" + itemName({ base }) + "</span>" + cost(price), "item", w.gold < price)).join("")}`;
 }
 function supplies() {
   return `<p class="tip">All supplies expire when this run ends.</p>${btn("branch 5", "Provisioning · Improve future kits")}<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply"><b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
@@ -455,7 +428,7 @@ function sheet(h: Hero) {
  <section aria-label="Equipment" class="loadout ${slots.length === 9 ? "twohand" : ""}">
  ${slots
    .map(({ slot, piece, label }) => {
-     const base = starters.find((b) => catalogue[b].slot === slot)!;
+     const base = starters.find((b) => catalogue[b].slot === slot && runCompatible(role(h), b))!;
      const action = piece ? "item " + piece.id : "slot " + slot;
      const grade = piece ? rarity(piece) : "vacant";
      return `<button class="${grade}" data-act="${action}" aria-label="${label}, ${piece ? grade + " " + itemName(piece) : "empty, browse stash"}">
@@ -468,11 +441,11 @@ function browseSlot(slot: Slot) {
   const items = w.stash.filter((it) => catalogue[it.base].slot === slot);
   const available = items.filter((it) => preview(w, it.id));
   const later = items.filter((it) => !available.includes(it));
-  const index = starters.findIndex((base) => catalogue[base].slot === slot);
+  const index = starters.findIndex((base) => catalogue[base].slot === slot && runCompatible(role(w.hero!), base));
   const price = shopCost(w);
   const full = w.stash.length >= capacity(w);
   return modal(`<h2>${slotNames[slot]} · Empty</h2><h3>In your stash</h3>${available.map(row).join("") || "<p>No matching gear ready to equip.</p>"}
- ${later.length ? "<h3>Requirements not met</h3>" + later.map(row).join("") : ""}
+ ${later.length ? "<h3>Unusable by this class</h3>" + later.map(row).join("") : ""}
  ${index < 0 ? "" : btn("purchase " + index, "Buy " + itemName({ base: starters[index] }) + " · " + cost(price), "", full || w.gold < price)}
  <small>${full ? "Stash full" : "Purchases go to your stash."}</small>`);
 }
@@ -519,10 +492,10 @@ function inspect(id: number, message = "") {
   const h = w.hero!,
     it = [...w.stash, ...w.overflow, ...h.gear].find((it) => it.id === id)!;
   if (w.overflow.includes(it))
-    return modal("Item moved to overflow. Check attribute requirements.");
+    return modal("Check overflow for this item.");
   const wearing = h.gear.includes(it),
     slot = catalogue[it.base].slot;
-  const fit = effectiveness(role(h), it.base);
+  const fit = runCompatible(role(h), it.base);
   const choices = [
     undefined,
     ...h.gear.filter((g) => catalogue[g.base].slot === slot),
@@ -571,10 +544,10 @@ function inspect(id: number, message = "") {
           );
         })
         .join("") ||
-      "<p>Check class, level and required attributes on other gear.</p>";
+      `<p>${role(h)} equipment · ${classes[role(h)].weapons} and ${classArmor[role(h)]} armor.</p>`;
   modal(`<div class="anvil">${gearArt(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
  <div class="aside">${flavor(it)}</div>${properties(it)}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3><p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
- <small>${fit ? fit + "% effective" : "Incompatible"}${it.starter ? " · Starter · No resale" : it.level! > h.level ? " · Requires level " + it.level : ""}</small>
+ <small>${fit ? "Usable" : "Unusable by " + role(h)}${it.starter ? " · Starter · No resale" : ""}</small>
  ${message ? '<p class="result">' + message + "</p>" : ""}
  <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
  <h3>Forge</h3><div class="glyphs">${orbs.map((o, i) => (accepts(it, o) ? btn("cast " + id + " " + i, orbIcon(o.id) + `<span>${o.name} × ${w.stock[i]}<small>${o.effect}</small></span>`, "item", !w.stock[i]) : "")).join("")}</div>
@@ -768,7 +741,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M19.2 · Combat art</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M19.3 · Arcane Research</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -776,7 +749,7 @@ function menu() {
       ) +
       btn("journal", "Artificer’s Journal") +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M19.2 backup") +
+      btn("import", "Import M19.3 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -895,7 +868,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M19.2.json";
+    a.download = "Last-Artificer-M19.3.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1047,7 +1020,7 @@ document.addEventListener("click", (e) => {
   if (a === "remove") {
     if (!remove(w, n))
       return modal(
-        "Another item needs these attributes. Remove dependent weapons first.",
+        "Unable to remove this item.",
       );
     tab = "Gear";
   }
@@ -1069,7 +1042,7 @@ document.addEventListener("click", (e) => {
     );
     return modal(
       `<h2>${z.name}</h2>${z.boss ? '<div class="boss-face">' + creature(z.region, 9) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
-        (w.gold ? btn("branch 3", "Artificer tree · Spend gold") : "") +
+        (w.gold ? btn("branch 3", "Arcane Research · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );
   }
@@ -1091,7 +1064,7 @@ file.onchange = async () => {
     const incoming = readRun(await file.files[0].text());
     if (
       !confirm(
-        "Replace the current workshop with this backup? Between-run saves receive a fresh starting kit and lose all old inventory.",
+        "Replace the current workshop with this backup?",
       )
     )
       return;
