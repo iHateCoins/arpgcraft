@@ -1,5 +1,8 @@
 import {
   blocker,
+  startingStock,
+  provisionRanks,
+  provisions,
   branches,
   jobs,
   linkCount,
@@ -12,6 +15,8 @@ import {
   type NodeId,
 } from "./tree.ts";
 import type { Workshop } from "./run.ts";
+import { orbs } from "./orbs.ts";
+import { orbIcon } from "./art.ts";
 import { skills } from "./characters.ts";
 
 const seals = [
@@ -20,6 +25,7 @@ const seals = [
   "M4 10L11 17L16 5L21 17L28 10L25 24H7ZM7 27H25M7 21H25",
   "M5 26L25 6M7 5L27 25M4 20L12 28M20 28L28 20M7 5L8 11M7 5L13 6M25 6L19 7M25 6L24 12",
   "M2 16Q16 -2 30 16Q16 34 2 16ZM16 10L20 16L16 22L12 16Z",
+  "M10 4H22M12 4V12L5 24Q4 28 9 28H23Q28 28 27 24L20 12V4M9 18H23M16 20V26M13 23H19",
 ];
 const seal = (i: number) =>
   `<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 32 32" aria-hidden="true"><path d="${seals[i]}"/></svg>`;
@@ -37,21 +43,44 @@ function twig(w: Workshop, id: NodeId): string {
         : "saving";
   return `<li class="${status}">${action("node " + id, `<span>${n[2]}</span><small>${status === "owned" ? "✓ Owned" : (status === "locked" ? "Locked · " : "") + "◈ " + n[3]}</small>`)}${children.length ? `<ul>${children.map((c) => twig(w, c[0])).join("")}</ul>` : ""}</li>`;
 }
+function kit(w: Workshop) {
+  const stock = startingStock(w.tree);
+  return `<div class="kit-list">${provisions
+    .map(([key, name], i) => {
+      const ranks = provisionRanks[i],
+        rank = ranks.filter(([id]) => owns(w, id)).length;
+      const next = ranks[rank],
+        index = orbs.findIndex((o) => o.id === key);
+      return action(
+        "node " + (next ?? ranks[rank - 1])[0],
+        orbIcon(key) +
+          `<span>${name}<small>${orbs[index].name} × ${stock[index]}</small></span><strong>${rank}/${ranks.length}<small>${next ? "◈ " + next[3] : "Max"}</small></strong>`,
+        "item",
+      );
+    })
+    .join("")}</div>`;
+}
 export function treeView(w: Workshop, i: number) {
   const branch = nodes.filter((n) => n[1] === i);
   return `<section class="tree"><h2>Artificer tree</h2>
  <div class="balance">◈ ${w.gold} gold · ${w.tree.owned.length} of ${nodes.length} owned</div>
  <small>Upgrades are permanent. Unspent gold is lost on death or retirement.</small>
- <div class="seals">${branches.map((name, j) => `<button data-act="branch ${j}" aria-label="${name}" aria-pressed="${i === j}">${seal(j)}<small>${["Forge", "Salvage", "Gold", "Recruits", "Loot"][j]}</small></button>`).join("")}</div>
+ <div class="seals">${branches.map((name, j) => `<button data-act="branch ${j}" aria-label="${name}" aria-pressed="${i === j}">${seal(j)}<small>${["Forge", "Salvage", "Gold", "Recruits", "Loot", "Kit"][j]}</small></button>`).join("")}</div>
  <h3>${branches[i]}</h3>
- <small>${["Conserve glyphs and refine regional materials.", "Recover more glyphs from unwanted gear.", "Expand storage and earn more gold.", "Shape future recruits. Living champions keep their builds.", "Find more gear and materials."][i]}</small>
+ <small>${["Conserve glyphs and refine regional materials.", "Recover more glyphs from unwanted gear.", "Expand storage and earn more gold.", "Shape future recruits. Living champions keep their builds.", "Find more gear and materials.", "Starting glyphs for your next champion. Each rank adds one. Unused supplies expire at run end."][i]}</small>
  ${i === 3 ? action("exclusions", `Exclusions · ${jobs(w.tree).length} classes eligible`) : ""}
- <div class="trunk"></div><ul class="roots ${i === 3 ? "recruitment" : ""}">${branch
-   .filter((n) => !n[4])
-   .map((n) => twig(w, n[0]))
-   .join(
-     i === 3 ? '</ul><h3>Exclusion slots</h3><ul class="roots limits">' : "",
-   )}</ul>
+ ${
+   i === 5
+     ? kit(w)
+     : `<div class="trunk"></div><ul class="roots ${i === 3 ? "recruitment" : ""}">${branch
+         .filter((n) => !n[4])
+         .map((n) => twig(w, n[0]))
+         .join(
+           i === 3
+             ? '</ul><h3>Exclusion slots</h3><ul class="roots limits">'
+             : "",
+         )}</ul>`
+ }
  <small>Tap a node for details. All purchases are permanent.</small></section>`;
 }
 export function nodeView(w: Workshop, id: NodeId) {

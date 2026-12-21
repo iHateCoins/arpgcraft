@@ -1042,3 +1042,31 @@ button.lesson,
   font: 26px Georgia;
   color: #ffdc95;
 }
+.seals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.seals button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+}
+.seals svg {
+  width: 22px;
+}
+.kit-list button.item {
+  padding: 8px 6px;
+  text-align: left;
+  font-size: 14px;
+}
+.kit-list strong {
+  margin-left: auto;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--gold);
+}
+.kit-list small {
+  font-size: 12px;
+}

@@ -9,6 +9,7 @@ import {
   blocker,
   possible,
   validTree,
+  startingStock,
   emptyTree,
   capacity,
   deposit,
@@ -208,6 +209,8 @@ export function configure(w: Workshop, excluded: Exclusions) {
   return true;
 }
 function clearInventory(w: Workshop) {
+  w.stock = startingStock(w.tree);
+  w.materials.fill(0);
   w.gold = 0;
   w.stash = [];
   w.overflow = [];
@@ -251,7 +254,7 @@ export function startRun(seed: number, tree = emptyTree()): Workshop {
     zone: 0,
     stash: [],
     gold: 0,
-    stock: [4, 2, 2, 0, 0, 0, 0, 0, 0],
+    stock: startingStock(tree),
     hall: [],
   };
   w.offers = offer(w);

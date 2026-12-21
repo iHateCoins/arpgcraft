@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M18.4 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M18.5 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -17,6 +17,7 @@
 | M18.2.1 · Projectile visuals | Separate graphics for simultaneous ranged shots. M18.2 saves remain compatible. |
 | M18.3 · Equipment and gold | Class-specific mobile gear sheet, gold cleared on death and retirement, three magic reroll outcomes. |
 | M18.4 · Run boundaries | Equipment expires at run end. Set exclusions while an adventurer is active. The next three offers are fixed. |
+| M18.5 · Provisioning | Six branches. All inventory resets on death and retirement. Seven Provisioning upgrades supply future runs. |
 | M19 · Legacy | Complete memorials, retirement and selectable New Game+ tiers with randomized regional modifiers. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |

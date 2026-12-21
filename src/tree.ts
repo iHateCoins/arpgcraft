@@ -1,3 +1,4 @@
+import { orbs } from "./orbs.ts";
 import {
   classes,
   classNames,
@@ -21,7 +22,42 @@ export const branches = [
   "Prosperity",
   "Recruitment",
   "Discovery",
+  "Provisioning",
 ] as const;
+// Rank IDs are permanent save keys. Each rank adds one glyph to future kits.
+export const provisions = [
+  ["awaken", "Apprentice Enchanter", [20, 45, 80, 130, 200]],
+  ["add", "Apprentice Enhancer", [30, 75, 140]],
+  ["reroll", "Apprentice Reforger", [20, 45, 80, 130, 200]],
+  ["elevate", "Silvercraft", [125, 260]],
+  ["ignite", "Goldsmith", [165, 320]],
+  ["reforge", "Master Reforger", [375]],
+  ["extend", "Master Artificer", [450]],
+] as const;
+export const provisionRanks = provisions.map(([key, name, prices]) => {
+  const glyph = orbs.find((o) => o.id === key)!;
+  return prices.map(
+    (cost, i) =>
+      [
+        `kit-${key}-${i + 1}`,
+        5,
+        `${name} · ${i + 1}/${prices.length}`,
+        cost,
+        i === 0 ? ("" as const) : (`kit-${key}-${i}` as const),
+        `Start each future run with one extra ${glyph.name}. Your current supplies stay the same.`,
+      ] as const,
+  );
+});
+export function startingStock(tree: Tree) {
+  return orbs.map((o) => {
+    const base =
+      o.id === "awaken" ? 4 : o.id === "add" || o.id === "reroll" ? 2 : 0;
+    const ranks = provisionRanks[provisions.findIndex(([key]) => key === o.id)];
+    return (
+      base + (ranks?.filter(([id]) => tree.owned.includes(id)).length ?? 0)
+    );
+  });
+}
 export const nodes = [
   [
     "spark",
@@ -234,6 +270,7 @@ export const nodes = [
     "prospect",
     "Recover one extra glyph on the first kill in every zone.",
   ],
+  ...provisionRanks.flat(),
 ] as const;
 export type NodeId = (typeof nodes)[number][0];
 export type Tree = { owned: NodeId[]; excluded: Exclusions };

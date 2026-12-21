@@ -183,8 +183,9 @@ test("death skips filtering, preserves regional supplies and rules", () => {
   assert.equal(w.report.receipts, undefined);
   assert.equal(w.gold, 0);
   assert.deepEqual(w.stash, []);
-  for (const key of ["stock", "materials", "rules"])
-    assert.deepEqual(w[key], old[key]);
+  assert.deepEqual(w.stock, [4, 2, 2, 0, 0, 0, 0, 0, 0]);
+  assert.ok(w.materials.every((n) => n === 0));
+  assert.deepEqual(w.rules, old.rules);
   delete w.report;
   recruit(w, 1);
   assert.deepEqual(clone(w).rules, old.rules);

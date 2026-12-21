@@ -1,10 +1,18 @@
 # The Last Artificer
 
+## M18.5 · Provisioning
+
+The Last Artificer is a single-player crafting roguelite for phones. Choose a champion, forge their gear and send them through 60 zones. Every expedition lasts one life. The Artificer tree shapes future runs.
+
+Open **Artificer tree → Kit** to preview the next run. Each champion starts with 4 Enchantment, 2 Enhancement and 2 Re-enchantment Glyphs. Spend gold while a champion is home to add starting glyphs for future runs. All supplies expire on death or confirmed retirement.
+
+The production site comes from the root of the `gh-pages` branch. Run `npm ci`, `npm test` and `npm run build` on Node 24, then publish only the contents of `dist/` with a `.nojekyll` file. Run `node tools/standalone.mjs` after building for a single-file copy.
+
 ## M18.4 · Locked recruits and temporary equipment
 
 After hiring a champion, open **Artificer tree → Recruits → Exclusions** in the workshop. Save your choices for the next group. The tree is read-only while choosing between the three recruits. Each group stays fixed across reloads.
 
-Only stored glyphs and regional crafting materials carry over as inventory. Death or confirmed retirement clears worn gear, stash, overflow and unspent gold without salvage. Permanent upgrades, exclusion settings, loot rules and the Hall remain. The M18.4 save slot copies earlier progress on first launch. Active runs keep their equipment. Between-run backups start with empty storage and zero gold.
+Death or confirmed retirement clears worn gear, stash, overflow and unspent gold without salvage. Permanent upgrades, exclusion settings, loot rules and the Hall remain. The M18.4 save slot copies earlier progress on first launch. Active runs keep their equipment. Between-run backups start with empty storage and zero gold.
 
 ## M18.3 · Equipment and run gold
 
@@ -65,15 +73,15 @@ After Ember Shaft, the Lower Foundry awaits. Review Guard and fire and lightning
 
 After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
 
-M18.4 uses its own browser save. On first launch at the same origin it can copy an existing M14–M18.3 save. Otherwise use the menu to import an M14–M18.4 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. Imported M18.1 battles finish under the previous tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
+M18.5 uses its own browser save. On first launch at the same origin it can copy an existing M14–M18.4 save. Otherwise use the menu to import an M14–M18.5 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. Imported M18.1 battles finish under the previous tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
 Tap a recruit to see required weapons, skill behavior and the effect of each support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear without each support in turn. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
 Your workshop survives. Each champion has one life. Pick one of three recruits, tap an equipped item under Gear and use an Enchantment Glyph. Each champion starts with the required Worn weapons and offhand. You can craft in place. Stash items let you compare equipment before swapping.
 
-Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn and stored gear and the current haul. Unspent gold is lost. Your glyphs, regional materials and Hall of Remembrance survive.
+Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn and stored gear and the current haul. Unspent gold is lost. Supplies reset to the starting kit. The Hall and permanent tree upgrades survive.
 
-The menu can export a backup before a full reset. Reset clears the entire M18.2 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
+The menu can export a backup before a full reset. Reset clears the entire M18.5 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
 
 With Node 24, run `npm ci` and `npm run dev`. Run `npm test` for engine checks, `npm run build` to type-check and build, then `node tools/standalone.mjs` for a self-contained HTML copy. Run `node tools/borderlands.mjs` to compare starter gear, equipping loot and crafting across 300 seeded runs per strategy.
 

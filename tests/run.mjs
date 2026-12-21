@@ -112,7 +112,7 @@ test("death deletes equipment and carried goods, clears stash and unlocks one fr
   assert.ok(w.stash.length);
   const stored = w.stash.length;
   const safe = structuredClone({
-    stock: w.stock,
+    stock: r.startRun(1).stock,
     stash: [],
     gold: 0,
   });
