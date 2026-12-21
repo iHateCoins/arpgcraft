@@ -55,6 +55,7 @@ import {
 import {
   bases,
   catalogue,
+  foundation,
   starters,
   stats,
   band,
@@ -449,6 +450,9 @@ export function profile(h: Hero, gear = h.gear) {
       cold: v.rolls.ColdRes,
       lightning: v.rolls.LightningRes,
     },
+    quantity: v.quantity,
+    find: v.find,
+    attributes: v.attributes,
     dps: (10 / interval) * attack * accuracy * (1 + crit),
     resist: {
       fire: v.resists.FireRes,
@@ -500,6 +504,19 @@ export function remove(w: Workshop, id: number) {
   w.hero.gear = gear;
   return true;
 }
+// A reroll can remove the attribute supporting another hand item.
+function stowUnsupported(w: Workshop) {
+  const h = w.hero;
+  if (!h || profile(h)) return;
+  for (const it of [...h.gear].sort(
+    (a, b) => foundation(b).threshold - foundation(a).threshold,
+  )) {
+    if (!foundation(it).threshold) continue;
+    h.gear.splice(h.gear.indexOf(it), 1);
+    deposit(w, it);
+    if (profile(h)) break;
+  }
+}
 export function craft(w: Workshop, id: number, index: number) {
   const target =
       w.stash.find((g) => g.id === id) ?? w.hero?.gear.find((g) => g.id === id),
@@ -508,6 +525,7 @@ export function craft(w: Workshop, id: number, index: number) {
     return false;
   const next = applyOrb(target, orb, () => random(w));
   Object.assign(target, next);
+  if (w.hero?.gear.includes(target)) stowUnsupported(w);
   const saved = owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
   if (!saved) w.stock[index]--;
   else target.spent -= orb.cost;
@@ -532,6 +550,7 @@ export function dismantle(w: Workshop, id: number) {
 export function temper(w: Workshop, id: number, i: number) {
   const ok = infuse(w, id, i, () => random(w));
   if (ok && owns(w, "master") && lootRandom(w) < 0.2) w.materials[i]++;
+  if (ok) stowUnsupported(w);
   return ok;
 }
 export const shopCost = (w: Workshop) => (owns(w, "bargain") ? 7 : price);
@@ -551,8 +570,13 @@ export function purchase(w: Workshop, base: Base) {
 }
 function dropCount(w: Workshop) {
   const [min, max] = regions[zones[w.zone].region].loot;
+  const count =
+    Number(owns(w, "scout")) +
+    min +
+    Math.floor(lootRandom(w) * (max - min + 1));
+  const bonus = (count * (w.hero ? profile(w.hero)!.quantity : 0)) / 100;
   return (
-    Number(owns(w, "scout")) + min + Math.floor(lootRandom(w) * (max - min + 1))
+    count + Math.floor(bonus) + (bonus % 1 && lootRandom(w) < bonus % 1 ? 1 : 0)
   );
 }
 export function discardStarter(w: Workshop, id: number) {
@@ -657,7 +681,8 @@ function loot(w: Workshop, f: Fight) {
       ),
     );
     if (w.zone >= 2) it.level = w.zone + 2;
-    rollDrop(it, w.zone, rng, owns(w, "relic"));
+    if (it.level! >= 4) it.make = (w.lootSeed >>> 8) % 4;
+    rollDrop(it, w.zone, rng, owns(w, "relic"), profile(w.hero!)!.find);
     f.items.push(it);
   }
 }
@@ -698,7 +723,8 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     w.gold += gold;
     for (const g of glyphs) w.stock[g]++;
     for (const i of f.materials) w.materials[i]++;
-    w.recent = f.items.map(({ base, level, mods, rare, unique }) => ({
+    w.recent = f.items.map(({ base, level, mods, rare, unique, make }) => ({
+      ...(make !== undefined ? { make } : {}),
       base,
       level,
       spent: 0,
@@ -867,13 +893,14 @@ export function readRun(raw: string): Workshop {
     (w.latest && !report(w.latest)) ||
     (w.recent !== undefined &&
       (!Array.isArray(w.recent) ||
-        w.recent.length > 26 ||
+        w.recent.length > 56 ||
         !w.recent.every(
           (it) =>
             bases.includes(it.base) &&
             nat(it.level!) &&
             it.level! >= catalogue[it.base].level &&
             it.level! <= 61 &&
+            (it.make === undefined || (nat(it.make) && it.make < 4)) &&
             (!it.unique || relics.includes(it.unique)) &&
             Array.isArray(it.mods) &&
             it.mods.every(
@@ -920,7 +947,7 @@ export function readRun(raw: string): Workshop {
         !regional(f.materials) ||
         !nat(f.target) ||
         f.target < 3 ||
-        f.target > 26 ||
+        f.target > 56 ||
         !Array.isArray(f.items) ||
         f.items.length > f.target ||
         typeof f.remainder !== "number" ||
@@ -945,6 +972,12 @@ export function readRun(raw: string): Workshop {
       !nat(it.level!) ||
       it.level! < catalogue[it.base]?.level ||
       it.level! > 61 ||
+      (it.make !== undefined &&
+        (!nat(it.make) ||
+          it.make > 3 ||
+          it.level! < 4 ||
+          it.starter ||
+          !!it.unique)) ||
       it.id > w.serial ||
       ids.has(it.id) ||
       !bases.includes(it.base) ||

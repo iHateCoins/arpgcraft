@@ -213,12 +213,14 @@ export function rollDrop(
   zone: number,
   random: () => number,
   boost = false,
+  find = 0,
 ) {
   const roll = random();
-  const rare = roll < 0.015 + zone * 0.0025 + (boost ? 0.03 : 0);
+  const rare =
+    roll < (0.015 + zone * 0.0025 + (boost ? 0.03 : 0)) * (1 + find / 100);
   const count = rare
     ? 3 + Math.floor(random() * 3)
-    : roll < 0.34 + zone * 0.005
+    : roll < (0.34 + zone * 0.005) * (1 + find / 100)
       ? 1 + Number(random() < 0.2)
       : 0;
   if (rare) it.rare = true;
@@ -229,7 +231,7 @@ export function rollDrop(
 export function validReceipts(rows: Receipt[]) {
   return (
     Array.isArray(rows) &&
-    rows.length <= 26 &&
+    rows.length <= 56 &&
     rows.every(
       (r) =>
         typeof r.name === "string" &&

@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.7 · Equipment foundations
+
+New finds from level 4 gain six grades and competing Vanguard, Watch, Scout and Seeker bases. The forge separates inherent properties, fixed implicits and rolled affixes. Existing saves keep their original equipment.
+
 ## M18.6 · Attack timing and character sheet
 
 Fractional attack deadlines retain speed gains between ticks. Tempo multiplies final speed by 1.125. Open Offense & defense for direct DPS, ailments, defenses and excess ratings.

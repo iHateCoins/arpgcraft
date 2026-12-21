@@ -73,6 +73,7 @@ export type Slot =
   | "shield";
 export type Mod = { stat: Stat; value: number; tier?: number };
 export type Item = {
+  make?: number;
   locked?: boolean;
   relic?: number;
   crafted?: boolean;
@@ -176,7 +177,7 @@ export const armorTraits: Partial<Record<Base, readonly Attribute[]>> = {
   "Brigand vest": ["Might", "Dexterity"],
   "Mistweave garb": ["Focus", "Dexterity"],
 };
-export function bodyDefense(base: Base) {
+export function bodyDefense(base: Base): "Guard" | "Dodge" | "Ward" {
   if (base === "Mistweave garb") return "Ward";
   if (base === "Linen robe" || base === "Astral robe") return "Ward";
   if (base === "Leather jerkin" || base === "Forest jerkin") return "Dodge";
@@ -387,7 +388,7 @@ const worn: Partial<Record<Base, string>> = {
   "Mistweave garb": "Worn Mist Garb",
 };
 export const starters = bases.filter((base) => catalogue[base].level === 1);
-type Identity = Pick<Item, "base" | "level">;
+type Identity = Pick<Item, "base" | "level" | "make">;
 export function isWorn(it: Identity) {
   return (it.level ?? catalogue[it.base].level) === 1 && !!worn[it.base];
 }
@@ -395,5 +396,106 @@ export function baseName(it: Identity) {
   return isWorn(it) ? worn[it.base]! : it.base;
 }
 export function itemName(it: Identity & Pick<Item, "unique">) {
-  return it.unique ?? baseName(it);
+  return (
+    it.unique ?? (it.make === undefined ? baseName(it) : foundation(it).name)
+  );
+}
+
+// A make is rolled once on discovery and never consumes an explicit affix.
+export const grades = ["Hearth", "Ironwood", "Thorn", "Oath", "Ember", "Crown"];
+export const gradeAt = (level: number) =>
+  [4, 12, 22, 32, 42, 52].filter((min) => level >= min).length;
+export function foundation(it: Identity) {
+  const d = catalogue[it.base],
+    slot = d.slot;
+  const grade = it.make === undefined ? 0 : gradeAt(it.level ?? 1);
+  const high = d.power - 3;
+  const hand = [
+    "blade",
+    "axe",
+    "staff",
+    "bow",
+    "wand",
+    "quiver",
+    "dagger",
+    "book",
+    "shield",
+  ].includes(slot);
+  const defense: "Guard" | "Dodge" | "Ward" | null =
+    slot === "body"
+      ? bodyDefense(it.base)
+      : slot === "helm" || slot === "shield"
+        ? "Guard"
+        : slot === "boots"
+          ? "Dodge"
+          : slot === "gloves" || slot === "book"
+            ? "Ward"
+            : null;
+  const variant = it.make ?? 0;
+  const rating =
+    (slot === "shield"
+      ? d.power
+      : slot === "body" || slot === "book"
+        ? high
+        : 0) +
+    (defense
+      ? Math.floor(
+          grade * (slot === "body" ? 1.6 : 0.85) +
+            (variant === 1 && grade ? 1 : 0),
+        )
+      : 0);
+  const damage =
+    hand && !defense
+      ? high + grade * (slot === "axe" || slot === "staff" ? 3 : 2)
+      : 0;
+  const threshold = hand
+    ? grade >= 2
+      ? [0, 0, 15, 26, 37, 48, 59][grade]
+      : d.level >= 3
+        ? 5
+        : 0
+    : 0;
+  const amount = Math.ceil(grade / 2);
+  const implicit: Mod | undefined =
+    grade && variant < 2
+      ? {
+          stat:
+            variant === 0
+              ? hand
+                ? "Ember"
+                : slot === "body"
+                  ? "Haste"
+                  : "Life"
+              : hand
+                ? "Precision"
+                : slot === "body"
+                  ? "Precision"
+                  : slot === "ring"
+                    ? "LightningRes"
+                    : slot === "amulet"
+                      ? "FireRes"
+                      : "ColdRes",
+          value: amount,
+        }
+      : undefined;
+  const quantity = grade && variant === 2 ? grade + 2 : 0;
+  const find = grade && variant === 3 ? grade * 2 + 3 : 0;
+  const name = grade
+    ? grades[grade - 1] +
+      " " +
+      ["Vanguard", "Watch", "Scout", "Seeker"][variant] +
+      " " +
+      it.base
+    : baseName(it);
+  return {
+    name,
+    grade,
+    damage,
+    defense,
+    rating,
+    threshold,
+    implicit,
+    quantity,
+    find,
+  };
 }

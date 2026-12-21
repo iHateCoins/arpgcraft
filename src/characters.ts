@@ -2,6 +2,7 @@ import { resistValue, speedPercent } from "./affixes.ts";
 import type { Finds } from "./adventure.ts";
 import {
   catalogue,
+  foundation,
   required,
   bodyDefense,
   armorTraits,
@@ -306,6 +307,8 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
   const armored = spec.defenses.some((x) => x === "Guard"),
     warded = spec.defenses.some((x) => x === "Ward"),
     agile = spec.defenses.some((x) => x === "Dodge");
+  let quantity = 0,
+    find = 0;
   let hit = 3,
     block = 3;
   let strengthOfGear = 0,
@@ -328,10 +331,11 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
     if (count > capacityFor(d.slot)) return null;
     seen.set(slot, count);
     if (role === "Sorcerer" && d.slot === "shield") continue;
+    const base = foundation(item);
     if (hands.has(d.slot)) {
-      if (d.slot === "shield") block = d.power;
-      else if (d.slot === "book") v.Ward += d.power - 3;
-      else hit += d.power - 3;
+      if (d.slot === "shield") block = base.rating;
+      else if (d.slot === "book") v.Ward += base.rating;
+      else hit += base.damage;
     }
     const body = d.slot === "body";
     const scale = body && !full ? effectiveness(role, item.base) / 100 : 1;
@@ -339,9 +343,12 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
       partial = item;
       fraction = scale;
     }
-    if (body) bodyStats[bodyDefense(item.base)] += (d.power - 3) * scale;
-    let power = d.power - 3;
-    for (const m of item.mods) {
+    if (base.defense && d.slot !== "shield" && d.slot !== "book")
+      bodyStats[base.defense] += base.rating * scale;
+    let power = base.damage + base.rating;
+    quantity += base.quantity * scale;
+    find += base.find * scale;
+    for (const m of base.implicit ? [base.implicit, ...item.mods] : item.mods) {
       const value =
         (m.stat.endsWith("Res") ? resistValue(m.value) : m.value) * scale;
       if (
@@ -365,14 +372,14 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
   for (const stat of spec.primary) attributes[stat] += 3;
   for (const item of gear) {
     const d = catalogue[item.base];
-    if (d.level < 3 || d.slot === "body" || !compatible(role, item.base))
-      continue;
+    const need = foundation(item).threshold;
+    if (!need || !compatible(role, item.base)) continue;
     const needs = d.slot === "shield" ? (["Might"] as const) : spec.primary;
     for (const attr of needs)
       if (
         attributes[attr] -
           (item.mods.find((m) => m.stat === attr)?.value ?? 0) <
-        5
+        need
       )
         return null;
   }
@@ -441,6 +448,8 @@ function measure(b: Buyer, gear: Item[], full: boolean) {
   const score = fit + (b.setback ? resists[b.setback.stat] * 0.7 : 0);
   return {
     rolls: v,
+    quantity,
+    find,
     baseHit: hit + primary + element + extra,
     offense,
     defense,

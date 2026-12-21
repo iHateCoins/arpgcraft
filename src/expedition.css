@@ -1082,3 +1082,49 @@ button.lesson,
 .sheet-stats .change b {
   color: var(--gold);
 }
+.base-info {
+  padding: 8px;
+  margin: 8px auto;
+  border-block: 1px solid var(--line);
+  background: #130f12a6;
+  color: #b6d4fb;
+}
+.base-info b {
+  color: var(--light);
+}
+.base-info:is(.grade2, .grade3) {
+  border-color: #819596;
+}
+.base-info:is(.grade4, .grade5, .grade6) {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #100e10, #4b301c, #100e10);
+}
+.grade-art {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  flex: none;
+  max-width: 100%;
+  color: #ddad7d;
+}
+.grade-art i {
+  position: absolute;
+  font: bold 10px Georgia;
+  left: 0;
+  bottom: 0;
+  border: 1px solid currentColor;
+  padding: 1px 3px;
+  background: #171113;
+  border-radius: 3px;
+}
+.grade-art:is(.rank-2, .rank-3) {
+  color: #a3d7ef;
+  filter: drop-shadow(0 0 3px #6194b377);
+}
+.grade-art:is(.rank-4, .rank-5, .rank-6) {
+  color: #ffe398;
+  filter: drop-shadow(0 0 4px #ffab3766);
+}
+.loadout .grade-art {
+  width: 100%;
+}

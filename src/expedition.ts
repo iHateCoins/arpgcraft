@@ -52,7 +52,7 @@ import {
   type Workshop,
 } from "./run.ts";
 import { classes, skills, supports, effectiveness } from "./characters.ts";
-import { catalogue, itemName } from "./items.ts";
+import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
@@ -286,12 +286,48 @@ const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
   ]
     .map(([k, n]) => `<span>${n}<small>${k}</small></span>`)
     .join("")}</div>`;
+function properties(it: Piece) {
+  const b = foundation(it);
+  const values = [
+    b.damage ? "+" + b.damage + " hit" : "",
+    b.rating ? b.rating + " " + b.defense : "",
+  ].filter(Boolean);
+  const implicit = b.implicit
+    ? bonus(b.implicit)
+    : b.quantity
+      ? "+" + b.quantity + "% item quantity"
+      : b.find
+        ? "+" + b.find + "% magic find"
+        : "None";
+  const req =
+    b.threshold && effectiveness(role(w.hero!), it.base)
+      ? classes[role(w.hero!)].primary
+          .map(
+            (k) =>
+              b.threshold +
+              " " +
+              {
+                Might: "Strength",
+                Focus: "Intelligence",
+                Dexterity: "Dexterity",
+              }[k],
+          )
+          .join(" · ")
+      : "";
+  return `<div class="base-info grade${b.grade}"><small>Base properties · Requires level ${it.level}${req ? " · " + req : ""}</small><b>${values.join(" · ") || "No innate combat bonus"}</b><small>Implicit · Fixed</small>${implicit}</div>`;
+}
 const mods = (it: Piece) => it.mods.map((m) => bonus(m)).join(" · ");
+function gearArt(it: Piece) {
+  const grade = foundation(it).grade;
+  return grade
+    ? `<span class="grade-art rank-${grade}" aria-hidden="true">${equipmentIcon(it)}<i>${["", "I", "II", "III", "IV", "V", "VI"][grade]}</i></span>`
+    : equipmentIcon(it);
+}
 const title = (it: Piece) => `<b class="${rarity(it)}">${itemName(it)}</b>`;
 const row = (it: Piece) =>
   btn(
     "item " + it.id,
-    `${equipmentIcon(it)}<span>${title(it)}<small>${(mods(it) ? "Lv " + it.level + " · " + mods(it) : "") || (it.starter ? "Starter · Normal" : "Normal · Level " + it.level)}</small></span><strong>›</strong>`,
+    `${gearArt(it)}<span>${title(it)}<small>${(mods(it) ? "Lv " + it.level + " · " + mods(it) : "") || (it.starter ? "Starter · Normal" : "Normal · Level " + it.level)}</small></span><strong>›</strong>`,
     "item",
   );
 type Profile = NonNullable<ReturnType<typeof profile>>;
@@ -337,6 +373,8 @@ function protection(v: Profile) {
  <small>Average direct hits including misses and crits. Excludes travel, ripostes and lingering damage.</small>
  ${line(toxin ? "Poison" : burns ? "Burn" : "Damage over time", toxin || burns ? tick + " / s" : "None")}
  ${toxin || burns ? "<small>From a normal hit. " + (toxin ? "Poison stacks up to three packets." : "The strongest burn applies.") + "</small>" : ""}
+ ${line("Strength", v.attributes.Might)}${line("Intelligence", v.attributes.Focus)}${line("Dexterity", v.attributes.Dexterity)}
+ ${line("Item quantity", v.quantity.toFixed(1) + "%")}${line("Magic find", v.find.toFixed(1) + "%")}
  <h3>Defense</h3>${line("Maximum life", v.hp)}${line("Life / s", v.regen / 2 + " · ticks every 2s")}${line("Ward", v.ward)}
  ${line("Physical reduction", ((1 - v.reduction) * 100).toFixed(1) + "%")}${line("Dodge", (v.dodge * 100).toFixed(1) + "%")}
  <h3>Resistances · max 75%</h3>${(["fire", "cold", "lightning"] as const).map((k) => line(k, cap(v.rawResist[k], 75))).join("")}
@@ -372,7 +410,7 @@ function sheet(h: Hero) {
      const action = piece ? "item " + piece.id : "slot " + slot;
      const grade = piece ? rarity(piece) : "vacant";
      return `<button class="${grade}" data-act="${action}" aria-label="${label}, ${piece ? grade + " " + itemName(piece) : "empty, browse stash"}">
- ${equipmentIcon(piece ?? { base })}<b>${label}</b><span>${piece ? "Lv " + piece.level : "+"}</span></button>`;
+ ${piece ? gearArt(piece) : equipmentIcon({ base })}<b>${label}</b><span>${piece ? "Lv " + piece.level : "+"}</span></button>`;
    })
    .join("")}
  </section><p class="tip">Tap gear to inspect or forge. Tap + to fill a slot.</p>`;
@@ -385,7 +423,7 @@ function browseSlot(slot: Slot) {
   const price = shopCost(w);
   const full = w.stash.length >= capacity(w);
   return modal(`<h2>${slotNames[slot]} · Empty</h2><h3>In your stash</h3>${available.map(row).join("") || "<p>No matching gear ready to equip.</p>"}
- ${later.length ? "<h3>Higher level required</h3>" + later.map(row).join("") : ""}
+ ${later.length ? "<h3>Requirements not met</h3>" + later.map(row).join("") : ""}
  ${index < 0 ? "" : btn("purchase " + index, "Buy " + itemName({ base: starters[index] }) + " · " + cost(price), "", full || w.gold < price)}
  <small>${full ? "Stash full" : "Purchases go to your stash."}</small>`);
 }
@@ -430,7 +468,9 @@ function modal(text: string) {
 }
 function inspect(id: number, message = "") {
   const h = w.hero!,
-    it = [...w.stash, ...h.gear].find((it) => it.id === id)!;
+    it = [...w.stash, ...w.overflow, ...h.gear].find((it) => it.id === id)!;
+  if (w.overflow.includes(it))
+    return modal("Item moved to overflow. Check attribute requirements.");
   const wearing = h.gear.includes(it),
     slot = catalogue[it.base].slot;
   const fit = effectiveness(role(h), it.base);
@@ -439,6 +479,8 @@ function inspect(id: number, message = "") {
     ...h.gear.filter((g) => catalogue[g.base].slot === slot),
   ];
   const before = profile(h)!;
+  if (message && !before.armed)
+    message += " · Check required weapons and storage.";
   const actions = wearing
     ? btn("remove " + id, "Move to stash")
     : choices
@@ -476,9 +518,10 @@ function inspect(id: number, message = "") {
             "primary",
           );
         })
-        .join("") || "<p>Cannot equip on this build or level.</p>";
-  modal(`<div class="anvil">${equipmentIcon(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
- <p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
+        .join("") ||
+      "<p>Check class, level and required attributes on other gear.</p>";
+  modal(`<div class="anvil">${gearArt(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
+ ${properties(it)}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3><p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
  <small>${fit ? fit + "% effective" : "Incompatible"}${it.starter ? " · Starter · No resale" : it.level! > h.level ? " · Requires level " + it.level : ""}</small>
  ${message ? '<p class="result">' + message + "</p>" : ""}
  <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
@@ -653,14 +696,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.6</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.7</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.6 backup") +
+      btn("import", "Import M14–M18.7 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -751,7 +794,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.6 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.7 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -764,7 +807,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.6.json";
+    a.download = "Last-Artificer-M18.7.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -909,7 +952,10 @@ document.addEventListener("click", (e) => {
     tab = "Gear";
   }
   if (a === "remove") {
-    remove(w, n);
+    if (!remove(w, n))
+      return modal(
+        "Another item needs these attributes. Remove dependent weapons first.",
+      );
     tab = "Gear";
   }
   if (a === "confirmSell") sell(w, n);
