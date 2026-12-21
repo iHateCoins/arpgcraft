@@ -14,9 +14,6 @@ for (const policy of ["enchant", "prepare", "invest"]) {
     const w = r.startRun(i * 9824181);
     for (const row of results) {
       row.starts++;
-      if (policy === "invest")
-        for (const k of ["link2", "lining", "edge", "link3", "link4", "link5"])
-          r.invest(w, k);
       r.recruit(w, 0);
       row.links += w.hero.links.length;
       for (const z of r.zones.slice(0, 10)) {

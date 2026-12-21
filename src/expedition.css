@@ -953,3 +953,92 @@ button.lesson,
 .counter b {
   color: #9dddc7;
 }
+
+.kit-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 14px;
+  margin: 12px 2px 8px;
+}
+.kit-title span {
+  text-align: right;
+  color: var(--light);
+}
+.loadout {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: clamp(78px, 21vw, 94px);
+}
+.loadout button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 3px;
+  font-size: 14px;
+  background: radial-gradient(ellipse at center, #423024, #191515 78%);
+  border-color: #735536;
+}
+.loadout button:first-child {
+  grid-row: 1/3;
+}
+.loadout:not(.twohand) button:nth-child(3) {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.loadout.twohand button:first-child {
+  grid-column: 1/3;
+}
+.loadout button.Magic {
+  border-color: #5679a1;
+  background: radial-gradient(#263e58, #14151e 75%);
+}
+.loadout button.Rare {
+  border-color: #c49741;
+  background: radial-gradient(#553f21, #1c1612 75%);
+}
+.loadout button.Unique {
+  border-color: #d76c37;
+  color: #ffaf73;
+}
+.loadout .gear {
+  width: clamp(45px, 13vw, 61px);
+  margin: 0;
+}
+.loadout button:first-child .gear,
+.loadout:not(.twohand) button:nth-child(3) .gear {
+  width: min(96%, 92px);
+}
+.loadout button span:last-child {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  background: #100e10cc;
+  font: 12px/1.4 system-ui;
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.loadout button.vacant {
+  border: 1px dashed #af8a59;
+  background: #100e10;
+  color: #e3bf89;
+  box-shadow: none;
+}
+.loadout .vacant .gear {
+  opacity: 0.18;
+}
+.loadout .vacant span:last-child {
+  top: 38%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  background: none;
+  font: 26px Georgia;
+  color: #ffdc95;
+}

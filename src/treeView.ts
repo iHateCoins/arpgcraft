@@ -41,6 +41,7 @@ export function treeView(w: Workshop, i: number) {
   const branch = nodes.filter((n) => n[1] === i);
   return `<section class="tree"><h2>Artificer tree</h2>
  <div class="balance">◈ ${w.gold} gold · ${w.tree.owned.length} of ${nodes.length} owned</div>
+ <small>Upgrades are permanent. Unspent gold is lost on death or retirement.</small>
  <div class="seals">${branches.map((name, j) => `<button data-act="branch ${j}" aria-label="${name}" aria-pressed="${i === j}">${seal(j)}<small>${["Forge", "Salvage", "Gold", "Recruits", "Loot"][j]}</small></button>`).join("")}</div>
  <h3>${branches[i]}</h3>
  <small>${["Conserve glyphs and refine regional materials.", "Recover more glyphs from unwanted gear.", "Expand storage and earn more gold.", "Shape future recruits. Living champions keep their builds.", "Find more gear and materials."][i]}</small>

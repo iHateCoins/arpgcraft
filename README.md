@@ -1,5 +1,13 @@
 # The Last Artificer
 
+## M18.3 · Equipment and run gold
+
+Gear shows every slot for your class. Tap a filled slot to inspect or craft. Tap an empty slot to see matching stash items or buy a Worn piece for the stash. Two-handed weapons use both hands. Rogues have two separate dagger slots.
+
+Gold lasts until death or confirmed retirement. Spend it on permanent tree upgrades or supplies between zones. The final victory allows one last workshop visit. Existing saves keep their current balance until the run ends.
+
+A Re-enchantment Glyph replaces all modifiers on a magic item with a prefix, a suffix or one of each. An Enhancement Glyph fills the missing side on a single-modifier magic item.
+
 ## M18.2.1 · Ranged combat
 
 Each projectile has its own graphic, including overlapping shots from fast attacks. This visual fix shares the M18.2 save format and keeps combat timing and damage unchanged.
@@ -14,7 +22,7 @@ The fight highlights the next attack and tracks charged and delivered riposte da
 
 Look for the gold-edged prompt under the next destination on the Gear tab. Tap it to inspect a relevant piece, compare finds or review your build.
 
-Death destroys equipped gear and the current haul. The recap shows how much life Gorath had left and what stayed at home. Choose permanent upgrades before hiring the next recruit. Second support opens Reinforced lining, which scales with Maximum Life on gear. Honed edge scales with the class’s primary attributes. Both apply only to future hires.
+Death destroys equipped gear and the current haul. The recap shows how much life Gorath had left and what stayed at home. Purchase permanent upgrades while your champion is alive. Second support opens Reinforced lining, which scales with Maximum Life on gear. Honed edge scales with the class’s primary attributes. Both apply only to future hires.
 
 Run `node tools/opening.mjs 300` to compare first attempts and repeated attempts with earned purchases. The simulation recruits the first candidate, scores gear for the next zone and sells spares. Human players can save spares, choose a different recruit or spend their gold differently.
 
@@ -51,13 +59,13 @@ After Ember Shaft, the Lower Foundry awaits. Review Guard and fire and lightning
 
 After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
 
-M18.2 uses its own browser save. On first launch at the same origin it can copy an existing M14–M18.1 save. Otherwise use the menu to import an M14–M18.2 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. Imported M18.1 battles finish under the previous tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
+M18.3 uses its own browser save. On first launch at the same origin it can copy an existing M14–M18.2.1 save. Otherwise use the menu to import an M14–M18.3 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. Imported M18.1 battles finish under the previous tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
 Tap a recruit to see required weapons, skill behavior and the effect of each support. Tap the linked names beside the information symbol at home or in battle to compare the current build with the same gear without each support in turn. Combat pauses while the details are open. Expand Details at the forge to see the same comparison for equipped gear. M14 saves and backups still work.
 
 Your workshop survives. Each champion has one life. Pick one of three recruits, tap an equipped item under Gear and use an Enchantment Glyph. Each champion starts with the required Worn weapons and offhand. You can craft in place. Stash items let you compare equipment before swapping.
 
-Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Your stash, workshop gold, glyphs and Hall of Remembrance survive.
+Deploy when ready. The fight plays automatically and pauses when hidden or in the menu. A clear banks your loot and raises your level. Spend as long as you like preparing for the next zone. A death destroys worn gear and the current haul. Unspent gold is lost. Your stash, glyphs and Hall of Remembrance survive.
 
 The menu can export a backup before a full reset. Reset clears the entire M18.2 workshop, including its history. Keep one active tab per save. Browser storage can be cleared or isolated by origin or file path.
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, start, advance } from "../src/game.ts";
 import { band, bases, families, catalogue } from "../src/items.ts";
-import { orbs, rarity } from "../src/orbs.ts";
+import { orbs, rarity, applyOrb, accepts } from "../src/orbs.ts";
 
 function fresh(seed = 12, base = 0) {
   const w = start(0, seed);
@@ -154,4 +154,28 @@ test("glyph names follow the existing stock IDs and legacy history fields", asyn
     glyphHistory("Crown of Storms · 15 · Knight", "craft"),
     "Crown of Storms · 15 · Knight",
   );
+});
+
+test("magic rerolls replace both old modifiers with one of three layouts on every base", () => {
+  const glyph = (id) => orbs.find((o) => o.id === id);
+  for (const base of bases) {
+    let item = { base, book: { owner: "Artificer" }, mods: [], spent: 0 };
+    for (const id of ["awaken", "add"])
+      item = applyOrb(item, glyph(id), () => 0);
+    for (const [roll, sides] of [
+      [0.1, ["Prefix"]],
+      [0.5, ["Suffix"]],
+      [0.9, ["Prefix", "Suffix"]],
+    ]) {
+      const next = applyOrb(item, glyph("reroll"), () => roll);
+      assert.deepEqual(
+        next.mods.map((m) => families[m.stat].side),
+        sides,
+        base,
+      );
+      assert.ok(next.mods.every((m) => !item.mods.includes(m)));
+      assert.equal(accepts(next, glyph("add")), sides.length === 1);
+      assert.equal(item.mods.length, 2);
+    }
+  }
 });

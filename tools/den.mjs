@@ -10,16 +10,6 @@ for (const policy of ["enchant", "prepare", "invest"]) {
   for (let i = 1; i <= runs; i++) {
     const w = r.startRun(i * 9824181);
     for (let attempt = 0; attempt < (policy === "invest" ? 6 : 1); attempt++) {
-      if (policy === "invest")
-        for (const key of [
-          "link2",
-          "lining",
-          "edge",
-          "link3",
-          "link4",
-          "link5",
-        ])
-          r.invest(w, key);
       r.recruit(w, 0);
       for (const z of r.zones.slice(0, 10)) {
         outfit(w, z, policy);

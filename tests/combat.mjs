@@ -146,5 +146,7 @@ test("a cleared Borderlands save reaches the Mines with banked goods intact", ()
   assert.ok(deploy(x));
   advanceRun(x, 120000);
   assert.equal(x.latest.zone, 10);
-  assert.ok(x.gold >= 37);
+  assert.equal(x.latest.dead, true);
+  assert.equal(x.latest.lostGold, 37);
+  assert.equal(x.gold, 0);
 });

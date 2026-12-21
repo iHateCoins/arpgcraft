@@ -54,4 +54,15 @@ export function outfit(w, z, policy) {
     }
   }
   for (const it of [...w.stash]) r.sell(w, it.id);
+  if (policy === "invest")
+    for (const id of [
+      "link2",
+      "lining",
+      "purse",
+      "edge",
+      "link3",
+      "link4",
+      "link5",
+    ])
+      r.invest(w, id);
 }

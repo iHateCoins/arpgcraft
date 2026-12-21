@@ -2,6 +2,12 @@
 
 **M14 onward** — [The roguelite design](M14.md) supersedes the marketplace rules below. The original decisions remain here for M13.1 maintenance.
 
+## M18.3 · Gear, gold and magic
+
+- Clear all unspent gold when the adventurer dies or the player confirms retirement. A final victory alone leaves time to invest. Existing balances carry into the update. Track lost workshop gold separately from the fatal haul.
+- The Gear grid follows class hand requirements, with two distinct rings, separate daggers for Rogues and one combined weapon space for two-handed builds. Empty slots lead to matching gear. All purchases still go to the stash.
+- Magic re-enchantment replaces every roll with a prefix, a suffix or one of each. Prototype tuning gives each layout equal probability and keeps existing family weights within each side. Initial enchantment still gives one modifier.
+
 ## M18.2 · Distributing early difficulty
 
 - Keep the opening two zones. Raise pressure from Red Pasture onward. The Fang Alpha replaces the last Bloodfang pack. Gorath has 3,900 life, down from 6,300, with a stronger fire breath and a 25% damage increase in phase two. Guard remains fully effective. Both encounters automatically return three times the damage prevented over each complete cycle. The hero must survive the breath.

@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M18.2.1 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M18.3 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -15,6 +15,7 @@
 | M18.1 · Opening difficulty | Contextual Gear prompts, Fang Pass rehearsal, tougher bosses, loss recap and two future recruit upgrades. Monitor first wins and class balance. |
 | M18.2 · Gorath | Stronger approach, Fang Alpha rehearsal, defensive ripostes and a shorter Wolf Den fight. Monitor results with basic gear. |
 | M18.2.1 · Projectile visuals | Separate graphics for simultaneous ranged shots. M18.2 saves remain compatible. |
+| M18.3 · Equipment and gold | Class-specific mobile gear sheet, gold cleared on death and retirement, three magic reroll outcomes. |
 | M19 · Legacy | Complete memorials, retirement, equipment return and selectable New Game+ tiers with randomized regional modifiers. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |

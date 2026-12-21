@@ -98,6 +98,7 @@ type Report = {
   name: string;
   zone: number;
   dead: boolean;
+  lostGold?: number;
   items: string[];
   gold: number;
   glyphs: number[];
@@ -218,6 +219,7 @@ export function configure(w: Workshop, excluded: Exclusions) {
 export function graduate(w: Workshop) {
   if (w.zone !== zones.length || !w.hero || w.fight || w.report) return false;
   for (const it of w.hero.gear) deposit(w, it);
+  w.gold = 0;
   w.victories.push(w.hero.name);
   delete w.hero;
   w.zone = 0;
@@ -678,6 +680,8 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
   w.latest = report;
   delete w.fight;
   if (dead) {
+    report.lostGold = w.gold;
+    w.gold = 0;
     w.hall.unshift(report);
     delete w.hero;
     w.zone = 0;
@@ -812,6 +816,7 @@ export function readRun(raw: string): Workshop {
     r.zone < zones.length &&
     r.items.every((s) => typeof s === "string") &&
     indices(r.glyphs) &&
+    (r.lostGold === undefined || (r.dead && nat(r.lostGold))) &&
     [r.kills, r.elapsed, r.gold, r.dealt, r.taken].every(nat);
   const f = w.fight,
     h = w.hero;

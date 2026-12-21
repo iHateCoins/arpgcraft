@@ -104,12 +104,14 @@ test("Campaign exit preserves gear and overflow exactly once", () => {
   w.hero.level = 61;
   const gear = w.hero.gear.slice();
   assert.ok(r.graduate(w));
+  assert.equal(reload(w).gold, 0);
   assert.ok(!r.graduate(w));
   assert.deepEqual(reload(w).overflow, gear);
   assert.ok(r.rotate(w, gear[0].id));
   r.recruit(w, 0);
   assert.ok(r.discardStarter(w, gear[0].id));
   assert.equal(w.stash.length, 20);
+  w.gold = 5000;
   buy(w, "purse", "chest", "bargain");
   assert.equal(w.overflow.length, 0);
   assert.equal(capacity(w), 40);

@@ -25,7 +25,8 @@ import {
 } from "./run.ts";
 import { panel, editor, readEditor, previewRules } from "./rules.ts";
 import { eligible, materials } from "./loot.ts";
-import { starters } from "./items.ts";
+import { equipmentSlots, slotNames } from "./equipment.ts";
+import { families, type Slot, starters } from "./items.ts";
 import { purchase, dismantle, temper } from "./run.ts";
 import { effects, kinds, reach, type RecordStats } from "./combat.ts";
 import "./expedition.css";
@@ -90,7 +91,7 @@ ${
   .join("")}
  </section>`;
 }
-const key = "artificer-run/5.2";
+const key = "artificer-run/5.3";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -102,6 +103,7 @@ function load() {
   try {
     const data =
       localStorage.getItem(key) ??
+      localStorage.getItem("artificer-run/5.2") ??
       localStorage.getItem("artificer-run/5.1") ??
       localStorage.getItem("artificer-run/5") ??
       localStorage.getItem("artificer-run/4") ??
@@ -199,7 +201,7 @@ function lesson(h: Hero, v: Profile) {
     );
   if (w.zone === 4 && !w.tree.owned.includes("link2"))
     return tip(
-      "Gold and upgrades survive death. Second support gives your next recruits another linked ability.",
+      "Spend gold before you fall. Tree upgrades are permanent. Second support gives your next recruits another linked ability.",
       "node link2",
       "See Second support",
     );
@@ -245,7 +247,7 @@ function nextLesson() {
   return next
     ? btn(
         "node " + next[0],
-        `<small>Your workshop kept ${w.gold} gold. Upgrade before choosing to benefit this recruit.</small>${next[2]} · ${next[3]} gold ›`,
+        `<small>Spend gold during your next run to unlock permanent upgrades.</small>${next[2]} · ${next[3]} gold ›`,
         "lesson",
       )
     : "";
@@ -264,7 +266,7 @@ function loss(r: NonNullable<Workshop["report"]>) {
         : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
           ? "Try increasing hit damage and speed to shorten the fight."
           : "Look for Maximum Life and a defense suited to your class. Leave a spare set in the stash.";
-  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Safe at home · ${w.gold} gold · ${w.stash.length + w.overflow.length} items · ${w.tree.owned.length} upgrades</small></aside>`;
+  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Safe at home · ${w.stash.length + w.overflow.length} items · ${w.tree.owned.length} upgrades</small></aside>`;
 }
 
 const offers =
@@ -328,17 +330,51 @@ function trader() {
 function supplies() {
   return `<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply"><b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
 }
+function sheet(h: Hero) {
+  const slots = equipmentSlots(h);
+  const missing = slots.filter((s) => !s.piece);
+  const summary =
+    missing.length === 0
+      ? "Fully equipped"
+      : missing.length <= 2
+        ? "Missing " + missing.map((m) => m.label).join(" · ")
+        : missing.length + " empty slots";
+  return `<div class="kit-title"><b>${h.gear.length} / ${slots.length} equipped</b><span>${summary}</span></div>
+ <section aria-label="Equipment" class="loadout ${slots.length === 9 ? "twohand" : ""}">
+ ${slots
+   .map(({ slot, piece, label }) => {
+     const base = starters.find((b) => catalogue[b].slot === slot)!;
+     const action = piece ? "item " + piece.id : "slot " + slot;
+     const grade = piece ? rarity(piece) : "vacant";
+     return `<button class="${grade}" data-act="${action}" aria-label="${label}, ${piece ? grade + " " + itemName(piece) : "empty, browse stash"}">
+ ${equipmentIcon(piece ?? { base })}<b>${label}</b><span>${piece ? "Lv " + piece.level : "+"}</span></button>`;
+   })
+   .join("")}
+ </section><p class="tip">Tap gear to inspect or forge. Tap + to fill a slot.</p>`;
+}
+function browseSlot(slot: Slot) {
+  const items = w.stash.filter((it) => catalogue[it.base].slot === slot);
+  const available = items.filter((it) => preview(w, it.id));
+  const later = items.filter((it) => !available.includes(it));
+  const index = starters.findIndex((base) => catalogue[base].slot === slot);
+  const price = shopCost(w);
+  const full = w.stash.length >= capacity(w);
+  return modal(`<h2>${slotNames[slot]} · Empty</h2><h3>In your stash</h3>${available.map(row).join("") || "<p>No matching gear ready to equip.</p>"}
+ ${later.length ? "<h3>Higher level required</h3>" + later.map(row).join("") : ""}
+ ${index < 0 ? "" : btn("purchase " + index, "Buy " + itemName({ base: starters[index] }) + " · " + cost(price), "", full || w.gold < price)}
+ <small>${full ? "Stash full" : "Purchases go to your stash."}</small>`);
+}
 function workshop() {
   const h = w.hero!,
     v = profile(h)!,
     z = zones[w.zone];
-  const list = tab === "Gear" ? h.gear : [...w.stash].reverse();
+  const list = [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
  <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2><p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${lesson(h, v)}${btn("depart", v.armed ? "Deploy  ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Your champion can return home with their equipment.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
  ${btn("road", "Campaign · " + w.zone + " / 60 cleared  ›", "log-button")}
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
- ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `${tab === "Stash" ? storage() : ""}<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div><p class="tip">${tab === "Gear" ? "Tap gear to forge or store it." : list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`;
+ ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `${tab === "Stash" ? storage() : sheet(h)}<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div>${tab === "Gear" ? "" : `<p class="tip">${list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`}`;
 }
 function screen() {
   dialog.close();
@@ -415,7 +451,7 @@ function inspect(id: number, message = "") {
         })
         .join("") || "<p>Cannot equip on this build or level.</p>";
   modal(`<div class="anvil">${equipmentIcon(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
- <p>${it.mods.map((m) => bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
+ <p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
  <small>${fit ? fit + "% effective" : "Incompatible"}${it.starter ? " · Starter · No resale" : it.level! > h.level ? " · Requires level " + it.level : ""}</small>
  ${message ? '<p class="result">' + message + "</p>" : ""}
  <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
@@ -464,7 +500,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
  ${r.log?.riposte ? `<strong class="counter">Riposte · ${r.log.riposte} damage returned</strong>` : ""}${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
  ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
- ${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
+ ${r.lostGold ? `<p>${cost(r.lostGold)} unspent gold lost</p>Carried loot · ` : ""}${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
  ${r.receipts ? `<details class="delivery" ${r.receipts.length <= 5 ? "open" : ""}><summary>${r.receipts.length} items · ${r.receipts.filter((row) => row.action === "Keep").length} kept</summary><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name}</small></div>`).join("")}</details>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
  ${orbs
    .map((o, i) => {
@@ -595,7 +631,7 @@ function menu() {
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.2.1 backup") +
+      btn("import", "Import M14–M18.3 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -660,7 +696,9 @@ document.addEventListener("click", (e) => {
     return modal(
       "<h2>Record victory?</h2><p>" +
         w.hero!.name +
-        " will leave permanently. All equipped gear returns to storage. You keep your gold, supplies and tree. Your next champion starts in the Borderlands at the same difficulty.</p><p>Your champion joins the Hall of Remembrance.</p>" +
+        " will leave permanently. All equipped gear returns to storage. You lose all " +
+        w.gold +
+        " unspent gold. Supplies and tree upgrades stay. Your next champion starts in the Borderlands at the same difficulty.</p><p>Your champion joins the Hall of Remembrance.</p>" +
         btn("confirmGraduate", "Record victory and recruit again", "primary"),
     );
   if (a === "confirmGraduate" && graduate(w)) tab = "Gear";
@@ -684,7 +722,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.2.1 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.3 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -697,7 +735,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.2.1.json";
+    a.download = "Last-Artificer-M18.3.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -721,12 +759,13 @@ document.addEventListener("click", (e) => {
         h.name +
         "</h2>" +
         details(starterHero(h, { serial: 0, tree: w.tree }), true) +
-        "<small>Fixed for life. All equipped gear and carried loot are lost on death.</small>" +
+        "<small>Fixed for life. Death costs all equipped gear, carried loot and unspent gold.</small>" +
         btn("recruit", "Recruit " + h.name, "primary"),
     );
   }
   if (a === "recruit") recruit(w, selection);
   if (a === "tab") tab = b;
+  if (a === "slot") return browseSlot(b as Slot);
   if (a === "item") return inspect(n);
   if (a === "rules-edit") return modal(editor(w, n));
   if (a === "rules-preview") return modal(previewRules(w));
@@ -842,7 +881,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "remove") {
     remove(w, n);
-    tab = "Stash";
+    tab = "Gear";
   }
   if (a === "confirmSell") sell(w, n);
   if (a === "depart") {
@@ -854,7 +893,8 @@ document.addEventListener("click", (e) => {
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2>${z.boss ? "<h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear and carried loot will be lost.</p>` +
+      `<h2>${z.name}</h2>${z.boss ? "<h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p><small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipped gear, carried loot and ${w.gold} unspent gold will be lost.</p>` +
+        (w.gold ? btn("branch 3", "Artificer tree · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );
   }
@@ -865,6 +905,8 @@ document.addEventListener("click", (e) => {
   }
   save();
   screen();
+  if (["tab", "equip", "remove"].includes(a))
+    document.querySelector("nav")?.scrollIntoView({ block: "start" });
   if (["confirmGraduate", "deploy", "continue", "recruit", "erase"].includes(a))
     window.scrollTo(0, 0);
 });

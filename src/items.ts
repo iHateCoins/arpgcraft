@@ -343,8 +343,11 @@ export function draw(
   item: Item,
   random: () => number,
   rarity: "magic" | "rare" = "magic",
+  side?: Side,
 ): Mod {
-  const options = pool(item, rarity);
+  const options = pool(item, rarity).filter(
+    (o) => !side || families[o.stat].side === side,
+  );
   let target = random() * options.reduce((s, o) => s + o.weight, 0);
   for (const o of options) {
     target -= o.weight;

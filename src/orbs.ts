@@ -25,7 +25,7 @@ export const orbs = [
     formerName: "Flux",
     cost: 3,
     previousCost: 33,
-    effect: "Replace all magic rolls with one.",
+    effect: "Reroll magic gear with a prefix, a suffix, or both.",
   },
   {
     id: "elevate",
@@ -137,9 +137,15 @@ export function applyOrb(
   };
   switch (orb.id) {
     case "awaken":
-    case "reroll":
       next.mods = [draw({ ...it, mods: [] }, random)];
       break;
+    case "reroll": {
+      const layout = Math.floor(random() * 3);
+      next.mods = [];
+      if (layout !== 1) next.mods.push(draw(next, random, "magic", "Prefix"));
+      if (layout !== 0) next.mods.push(draw(next, random, "magic", "Suffix"));
+      break;
+    }
     case "add":
       next.mods.push(draw(it, random));
       break;

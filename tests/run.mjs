@@ -1,3 +1,4 @@
+import { equipmentSlots } from "../src/equipment.ts";
 import { outfit } from "../tools/outfit.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -25,6 +26,22 @@ test("three persistent recruits, six legal hand sets, no coins needed", () => {
       assert.ok(skills[c.skill].options.includes(x.hero.links[0]));
       const role = r.role(c);
       roles.add(role);
+      const slots = equipmentSlots(x.hero);
+      assert.equal(slots.length, classes[role].hands.length + 8);
+      assert.deepEqual(
+        slots.flatMap((s) => (s.piece ? [s.piece.id] : [])),
+        x.hero.gear.map((it) => it.id),
+      );
+      const rings = [1, 2].map((id) => ({
+        id: 100 + id,
+        base: Object.keys(catalogue).find((b) => catalogue[b].slot === "ring"),
+      }));
+      assert.deepEqual(
+        equipmentSlots({ ...x.hero, gear: [...x.hero.gear, ...rings] })
+          .filter((s) => s.slot === "ring")
+          .map((s) => s.piece),
+        rings,
+      );
       assert.deepEqual(
         x.hero.gear.map((g) => catalogue[g.base].slot),
         classes[role].hands,
@@ -90,10 +107,12 @@ test("death deletes equipment and carried goods, keeps stash and unlocks one fre
   r.deploy(w);
   r.advanceRun(w, 60000);
   delete w.report;
+  const balance = w.gold;
+  assert.ok(balance > 0);
   const safe = structuredClone({
     stock: w.stock,
     stash: w.stash,
-    gold: w.gold,
+    gold: 0,
   });
   r.deploy(w);
   r.advanceRun(w, 6000);
@@ -103,6 +122,7 @@ test("death deletes equipment and carried goods, keeps stash and unlocks one fre
   r.advanceRun(w, 100);
   assert.ok(w.report.dead);
   assert.equal(w.hero, undefined);
+  assert.equal(w.report.lostGold, balance);
   assert.deepEqual({ stock: w.stock, stash: w.stash, gold: w.gold }, safe);
   assert.equal(w.hall.length, 1);
   assert.equal(w.offers.length, 3);
@@ -123,18 +143,17 @@ test("reject marketplace saves and duplicate inventory identities", () => {
 test("a workshop can beat Gorath after setbacks using only earned gold and gear", () => {
   let w = r.startRun(9824181);
   for (let attempt = 1; attempt <= 6; attempt++) {
-    for (const id of ["link2", "lining", "edge", "link3", "link4", "link5"])
-      r.invest(w, id);
     assert.ok(r.recruit(w, 0));
     for (const z of r.zones.slice(0, 10)) {
-      outfit(w, z, "prepare");
+      outfit(w, z, "invest");
       assert.ok(r.deploy(w));
       r.advanceRun(w, 1800000);
       assert.ok(w.report);
       w = restore(w);
       if (attempt === 1 && z.boss) {
         assert.ok(w.report.dead && w.report.remaining > 0);
-        assert.ok(w.gold >= 65);
+        assert.equal(w.gold, 0);
+        assert.ok(w.tree.owned.includes("link2"));
       }
       delete w.report;
       if (!w.hero) break;
