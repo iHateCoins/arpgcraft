@@ -1160,3 +1160,113 @@ button.lesson,
   margin: auto;
   filter: drop-shadow(0 4px 5px #140809);
 }
+.projectiles[data-skill="Flame volley"] .bolt,
+.projectiles[data-skill="Piercing shot"] .bolt {
+  width: 28px;
+  height: 9px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.projectiles[data-skill="Flame volley"] {
+  color: #ff6a19 !important;
+}
+.projectiles[data-skill="Piercing shot"] .bolt:before,
+.projectiles[data-skill="Flame volley"] .bolt:before,
+.projectiles[data-skill="Flame volley"] .bolt b {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    currentColor 35%,
+    #fff7b8 88%
+  );
+  clip-path: polygon(
+    0 0,
+    28% 33%,
+    70% 33%,
+    65% 0,
+    100% 50%,
+    65% 100%,
+    70% 67%,
+    28% 67%,
+    0 100%,
+    12% 50%
+  );
+}
+.projectiles .high {
+  transform: translate(-4px, calc(-1 * var(--spread))) rotate(-14deg);
+}
+.projectiles .low {
+  transform: translate(-4px, var(--spread)) rotate(14deg);
+}
+.projectiles[data-skill="Coal storm"] .bolt {
+  background: #ffe69b;
+  box-shadow: 0 0 8px 3px #ff5428;
+  width: 12px;
+  height: 12px;
+}
+.projectiles[data-skill="Spirit call"] .bolt {
+  width: 17px;
+  height: 14px;
+  background: #dcfffa;
+  box-shadow: -10px 1px 6px 2px #46ceea;
+}
+.beast.burning .wolf {
+  filter: drop-shadow(0 -5px 5px #ff692a);
+}
+.beast.toxic.burning .wolf {
+  filter: drop-shadow(0 -5px 5px #8fe035);
+}
+.beast.pulse small {
+  background: #932609;
+  color: white;
+}
+.beast.toxic.pulse small {
+  background: #426c1c;
+}
+.beast.impact .wolf {
+  filter: brightness(1.65) drop-shadow(0 0 5px #fff5c2);
+}
+.beast.winding {
+  filter: drop-shadow(0 0 10px #ff5535);
+}
+#hit.critical {
+  font-size: 24px;
+  color: #ffdf66;
+  left: 47%;
+  white-space: nowrap;
+}
+.windup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 7px 9px;
+  position: relative;
+  background: #241d1c;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.windup i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--gold);
+  height: 3px;
+}
+.windup.imminent {
+  color: #ffe494;
+  background: #622513;
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .beast.impact .wolf {
+    filter: none;
+  }
+}

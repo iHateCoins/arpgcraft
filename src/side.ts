@@ -258,5 +258,5 @@ export function battlefield(w: Workshop) {
     (_, i) =>
       `<div class="beast ${zones[w.zone].boss || duel(activeZone(w)) ? "boss" : ""}" style="--rank:${i}"><small></small>${zones[w.zone].region === 1 && zones[w.zone].index < 2 ? wolf : creature(zones[w.zone].region, zones[w.zone].boss)}</div>`,
   ).join("");
-  return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
+  return `<div class="battle region${zones[w.zone].region}"><canvas width="660" height="200"></canvas><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" data-skill="${w.hero!.skill}" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
 }

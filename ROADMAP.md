@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M18.9 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M18.10 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -22,6 +22,7 @@
 | M18.7 · Equipment foundations | New finds from level 4 gain six grades and competing Vanguard, Watch, Scout and Seeker bases. The forge separates inherent properties, fixed implicits and rolled affixes. Existing saves keep their original equipment. |
 | M18.8 · Discovery and Reclamation | Invest in quantity, magic find, glyphs, regional finds and unique boss drops. Extraction and Twin Imprint improve dismantling. Unmodified drop and recovery rates stay unchanged. |
 | M18.9 · Boss preparation and last stands | Gear comparisons include direct DPS and defense changes. Boss previews flag low resistances. Death records preserve final equipment, largest life loss, boss health and purchases tracked from recruitment. |
+| M18.10 · Combat effects | Flame Volley shows three flaming arrows per shot with impact flashes on struck enemies. Other projectiles, poison, burn, critical hits and incoming boss attacks have distinct cues. |
 | M19 · Legacy | Complete memorials, retirement and selectable New Game+ tiers with randomized regional modifiers. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity across builds and difficulties. |

@@ -619,6 +619,16 @@ function update() {
             : "✧ "
           : "") + enemy.hp;
     el.classList.toggle("burning", !!enemy.ailment);
+    el.classList.toggle("toxic", ailments(h).toxin);
+    el.classList.toggle(
+      "impact",
+      enemy.impact !== undefined && f.elapsed - enemy.impact < 2,
+    );
+    el.classList.toggle(
+      "pulse",
+      enemy.pulse !== undefined && f.elapsed - enemy.pulse < 3,
+    );
+    el.classList.toggle("winding", z.boss && f.turn % 20 >= 15);
   });
   renderShots(document.querySelector<HTMLElement>(".projectiles")!, a.shots);
   const meter = (label: string, hp: number, total: number) =>
@@ -631,13 +641,22 @@ function update() {
     ) + meter(z.enemy, f.foe, z.hp);
   document.querySelector("canvas")!.style.transform =
     "translateX(-" + Math.min(46, f.elapsed * 0.045) + "%)";
+  const move = attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1);
+  const telegraph = z.boss
+    ? `<div class="windup ${f.turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : regions[z.region].power} · ${move.kind} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (f.turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(f.turn % 20) * 5}%"></i></div>`
+    : "";
   document.querySelector("#detail")!.innerHTML =
-    `${rhythm || (z.boss ? `<strong class="omen">${z.classic ? "Blood frenzy" : regions[z.region].power} · Next hit ${attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1).kind}</strong>` : "")}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+    `${rhythm}${telegraph}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
 function pop(id: string, n: number) {
   if (!n) return;
   const el = document.getElementById(id)!;
-  el.textContent = "−" + n;
+  const critical =
+    id === "hit" &&
+    w.fight!.arena.criticalAt > 0 &&
+    w.fight!.elapsed - w.fight!.arena.criticalAt < 2;
+  el.classList.toggle("critical", critical);
+  el.textContent = (critical ? "Crit! " : "−") + n;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (id === "hit") {
     const hero = w.hero!,
@@ -707,14 +726,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M18.9</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M18.10</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("export", "Export backup") +
-      btn("import", "Import M14–M18.9 backup") +
+      btn("import", "Import M14–M18.10 backup") +
       btn("reload", "Reload saved game") +
       btn("reset", "Reset workshop…"),
   );
@@ -805,7 +824,7 @@ document.addEventListener("click", (e) => {
     );
   if (a === "reset")
     return modal(
-      "<h2>Erase this workshop?</h2><p>All M18.9 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
+      "<h2>Erase this workshop?</h2><p>All M18.10 gear, gold and heroes will be lost. Earlier versions stay separate.</p>" +
         btn("erase", "Erase and restart"),
     );
   if (a === "reload") {
@@ -818,7 +837,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M18.9.json";
+    a.download = "Last-Artificer-M18.10.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

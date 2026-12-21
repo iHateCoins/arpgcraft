@@ -12,6 +12,8 @@ type Enemy = {
   ailment: number;
   power: number;
   stun: number;
+  impact?: number;
+  pulse?: number;
 };
 type Shot = { x: number; power: number; passed: number[] };
 export const kinds = ["physical", "fire", "cold", "lightning"] as const;
@@ -93,6 +95,7 @@ export function encounter(ward: number) {
     next: 0,
     charge: 0,
     shotsFired: 0,
+    criticalAt: 0,
     log: record(),
   };
 }
@@ -178,6 +181,8 @@ export function step(
   const { toxin, burns } = ailments(h);
   const strike = (e: Enemy, n: number, secondary = false) => {
     if (e.hp <= 0) return;
+    e.impact = f.elapsed;
+    if (!secondary && n === v.attack * 2) a.criticalAt = f.elapsed;
     hurt(e, n, secondary ? "secondary" : "direct");
     if (toxin || burns) {
       const packet = Math.max(1, Math.round(n * 0.08));
@@ -267,6 +272,7 @@ export function step(
       e.ailment--;
       if (e.ailment % 10 === 0) {
         const amount = Math.min(e.hp, e.power);
+        e.pulse = f.elapsed;
         hurt(e, e.power, "ongoing");
         event((toxin ? "Poison" : "Burn") + " · " + amount);
       }
@@ -381,6 +387,7 @@ export function checkArena(f: Fight, z: Zone) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return (
     checkLog(a.log) &&
+    (a.criticalAt === undefined || nat(a.criticalAt)) &&
     Number.isFinite(a.next) &&
     a.next >= 0 &&
     a.next <= Number.MAX_SAFE_INTEGER &&
@@ -390,6 +397,8 @@ export function checkArena(f: Fight, z: Zone) {
     a.enemies.length + f.kills <= z.count &&
     a.enemies.every(
       (e) =>
+        (e.pulse === undefined || nat(e.pulse)) &&
+        (e.impact === undefined || nat(e.impact)) &&
         [e.id, e.hp, e.x, e.ailment, e.power, e.stun].every(nat) &&
         e.hp > 0 &&
         e.hp <= z.hp &&

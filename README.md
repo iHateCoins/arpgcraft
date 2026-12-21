@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M18.10 · Combat effects
+
+Flame Volley shows three flaming arrows per shot with impact flashes on struck enemies. Other projectiles, poison, burn, critical hits and incoming boss attacks have distinct cues.
+
 ## M18.9 · Boss preparation and last stands
 
 Gear comparisons include direct DPS and defense changes. Boss previews flag low resistances. Death records preserve final equipment, largest life loss, boss health and purchases tracked from recruitment.
