@@ -1,3 +1,4 @@
+import {stages} from "../src/campaign.ts";
 import * as r from "../src/run.ts";
 import { outfit } from "./outfit.mjs";
 const runs = Number(process.argv[2] || 300);
@@ -11,7 +12,7 @@ for (const policy of ["enchant", "prepare", "invest"]) {
     const w = r.startRun(i * 9824181);
     for (let attempt = 0; attempt < (policy === "invest" ? 6 : 1); attempt++) {
       r.recruit(w, 0);
-      for (const z of r.zones.slice(0, 10)) {
+      for (const z of stages.slice(0, 6)) {
         outfit(w, z, policy);
         if (z.boss) arrived.push(i);
         if (!r.deploy(w)) throw Error("deploy");

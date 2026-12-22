@@ -1,11 +1,12 @@
+import {stages} from "../src/campaign.ts";
 // Compare two deterministic workshop policies using the same initial seeds and recruits.
 import * as r from "../src/run.ts";
 import { outfit } from "./outfit.mjs";
 import { nodes, emptyTree } from "../src/tree.ts";
 const trials = Number(process.argv[2] || 60);
 for (const policy of ["enchant", "prepare", "master"]) {
-  const clears = r.zones.map(() => 0),
-    seconds = r.zones.map(() => 0),
+  const clears = stages.map(() => 0),
+    seconds = stages.map(() => 0),
     classes = {},
     win = [];
   for (let i = 1; i <= trials; i++) {
@@ -16,7 +17,7 @@ for (const policy of ["enchant", "prepare", "master"]) {
     const job = r.role(w.hero);
     classes[job] ??= [0, 0];
     classes[job][0]++;
-    for (const [j, z] of r.zones.entries()) {
+    for (const [j, z] of stages.entries()) {
       outfit(w, z, policy);
       if (!r.deploy(w)) throw Error("deploy");
       r.advanceRun(w, 1800000);
@@ -25,7 +26,7 @@ for (const policy of ["enchant", "prepare", "master"]) {
       clears[j]++;
       seconds[j] += w.report.elapsed / 10;
       delete w.report;
-      if (j === 59) {
+      if (j === 35) {
         classes[job][1]++;
         win.push(i);
       }

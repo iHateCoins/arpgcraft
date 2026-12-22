@@ -226,9 +226,10 @@ export function rollDrop(
   random: () => number,
   boost = false,
   find = 0,
+  guaranteed = false,
 ) {
   const roll = random();
-  const rare =
+  const rare = guaranteed ||
     roll < (0.015 + zone * 0.0025 + (boost ? 0.03 : 0)) * (1 + find / 100);
   const count = rare
     ? 3 + Math.floor(random() * 3)

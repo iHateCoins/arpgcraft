@@ -88,7 +88,7 @@ export function details(h:Hero, starting = false) {
         <p>Each Critical Strike Rating adds 2 percentage points to critical chance (80% cap) and 1 to accuracy (100% cap).</p>
         <p>Each Fire Damage on gear adds ${((["Ash arc","Coal storm"].includes(skill) ? 2 : 1) + Number(h.links.includes("Cinders")))} base damage${h.links.includes("Cinders") ? " including Cinders" : ""}, before any separate skill bonus.</p>
         ${damageLinks.length > 1 ? "<p>" + damageLinks.join(" and ") + " together add " + damageLinks.length*18 + "% hit damage.</p>" : ""}
-        ${skillScale(skill, h.level) !== 1 ? "<p>Skill scaling · ×" + skillScale(skill, h.level).toFixed(2) + " hit damage at level " + h.level + ", settling at level 15.</p>" : ""}
+        ${skillScale(skill, h.level) !== 1 ? "<p>Skill scaling · ×" + skillScale(skill, h.level).toFixed(2) + (skillScale(skill,h.level)<1 ? " on growth above 10 base damage. Fire adds at least one damage per point.</p>" : " hit damage at level " + h.level + ", settling at level 15.</p>") : ""}
         ${training ? "<p>Two-handed training · +" + training + " hit damage</p>" : ""}
         ${h.training ? `<p>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " damage" : ""}</p>` : ""}
       </details>

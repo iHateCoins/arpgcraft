@@ -14,4 +14,4 @@ const style = read(css[1]).replace(
 page = page
   .replace(css[0], () => "<style>" + style + "</style>")
   .replace(js[0], () => '<script type="module">' + read(js[1]) + "</script>");
-writeFileSync("The-Last-Artificer-M19.5.html", page);
+writeFileSync("The-Last-Artificer-M20.html", page);

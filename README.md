@@ -1,5 +1,11 @@
 # The Last Artificer
 
+## M20 · Forks in the road
+
+The six regions now have 36 stops. Open Campaign to scout ahead. At each fork, tap a route to compare threats, defenses and rewards before deploying. Forge camp grants one free magic or rare reroll until you leave. Elite guarantees a rare item and an advanced glyph on victory.
+
+M20 starts a fresh workshop in its own browser storage. For the simulations and their limitations, see [BALANCE.md](BALANCE.md).
+
 ## M19.5 · Balance, clarity and sound
 
 All 14 skills now finish close together, and the first campaign clear should take around 20 attempts. Ward recharges during fights and Dodge stops at 75%. Bosses after Gorath are tougher. See [BALANCE.md](BALANCE.md) and run `npm run balance` after tuning changes.
@@ -58,7 +64,7 @@ Fractional attack deadlines retain speed gains between ticks. Tempo multiplies f
 
 ## M18.5 · Provisioning
 
-The Last Artificer is a single-player crafting roguelite for phones. Choose a champion, forge their gear and send them through 60 zones. Every expedition lasts one life. The Artificer tree shapes future runs.
+The Last Artificer is a single-player crafting roguelite for phones. Choose a champion, forge their gear and send them through 36 stops. Every expedition lasts one life. Arcane Research shapes future runs.
 
 Open **Artificer tree → Kit** to preview the next run. Each champion starts with 4 Enchantment, 2 Enhancement and 2 Re-enchantment Glyphs. Spend gold while a champion is home to add starting glyphs for future runs. All supplies expire on death or confirmed retirement.
 
@@ -98,7 +104,7 @@ Run `node tools/opening.mjs 300` to compare first attempts and repeated attempts
 
 ### Road to the Crownless
 
-Open **Campaign** below the destination to scout the 60 zones. Each region ends with one boss. Review the damage types and the boss mechanic before deploying. Each zone still needs a manual departure. On return, tap the item count to inspect larger deliveries.
+Open **Campaign** below the destination to scout the 36 stops. Each region ends with one boss. Review the damage types and the boss mechanic before deploying. Each zone still needs a manual departure. On return, tap the item count to inspect larger deliveries.
 
 | Region | Boss | Regional material |
 | --- | --- | --- |

@@ -1514,3 +1514,13 @@ dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
 .delivery .change .Magic, .delivery .change .Rare, .delivery .change .Unique { font-weight:600; }
 .delivery .change .gain { white-space:nowrap; font-variant-numeric:tabular-nums; }
 .upgrades { padding:4px 0 8px; }
+
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.paths .path-card{margin:0;display:flex;align-items:stretch;flex-direction:column;gap:6px;padding:10px;text-align:left;line-height:1.3;border:1px solid #725943;background:linear-gradient(145deg,#30261f,#151317);box-shadow:none;font:14px/1.3 Georgia,serif}
+.paths .path-card[aria-pressed=true]{border-color:#8bd8be;background:linear-gradient(145deg,#1e3938,#111b1e);box-shadow:inset 0 0 12px #6ca68125}
+.path-card b{color:var(--gold);font-size:17px}
+.path-card[aria-pressed=true] b{color:#afeace}
+.paths .path-card small{color:#ddd1be;font:12px/1.35 system-ui;margin:0}
+.path-card em{font-style:normal;color:#ffd994;margin-top:auto;border-top:1px solid #ffffff26;padding-top:7px}
+.camp-note{background:#132623;color:#bce8d4;padding:10px;border-left:2px solid #82bea7;font-size:14px}
+@media(max-width:359px){.paths{grid-template-columns:1fr}.paths .path-card{gap:3px}}

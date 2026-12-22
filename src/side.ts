@@ -39,7 +39,7 @@ export function battlefield(w: Workshop) {
   const pack = Array.from(
     { length: z.pack },
     (_, i) =>
-      `<div hidden class="beast ${z.boss || duel(z) ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic)}<i class="skill-impact" aria-hidden="true"></i></div>`,
+      `<div hidden class="beast ${z.boss || z.route==="Elite" || duel(z) ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic || (z.region===0 && z.index===8 && !duel(z)))}<i class="skill-impact" aria-hidden="true"></i></div>`,
   ).join("");
   return `<div data-skill="${skill}" style="--skill:${color}" class="battle region${z.region} pack${z.pack}"><div class="vista"></div><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" data-skill="${w.hero!.skill}" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
 }

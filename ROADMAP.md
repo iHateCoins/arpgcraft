@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M19.1 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M20 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -27,7 +27,8 @@
 | M19 · Legacy and New Game+ | Retire after The Crownless to preserve a build in the Hall and unlock the next difficulty. Choose Normal or any unlocked tier before hiring. Three New Game+ tiers add seeded regional hazards, boss attacks and bonus gold. |
 | M19.1 · Journal | 100 achievement pages plus three NG+ observations, recruit dossiers, prologue and campaign lore. Physical phone testing remains open. |
 | M19.5 · Balance and clarity | Ward recharge, 75% Dodge cap, per-skill tuning and stronger later bosses, with an automated balance check. Dead modifiers marked, forge tidied. NG+ still needs its own pass. |
-| M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
+| M20 · Forks in the road | Six regions, 36 stops, 24 seeded forks. Normal campaign checked against both balance targets. |
+| Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
 The marketplace milestones M1–M13.1 are recorded in the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/blob/85ec5457939c568a9fa44f81a5ef3759b1b25310/ROADMAP.md).

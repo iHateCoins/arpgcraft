@@ -63,7 +63,7 @@ test("regional elements are stable and boss surges and fury stack only on their 
       activeZone({ ...w, tier: 1, zone: z.region * 10 }).hazard,
     );
     assert.equal(attack(z, 1, 4).kind, z.hazard);
-    assert.ok(z.hp > r.zones[zone].hp);
+    assert.ok(z.hp > activeZone({...w,zone}).hp);
   }
   assert.ok(hazards.size > 1);
   const z = activeZone({ ...w, tier: 2, zone: 9 });

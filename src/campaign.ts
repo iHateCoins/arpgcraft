@@ -112,12 +112,12 @@ export const zones = regions.flatMap((r, region) =>
               ? 6 + group * 2
               : (region + 1 + group) * 3;
     const hp = boss
-      ? [3900, 26500, 98000, 101500, 181500, 264500][region]
+      ? [3350, 18500, 70000, 81500, 148000, 215000][region]
       : region === 0
         ? [43, 53, 76, 94, 122, 152, 165, 203, 1850][stage]
         : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const hit = boss
-      ? [57, 62, 117, 131, 180, 206][region]
+      ? [55, 58, 110, 122, 168, 192][region]
       : region === 0
         ? [6, 8, 10, 12, 14, 17, 20, 23, 33][stage]
         : Math.round(7 + stage * 0.48 + Math.max(0, stage - 15) ** 1.5 * 0.16);
@@ -146,6 +146,7 @@ export const zones = regions.flatMap((r, region) =>
 export const maxTier = 3;
 export const difficultyName = (tier = 0) => (tier ? "NG+" + tier : "Normal");
 export type Zone = (typeof zones)[number] & {
+  route?: Route;
   classic?: boolean;
   tier?: number;
   hazard?: Kind;
@@ -178,15 +179,57 @@ function challenge(z: Zone, tier: number, draft: number): Zone {
 export const threats = (z: Zone) => [
   ...new Set(z.hazard ? [...z.pattern, z.hazard] : z.pattern),
 ];
-// Fights already underway at import retain their original wave and damage model.
+export type Route = "Hunt" | "Elite" | "Vein" | "Forge camp";
+export const depths = [0,2,4,6,8,9];
+export const stages = zones.filter(z => depths.includes(z.index));
+export const clearedStops = (depth:number) => stages.filter(z => z.region*10+z.index < depth).length;
+export const nextDepth = (depth:number) => depth + (depth%10 < 8 ? 2 : 1);
+export const rewards: Record<Route,string> = {
+  Hunt: "Full haul of equipment",
+  Elite: "Guaranteed rare and an advanced glyph",
+  Vein: "3 extra regional materials · 25% fewer items",
+  "Forge camp": "2 basic glyphs and a free reroll until departure",
+};
+export function choices(zone:number, draft:number): Route[] {
+  const i = zone%10;
+  if (![2,4,6,8].includes(i)) return [];
+  let seed = Math.imul(draft ^ Math.imul(zone+1,0x9e3779b9),0x85ebca6b);
+  seed ^= seed >>> 16;
+  return [seed & 1 ? "Hunt" : "Forge camp", i===8 || (zone>10 && seed%3===0) ? "Elite" : "Vein"];
+}
+function routeZone(z:Zone, route:Route):Zone {
+  const alpha = z.region===0 && z.index===8;
+  const elite = route==="Elite";
+  const camp = route==="Forge camp";
+  const base = alpha && !elite ? zones[7] : z;
+  const pattern = [...base.pattern];
+  if (route==="Vein") {
+    const extra = (["fire","cold","lightning","physical"] as Kind[]).find(k=>!pattern.includes(k));
+    if(extra) pattern.push(extra);
+  }
+  const hp = elite && !alpha ? Math.round(base.hp * base.count * .72) :
+    Math.round(base.hp * (camp ? 1 : 1.18));
+  const hit = Math.round(base.hit * (z.region===0 ? .85 : 1.13) * (elite ? 1.72 : camp ? 1.22 : route==="Vein" ? 1.85 : 1.6));
+  return {...z,route,pattern,hp:alpha && elite ? z.hp : hp,hit:alpha && elite ? z.hit : hit,
+    enemy:elite && !alpha ? "Elite " + z.enemy : base.enemy,
+    pack:elite ? 1 : base.pack, count:elite ? 1 : camp ? Math.ceil(base.count*.8) : base.count,
+    hint:elite ? alpha ? z.hint : "Every third strike deals 50% extra damage." :
+      "Prepare for " + [...new Set(pattern)].join(" and ") + " damage."};
+}
+
 export function activeZone(w: {
+  route?: Route;
   zone: number;
   tier?: number;
   draft?: number;
   fight?: { classic?: boolean };
 }): Zone {
-  const z = zones[w.zone],
-    i = w.zone;
+  const i = w.zone;
+  let z:Zone = zones[i];
+  if (!z) return z;
+  const route = w.route ?? choices(i,w.draft ?? 0)[0];
+  if (route) z = routeZone(z,route);
+  else if(z.index===0 && z.region>0) z = routeZone(z,"Hunt");
   if (z && w.tier) return challenge(z, w.tier, w.draft ?? 0);
   if (!z || !w.fight?.classic || i < 2 || i > 9) return z;
   return {
@@ -201,7 +244,7 @@ export function activeZone(w: {
 }
 export const riposteScale = 3;
 
-export const duel = (z: Zone) => !z.classic && z.region === 0 && z.index >= 8;
+export const duel = (z: Zone) => !z.classic && z.region === 0 && (z.boss || (z.index===8 && (!z.route || z.route==="Elite")));
 export const moves = ["Claw", "Pounce", "Fire breath"] as const;
 export function attack(z: Zone, life: number, n: number, id = 0) {
   let kind = z.pattern[(id + n - 1) % z.pattern.length],
@@ -210,7 +253,8 @@ export function attack(z: Zone, life: number, n: number, id = 0) {
   if (duel(z)) {
     power = [0.8, 1.1, 1.85][(n - 1) % 3];
     if (z.boss && life <= 0.5) power *= 1.25;
-  } else if (z.boss)
+  } else if (z.route==="Elite" && n%3===0) power=1.5;
+  else if (z.boss)
     switch (z.region) {
       case 0:
         if (life <= 0.5) {

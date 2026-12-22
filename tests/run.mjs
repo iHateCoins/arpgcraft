@@ -1,3 +1,4 @@
+import {stages} from "../src/campaign.ts";
 import { equipmentSlots } from "../src/equipment.ts";
 import { outfit } from "../tools/outfit.mjs";
 import test from "node:test";
@@ -92,8 +93,8 @@ test("mid-fight reload preserves fractional ticks and outcome, gear locks, depos
   for (let j = 0; j < 1000; j++) r.advanceRun(x, 41);
   r.advanceRun(w, 41000);
   assert.deepEqual(w, x);
-  assert.equal(x.zone, 1);
-  assert.equal(x.hero.level, 2);
+  assert.equal(x.zone, 2);
+  assert.equal(x.hero.level, 3);
   assert.equal(x.gold, x.report.gold);
   assert.equal(x.stash.length, x.report.items.length);
   assert.equal(r.deploy(x), false);
@@ -151,7 +152,7 @@ test("workshops can beat Gorath after setbacks using only earned gold and gear",
     let w = r.startRun(seed * 9824181);
     for (let attempt = 1; attempt <= 10 && !reached; attempt++) {
       assert.ok(r.recruit(w, 0));
-      for (const z of r.zones.slice(0, 10)) {
+      for (const z of stages.slice(0, 6)) {
         outfit(w, z, "invest");
         assert.ok(r.deploy(w));
         r.advanceRun(w, 1800000);
@@ -177,9 +178,9 @@ test("workshops can beat Gorath after setbacks using only earned gold and gear",
 });
 test("a champion can win the Den on merit without a forced loss counter", () => {
   // Different drops and attack timing change which seed wins.
-  for (let i = 1; i <= 80; i++) {
+  for (let i = 1; i <= 500; i++) {
     const w = town(i);
-    for (const z of r.zones.slice(0, 10)) {
+    for (const z of stages.slice(0, 6)) {
       outfit(w, z, "prepare");
       assert.ok(r.deploy(w));
       r.advanceRun(w, 1800000);
@@ -192,7 +193,7 @@ test("a champion can win the Den on merit without a forced loss counter", () => 
       return;
     }
   }
-  assert.fail("No untrained champion cleared the Den in 80 starts");
+  assert.fail("No untrained champion cleared the Den in 500 starts");
 });
 test("crafting in place keeps both hand positions and cannot change a deployed item", () => {
   const w = town(),

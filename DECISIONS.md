@@ -1,5 +1,11 @@
 # Design decisions
 
+## M20 · Branching campaign
+
+Each region has a fixed opening, four choices between two paths, then a boss. Both routes display their rewards and enemy damage before departure. Selection locks during combat. A clear advances one stop regardless of route. See [ROUTES.md](ROUTES.md).
+
+Keep the six boss levels and the existing item progression. With fixed gear a level gain must never reduce listed hit damage. A point of Fire Damage must add at least one to that hit. Automated checks cover all 84 legal skill and support pairs at levels 1 through 60.
+
 **M14 onward** — [The roguelite design](M14.md) governs development. The marketplace decisions remain in the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/blob/85ec5457939c568a9fa44f81a5ef3759b1b25310/DECISIONS.md).
 
 ## Save policy during development

@@ -1,3 +1,4 @@
+import {stages} from "../src/campaign.ts";
 import * as r from "../src/run.ts";
 import { outfit } from "./outfit.mjs";
 import { emptyTree, nodes } from "../src/tree.ts";
@@ -40,7 +41,7 @@ for (
       const checkpoints = [];
       let cleared = 0,
         time = 0;
-      for (const z of r.zones) {
+      for (const z of stages) {
         outfit(w, z, policy === "invest" ? "prepare" : policy);
         if (policy === "invest") {
           // Prioritize future recruits and carry spare gold to more expensive nodes during a run.
@@ -65,7 +66,7 @@ for (
         time += w.report.elapsed;
         delete w.report;
         if (!w.hero) break;
-        cleared++;
+        cleared=w.zone;
       }
       console.log(
         JSON.stringify({

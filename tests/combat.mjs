@@ -181,10 +181,10 @@ test("Dodge never exceeds its cap", () => {
   w.hero.gear[1].mods = [{ stat: "Dodge", value: 100 }];
   assert.equal(profile(w.hero).dodge, dodgeCap);
 });
-test("skill scaling leaves starting recruits untouched and settles by level 15", () => {
+test("skill scaling grows monotonically and settles by level 15", () => {
   assert.equal(Object.keys(classes).length, 6);
   for (const skill of Object.keys(skills)) {
-    assert.equal(skillScale(skill, 1), 1);
+    assert.ok(skillScale(skill, 1) <= skillScale(skill, 15));
     assert.equal(skillScale(skill, 15), skillScale(skill, 60));
   }
 });

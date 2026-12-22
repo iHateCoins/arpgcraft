@@ -1,61 +1,52 @@
-# Campaign balance · M19.5
+# M20 · Campaign balance
 
-These are seeded simulations, not player outcomes. The automatic player takes the first recruit, crafts and compares equipment, and sells everything it does not equip. It never learns from deaths, uses regional materials or picks a favorable recruit, so expect careful players to do better.
+Normal difficulty passed both targets. The expanded check used 300 fresh workshops and 400 fully upgraded attempts per skill.
 
-## Targets
-
-| Target | Limit | Result |
+| Measure | Target | Result |
 | --- | --- | --- |
-| Skills stay close with every upgrade owned | 15 points between best and worst | 5.3 points (12.0–17.3%), 400 runs per skill |
-| Median attempts to the first campaign clear | 16–24, aiming for 20 | 19, 300 workshops, middle half 13–24 |
+| Median first win | Around 20 attempts (16–24) | 21 |
+| Highest minus lowest win rate | At most 15 percentage points | 5.0 points |
 
-`npm run balance` measures both and exits with an error when either leaves its range. It uses fixed seeds, so an unchanged build always gives the same answer. Run it after any change to skills, supports, items, drops, enemies or upgrade prices. The default sample takes a few minutes. Pass larger samples to confirm a close result, for example `npm run balance -- 400 300`.
+The default check gave a median of 20 across 120 workshops and a 9.5 point spread at 200 runs per skill. These are fixed-seed simulations. The automated player takes the first recruit and the safer path at each fork. It buys research as it earns gold. The skill comparison assigns the requested skill with random legal links and all research unlocked.
 
-With other gearing priorities the spread is 11 points when preparing for bosses and 15 when favoring defense (150 runs per skill).
+## Campaign wins with full research
 
-## How skills are tuned
-
-`skillPower` in `src/characters.ts` holds one hit damage multiplier per skill. It phases in from level 1 to level 15, so starting recruits and the first zones are unaffected. Ward recharges 3% of its maximum every two seconds in combat. Dodge is capped at 75%.
-
-Low damage multipliers belong to skills whose class survives best. Rogues dodge most hits late in a run, so they win longer fights with smaller ones.
-
-## Single attempts and long progressions
-
-| Trial | Result |
+| Skill | Win rate |
 | --- | --- |
-| Basic enchantment, 120 fresh starts | None beat Gorath |
-| Prepared gear, 120 fresh starts | 22 beat Gorath (18%), none beat the Iron Widow |
-| Defensive gear, 120 fresh starts | 21 beat Gorath |
-| All upgrades, 120 starts | 118 beat Gorath, 69 beat the Widow, 10 cleared all 60 zones. Median winning combat lasted 18 minutes. |
-| Continuing after retirement, 12 workshops | All 71 nodes purchased in 16–30 attempts, median 26 |
+| Sun wheel | 19.5% |
+| Shadow step | 19.3% |
+| Rune cleave | 17.5% |
+| Ash arc | 16.8% |
+| Cleave | 16.3% |
+| Starfall | 16.3% |
+| Ember sweep | 16.3% |
+| Piercing shot | 16.0% |
+| Coal storm | 15.5% |
+| Shield bash | 15.5% |
+| Twin strike | 15.3% |
+| Storm palm | 15.3% |
+| Flame volley | 14.8% |
+| Spirit call | 14.5% |
 
-## What changed since M18.11
+## Route comparison
 
-Class armor and class-weighted drops in M19.3 made the campaign much easier without a new trial. The median first clear fell from attempt 22 to 9, and fully upgraded wins ranged from 95% (Shadow Step) to 1% (Starfall). M19.5 closes both gaps.
+Each policy used the same 100 additional seeds across each of 14 skills, for 1,400 attempts per policy. The defense policy takes the alternative when every incoming damage type has sufficient protection (over 30% Guard or at least 30% elemental resistance).
 
-| | M18.11 | M19.4 | M19.5 |
+| Policy | Campaign wins | Deaths outside bosses | Share of losses outside bosses |
 | --- | --- | --- | --- |
-| Median first clear | 22 | 9 | 19 |
-| All upgrades, wins in 120 | 26 | 49 | 10 |
-| Best to worst skill | not measured | 94 points | 5 points |
+| Hunt or Forge camp | 14.57% | 76 of 1196 | 6.4% |
+| Elite whenever offered | 12.93% | 69 of 1219 | 5.7% |
+| Choose by defenses | 15.50% | 97 of 1183 | 8.2% |
 
-Boss life and damage after Gorath rose to match. Veyra, previously beaten in 98% of attempts, received the largest increase.
+Bosses still account for most losses. In a separate check of 500 untrained first recruits using the preparation strategy, 195 reached Gorath and 22 defeated him. This makes the early approach substantially more dangerous for fresh workshops. Watch the first few runs in playtesting. The simulator does not value every crafting option or learn from earlier failures. New Game+ needs separate tuning.
 
-## Reproduction
+## Reproduce
 
-Run with Node 22.18+ or 24.
+Run with Node 24. The balance check fails if either target is missed or if the lowest or highest rate leaves the 5–60% range. The route comparison flags a difference of more than 15 percentage points between policies.
 
 ```sh
 npm run balance
-node tools/den.mjs 300
-node tools/trials.mjs 120 > fresh.jsonl
-node tools/trials.mjs 12 100 tree > completion.jsonl
+npm run balance -- 400 300
+node tools/routes.mjs 100
+node tools/den.mjs 500
 ```
-
-The first two numeric arguments of `trials.mjs` select workshop count and attempt limit. Single attempts compare six policies on identical seeds. The optional tree mode retires winners and continues at normal difficulty until all upgrades are owned.
-
-## Difficulty tiers
-
-Run `node tools/legacy.mjs 12 80` to start twelve fully upgraded workshops on Normal and always recruit the first candidate at the highest available difficulty, with at most 80 total attempts per workshop. All twelve cleared Normal and NG+1, four cleared NG+2 and none cleared NG+3. Before M19.3 the counts were twelve, eleven and seven for the three tiers. NG+ inherits the stronger bosses and has not been retuned.
-
-Each tier adds 6% enemy life, 4% hit damage and 10% battle gold relative to Normal, rounded to whole numbers. Regional elements replace the damage type of every fourth attack. NG+2 empowers every fifth boss attack and NG+3 adds a damage surge below a quarter enemy life. These tuning choices are provisional.

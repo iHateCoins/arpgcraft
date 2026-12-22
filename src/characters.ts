@@ -157,10 +157,10 @@ export type Build = {
 };
 // Hit damage multiplier per skill from level 15. Rebalance here first,
 // then run npm run balance.
-// It phases in from level 1, so every recruit opens at full strength.
+// Bonuses phase in. Reduced growth uses a fixed anchor to avoid losing damage.
 export const skillPower: Record<Skill, number> = {
-  Cleave: 1.75,
-  "Ash arc": 1.33,
+  Cleave: 1.88,
+  "Ash arc": 1.52,
   Starfall: 1.63,
   "Coal storm": 1.09,
   "Shield bash": 0.91,
@@ -170,12 +170,12 @@ export const skillPower: Record<Skill, number> = {
   "Piercing shot": 0.86,
   "Flame volley": 0.81,
   "Twin strike": 0.7,
-  "Shadow step": 0.5,
+  "Shadow step": 0.44,
   "Storm palm": 1.51,
-  "Sun wheel": 0.77,
+  "Sun wheel": 0.84,
 };
 export const skillScale = (skill: Skill, level: number) =>
-  1 + (skillPower[skill] - 1) * Math.min(1, (level - 1) / 14);
+  skillPower[skill] < 1 ? skillPower[skill] : 1 + (skillPower[skill] - 1) * Math.min(1, (level - 1) / 14);
 export const skillNames = Object.keys(skills) as Skill[];
 export const roleOf = (b: Pick<Build, "skill">) => skills[b.skill].role;
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
@@ -350,6 +350,7 @@ export function evaluateRun(b: Build) {
     rolls: v,
     quantity,
     find,
+    element,
     baseHit: hit + primary + element + extra,
     sustain,
     gearScore: Math.floor(rawScore + 1e-9),

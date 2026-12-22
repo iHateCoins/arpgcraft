@@ -1,3 +1,4 @@
+import {choices, nextDepth, type Route} from "./campaign.ts";
 import {
   count,
   emptyJournal,
@@ -119,6 +120,7 @@ export function keepsake(w: Workshop): Keepsake {
 }
 type Legend = Candidate & { tier: number; snapshot: Keepsake };
 type Report = {
+  route?: Route;
   tier?: number;
   snapshot?: Keepsake;
   materials?: number[];
@@ -142,6 +144,9 @@ type Report = {
   taken: number;
 };
 export type Workshop = {
+  route?: Route;
+  trail?: Record<number,Route>;
+  freeRoll?: boolean;
   journal: Journal;
   format: "artificer-run/5";
   victories: string[];
@@ -260,6 +265,7 @@ function endRun(w: Workshop) {
   clearInventory(w);
   delete w.hero;
   delete w.purchases;
+  delete w.route; delete w.trail; delete w.freeRoll;
   w.zone = 0;
   w.offers = offer(w);
 }
@@ -480,23 +486,14 @@ export function profile(h: Hero, gear = h.gear) {
             Math.floor(spec.primary.reduce((n, k) => n + v.rolls[k], 0) * 0.75),
         )
       : 0;
-  const attack =
-    edge +
-    Math.round(
-      (6 +
-        v.baseHit +
-        h.level +
-        (spec.hands.length === 1
-          ? Math.floor(h.level * 0.48 + Math.max(0, h.level - 9) * 0.9)
-          : 0) +
-        techniques[h.skill].bonus(v)) *
-        (1 +
-          0.18 *
-            h.links.filter((s) => ["Drive", "Depth", "Cinders"].includes(s))
-              .length) *
-        skillScale(h.skill, h.level) +
-        Number(has("Surety")),
-    );
+  const scale = skillScale(h.skill,h.level);
+  const links = 1 + .18*h.links.filter(s=>["Drive","Depth","Cinders"].includes(s)).length;
+  const raw = 6 + v.baseHit - v.element + h.level +
+    (spec.hands.length===1 ? Math.floor(h.level*.48 + Math.max(0,h.level-9)*.9) : 0) +
+    (h.skill==="Shadow step" ? 0 : techniques[h.skill].bonus(v));
+  // Preserve the opening hit, then scale only positive growth. Flat fire never rounds away.
+  const attack = edge + Number(has("Surety")) + Math.round(
+    (raw*scale + 10*Math.max(0,1-scale) + (h.skill==="Shadow step" ? techniques[h.skill].bonus(v) : 0))*links + v.element*Math.max(1,scale*links));
   // Speed has diminishing marginal value. Tempo multiplies the final rate.
   const interval =
     (has("Tempo") ? 8 : 9) / Math.pow(1 + v.rolls.Haste * 0.05, 0.86);
@@ -617,19 +614,27 @@ export function remove(w: Workshop, id: number) {
   w.hero.gear = gear;
   return true;
 }
+export function chooseRoute(w:Workshop, route:Route) {
+  if (!w.hero || w.fight || w.report || !choices(w.zone,w.draft).includes(route)) return false;
+  w.route=route;
+  return true;
+}
+export const freeCraft = (w:Workshop,index:number) => !!w.freeRoll && (index===2 || index===5);
 export function craft(w: Workshop, id: number, index: number) {
   const target =
       w.stash.find((g) => g.id === id) ?? w.hero?.gear.find((g) => g.id === id),
     orb = orbs[index];
-  if (!target || w.fight || !orb || !w.stock[index] || !accepts(target, orb))
+  if (!target || w.fight || !orb || (!freeCraft(w,index) && !w.stock[index]) || !accepts(target, orb))
     return false;
   const next = applyOrb(target, orb, () => random(w));
   Object.assign(target, next);
-  const saved = owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
+  const free = freeCraft(w,index);
+  if(free) delete w.freeRoll;
+  const saved = free || owns(w, index < 3 ? "spark" : "golden") && lootRandom(w) < 0.1;
   if (!saved) w.stock[index]--;
   else target.spent -= orb.cost;
   count(w, "orb" + index);
-  if (saved) count(w, "preserved");
+  if (saved && !free) count(w, "preserved");
   study(w, target, index === 2 || index === 5);
   return true;
 }
@@ -719,11 +724,14 @@ export function sell(w: Workshop, id: number) {
 export function deploy(w: Workshop) {
   const v = w.hero && profile(w.hero);
   if (!v?.armed || w.fight || w.report || !zones[w.zone]) return false;
+  if(choices(w.zone,w.draft).length) w.route ??= choices(w.zone,w.draft)[0];
+  delete w.freeRoll;
+  const drops = dropCount(w);
   w.fight = {
     hp: v.hp,
     arena: encounter(v.ward),
     materials: [],
-    target: dropCount(w),
+    target: w.route==="Vein" ? Math.max(3,Math.round(drops*.75)) : drops,
     foe: activeZone(w).hp,
     items: [],
     gold: 0,
@@ -818,17 +826,33 @@ function loot(w: Workshop, f: Fight) {
       rng,
       owns(w, "relic"),
       profile(w.hero!)!.find + 10 * rank(w, "find"),
+      w.route==="Elite" && !f.items.length,
     );
     f.items.push(it);
   }
 }
 function finish(w: Workshop, f: Fight, dead: boolean) {
   const hero = w.hero!;
+  if (!dead && !zones[w.zone].boss) {
+    const rng = () => lootRandom(w);
+    const normal = zones[w.zone].count;
+    const factor = 1.67 * normal / activeZone(w).count;
+    f.gold = Math.round(f.gold * factor);
+    const extra = Math.round(f.glyphs.length * .65);
+    for(let i=0;i<extra;i++) f.glyphs.push(f.glyphs[Math.floor(rng()*f.glyphs.length)]);
+    if(w.route==="Elite") f.glyphs.push(3+Math.floor(rng()*6));
+    if(w.route==="Vein") f.materials.push(...Array(3).fill(zones[w.zone].region));
+    if(w.route==="Forge camp") {
+      f.glyphs.push(Math.floor(rng()*3),Math.floor(rng()*3));
+      w.freeRoll=true;
+    }
+  }
   if (!dead)
     f.gold += 3 * Number(owns(w, "purse")) + 5 * Number(owns(w, "windfall"));
   if (!dead && w.tier) f.gold += Math.ceil(f.gold * w.tier * 0.1);
   const { elapsed, kills, dealt, taken, gold, glyphs } = f;
   const report: Report = {
+    ...(w.route ? {route:w.route} : {}),
     ...(w.tier ? { tier: w.tier } : {}),
     ...(dead ? { snapshot: keepsake(w) } : {}),
     ...(dead && activeZone(w).boss
@@ -892,8 +916,10 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
         ...(doubled ? { doubled } : {}),
       };
     });
-    w.zone++;
-    hero.level++;
+    if(w.route) (w.trail ??= {})[w.zone]=w.route;
+    delete w.route;
+    w.zone=nextDepth(w.zone);
+    hero.level=w.zone+1;
   }
 }
 // A tick is 100 ms of foreground combat. UI supplies only active time.
@@ -1187,6 +1213,10 @@ export function readRun(raw: string): Workshop {
       throw Error("Invalid equipment");
     ids.add(it.id);
   }
+  if ((w.route!==undefined && !choices(w.zone,w.draft).includes(w.route)) ||
+    (w.freeRoll!==undefined && (w.freeRoll!==true || !h || f || w.trail?.[w.zone-(w.zone%10===9?1:2)]!=="Forge camp")) ||
+    (w.trail!==undefined && (!w.trail || typeof w.trail!=="object" || Object.entries(w.trail).some(([k,v])=>!nat(+k)||+k>=w.zone||!choices(+k,w.draft).includes(v)))))
+    throw Error("Invalid route");
   if (h && (!profile(h) || (f && !profile(h)?.armed)))
     throw Error("Invalid gear");
   if (w.report && !w.latest) w.latest = w.report;
