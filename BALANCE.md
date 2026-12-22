@@ -1,56 +1,43 @@
-# M20.1 · Default salvage
+# M20.2 · Normal campaign balance
 
-With the new default filter, npm run balance passed both targets. Across 120 workshops the median first victory came on attempt 21. With 200 fully upgraded trials per skill, win rates ranged from 13.5% to 27.5%, a 14 point spread. Monitor this spread in larger samples. Previous results below use the M20 filter.
+The larger seeded run reached a median first victory on attempt 19 across 300 workshops. The spread across all 14 skills was 12.75 percentage points with 400 attempts per skill and all upgrades owned. Both pass the targets of 16–24 attempts and a maximum spread of 15 points. The smaller default check gave 18.5 attempts and 15 points.
 
-# M20 · Campaign balance
-
-Normal difficulty passed both targets. The expanded check used 300 fresh workshops and 400 fully upgraded attempts per skill.
-
-| Measure | Target | Result |
-| --- | --- | --- |
-| Median first win | Around 20 attempts (16–24) | 21 |
-| Highest minus lowest win rate | At most 15 percentage points | 5.0 points |
-
-The default check gave a median of 20 across 120 workshops and a 9.5 point spread at 200 runs per skill. These are fixed-seed simulations. The automated player takes the first recruit and the safer path at each fork. It buys research as it earns gold. The skill comparison assigns the requested skill with random legal links and all research unlocked.
-
-## Campaign wins with full research
-
-| Skill | Win rate |
+| Skill | Fully upgraded win rate (rounded) |
 | --- | --- |
-| Sun wheel | 19.5% |
-| Shadow step | 19.3% |
-| Rune cleave | 17.5% |
-| Ash arc | 16.8% |
-| Cleave | 16.3% |
-| Starfall | 16.3% |
-| Ember sweep | 16.3% |
-| Piercing shot | 16.0% |
-| Coal storm | 15.5% |
-| Shield bash | 15.5% |
-| Twin strike | 15.3% |
-| Storm palm | 15.3% |
-| Flame volley | 14.8% |
-| Spirit call | 14.5% |
+| Shadow step | 25.0% |
+| Ash arc | 22.0% |
+| Sun wheel | 21.8% |
+| Flame volley | 18.8% |
+| Starfall | 18.5% |
+| Cleave | 18.0% |
+| Rune cleave | 18.0% |
+| Ember sweep | 18.0% |
+| Twin strike | 18.0% |
+| Shield bash | 17.5% |
+| Piercing shot | 16.5% |
+| Storm palm | 16.0% |
+| Spirit call | 15.0% |
+| Coal storm | 12.3% |
 
-## Route comparison
+## Progression
 
-Each policy used the same 100 additional seeds across each of 14 skills, for 1,400 attempts per policy. The defense policy takes the alternative when every incoming damage type has sufficient protection (over 30% Guard or at least 30% elemental resistance).
+A separate run across 60 workshops starting evenly across the six classes had 60 wins and 1,200 deaths. The automated player takes the first recruit, equips and crafts gear, and invests in research. These results describe the simulator. Real players may choose other recruits or spend differently.
 
-| Policy | Campaign wins | Deaths outside bosses | Share of losses outside bosses |
-| --- | --- | --- | --- |
-| Hunt or Forge camp | 14.57% | 76 of 1196 | 6.4% |
-| Elite whenever offered | 12.93% | 69 of 1219 | 5.7% |
-| Choose by defenses | 15.50% | 97 of 1183 | 8.2% |
+| Stop | Deaths across all regions |
+| --- | --- |
+| 1 · Normal | 4 |
+| 2 · Normal | 7 |
+| 3 · Elite | 29 |
+| 4 · Normal | 88 |
+| 5 · Normal | 42 |
+| 6 · Region boss | 1,030 |
 
-Bosses still account for most losses. In a separate check of 500 untrained first recruits using the preparation strategy, 195 reached Gorath and 22 defeated him. This makes the early approach substantially more dangerous for fresh workshops. Watch the first few runs in playtesting. The simulator does not value every crafting option or learn from earlier failures. New Game+ needs separate tuning.
+Bosses caused 85.8% of losses. The later packs have higher life and damage than the opening packs. Stop four saw more losses than stop five despite lower base stats. Monitor how the transition out of the first Elite feels. These are counts, not death rates conditional on reaching a stop. New Game+ has separate hazards and has not been tuned in this pass.
 
-## Reproduce
-
-Run with Node 24. The balance check fails if either target is missed or if the lowest or highest rate leaves the 5–60% range. The route comparison flags a difference of more than 15 percentage points between policies.
+## Reproduce with Node 24
 
 ```sh
 npm run balance
 npm run balance -- 400 300
-node tools/routes.mjs 100
-node tools/den.mjs 500
+node tools/trials.mjs 60 50 | node tools/routes.mjs
 ```

@@ -1,14 +1,12 @@
 # The Last Artificer
 
+## M20.2 · Fixed campaign
+
+The 36 stops now follow a [fixed sequence](ROUTES.md). Two normal packs lead to an Elite. Two stronger packs follow before the regional boss. The campaign map shows all six stops in order. M20.2 starts a fresh workshop in a separate browser slot.
+
 ## M20.1 · Loot filter
 
 New workshops sell unusable Normal gear and dismantle unusable Magic and Rare gear on successful return. Uniques and starter gear stay protected. Each rarity has its own editable rule. Workshops with only the default Normal sale rule can add both dismantle rules in Loot filter. Existing stash items stay untouched.
-
-## M20 · Forks in the road
-
-The six regions now have 36 stops. Open Campaign to scout ahead. At each fork, tap a route to compare threats, defenses and rewards before deploying. Forge camp grants one free magic or rare reroll until you leave. Elite guarantees a rare item and an advanced glyph on victory.
-
-M20 starts a fresh workshop in its own browser storage. For the simulations and their limitations, see [BALANCE.md](BALANCE.md).
 
 ## M19.5 · Balance, clarity and sound
 

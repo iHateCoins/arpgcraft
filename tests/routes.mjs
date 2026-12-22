@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as r from "../src/run.ts";
 import { skillNames, skills } from "../src/characters.ts";
-import { stages, choices } from "../src/campaign.ts";
+import { stages, activeZone } from "../src/campaign.ts";
 const restore = w => r.readRun(JSON.stringify(w));
 
 test("fixed gear never loses hit damage on leveling and each fire point counts", () => {
@@ -19,54 +19,31 @@ test("fixed gear never loses hit damage on leveling and each fire point counts",
     }
   }
 });
-test("six stops, four forks and an optional Elite in each region",()=>{
+test("every region builds from two opening packs through an Elite and two stronger packs to a boss",()=>{
   assert.equal(stages.length,36);
-  for(let i=0;i<60;i+=10){
-    assert.deepEqual(stages.slice(i*.6,i*.6+6).map(z=>z.region*10+z.index),[0,2,4,6,8,9].map(n=>i+n));
-    for(const d of [2,4,6,8]){
-      const [a,b]=choices(i+d,1234);
-      assert.ok(["Hunt","Forge camp"].includes(a));
-      assert.ok(["Elite","Vein"].includes(b));
-      if(d===8)assert.equal(b,"Elite");
-    }
+  for(let region=0;region<6;region++) for(let tier=0;tier<=3;tier++){
+    const group=stages.slice(region*6,region*6+6).map(z=>activeZone({zone:region*10+z.index,tier}));
+    assert.deepEqual(group.map(z=>z.boss?"B":z.elite?"E":"N"),["N","N","E","N","N","B"]);
+    const [a,b,e,c,d]=group;
+    assert.equal(e.count,1);
+    assert.ok(a.hp < b.hp && b.hp < c.hp && c.hp < d.hp);
+    assert.ok(a.hit < b.hit && b.hit < c.hit && c.hit < d.hit);
   }
 });
-for(const route of ["Hunt","Vein","Elite","Forge camp"])test(route+" persists and locks on departure",()=>{
-  const d=route==="Elite"?8:2;
-  let w;
-  for(let seed=1;seed<=100;seed++){
-    w=r.startRun(seed*9824181);
-    if(choices(d,w.draft).includes(route))break;
-  }
-  r.recruit(w,0);w.zone=d;w.hero.level=d+1;
-  assert.ok(r.chooseRoute(w,route));
-  w=restore(w);
-  assert.equal(w.route,route);
-  assert.ok(r.deploy(w));
-  assert.ok(!r.chooseRoute(w,route));
-  r.advanceRun(w,250);
-  w=restore(w);
-  w.fight.arena.ward=1e7;
-  r.advanceRun(w,3600000);
-  w=restore(w);
-  assert.equal(w.report.route,route);
-  assert.equal(w.trail[d],route);
-  assert.equal(w.route,undefined);
-  if(route==="Elite"){
+test("each Elite saves mid-fight and awards a rare and an advanced glyph",()=>{
+  for(let region=0;region<6;region++){
+    let w=r.startRun(123);
+    r.recruit(w,0);
+    w.zone=region*10+4;
+    w.hero.level=w.zone+1;
+    assert.ok(r.deploy(w));
+    r.advanceRun(w,250);
+    w=restore(w);
+    w.fight.arena.ward=1e7;
+    r.advanceRun(w,3600000);
+    w=restore(w);
+    assert.equal(w.zone,region*10+6);
     assert.ok(w.recent.some(it=>it.rare));
     assert.ok(w.report.glyphs.at(-1)>=3);
-  }
-  if(route==="Vein")assert.deepEqual(w.report.materials.slice(-3),[0,0,0]);
-  if(route==="Forge camp"){
-    delete w.report;
-    const copy=restore(w);
-    assert.ok(r.deploy(copy));
-    assert.ok(!copy.freeRoll);
-    const id=w.hero.gear[0].id;
-    assert.ok(r.craft(w,id,0));
-    w.stock[2]=0;
-    assert.ok(r.craft(w,id,2));
-    assert.equal(w.stock[2],0);
-    assert.ok(!r.craft(restore(w),id,2));
   }
 });

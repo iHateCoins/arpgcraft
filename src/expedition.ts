@@ -1,5 +1,4 @@
-import {choices, clearedStops, depths, nextDepth, rewards} from "./campaign.ts";
-import {chooseRoute,freeCraft} from "./run.ts";
+import {clearedStops, depths, nextDepth} from "./campaign.ts";
 import { stamp, earned } from "./journal.ts";
 import { pages, landscapes, bosses, inscriptions } from "./pages.ts";
 import {
@@ -77,7 +76,7 @@ import { creature, sprite, battlefield, enemyLeft } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
 import { play, soundOn, toggleSound, wake } from "./sound.ts";
-const key = "artificer-run/20";
+const key = "artificer-run/20.2";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
   file = document.querySelector("input")!;
@@ -196,17 +195,17 @@ function lesson(h: Hero, v: Profile) {
       "item " + armor.id,
       "Inspect " + itemName(armor),
     );
-  if (w.zone === 7 || w.zone === 6)
+  if (w.zone === 8 || w.zone === 6)
     return tip(
       `Fire bypasses Guard. You have ${fire}% Fire Resistance. Check spare gear for life and resistance.`,
       "guide Stash",
       "Compare equipment",
     );
-  if (w.zone >= 8 && duel(activeZone(w)))
+  if (duel(activeZone(w)))
     return tip(
       `${v.hp} life · ${v.ward} Ward · ${guard}% Guard · ${fire}% Fire Resistance`,
       "plan",
-      w.zone === 8 ? "Preview the Fang Alpha" : "Prepare for Gorath",
+      w.zone === 4 ? "Preview the Fang Alpha" : "Prepare for Gorath",
     );
   return "";
 }
@@ -236,7 +235,7 @@ function loss(r: NonNullable<Workshop["report"]>) {
   const fire = r.log?.damage.fire ?? 0,
     physical = r.log?.damage.physical ?? 0;
   const tip =
-    ((r.zone === 8 && r.route==="Elite") || r.zone === 9) && r.log?.riposte !== undefined
+    (r.zone === 4 || r.zone === 9) && r.log?.riposte !== undefined
       ? r.log.last === "fire"
         ? "The breath broke through. Try Fire Resistance or Ward to survive it and release your riposte."
         : "The bite got through. Guard, Ward or Dodge can prevent damage and charge a stronger riposte."
@@ -334,33 +333,16 @@ function road() {
     const count = Math.min(6,Math.max(0,clearedStops(w.zone)-6*i));
     const stops = depths.map((index,k)=>{
       const depth=i*10+index;
-      const route=w.trail?.[depth] ?? (depth===w.zone ? w.route : undefined);
-      const z=activeZone({zone:depth,route,draft:w.draft,tier:w.tier});
-      const options=choices(depth,w.draft);
+      const z=activeZone({zone:depth,draft:w.draft,tier:w.tier});
       return `<div class="${depth===w.zone?"here":""}">${depth<w.zone?"✓":depth===w.zone?"▶":k+1} ${z.name}
-        <small>${route ?? (options.length ? options.join(" or ") : z.enemy)} · Lv ${depth+1}</small>
+        <small>${z.elite ? "Elite · " : z.boss ? "Boss · " : z.count+" × "}${z.enemy} · Lv ${depth+1}</small>
         ${z.boss ? "<small>"+z.hint+"</small>" : ""}</div>`;
     }).join("");
     return `<details class="route" ${Math.floor(w.zone/10)===i?"open":""}><summary>${count===6?"✓ ":""}${region.name} · ${count}/6</summary>
     ${w.zone>=i*10?`<p class="aside">${landscapes[i]}</p>`:""}<small>${materials[i].name} · ${region.boss}</small>${stops}</details>`;
   }).join("");
 }
-function forks(v:Profile){
-  const pair=choices(w.zone,w.draft);
-  if(!pair.length)return "";
-  return `<div class="paths" role="group" aria-label="Choose a route">`+pair.map((route,i)=>{
-    const z=activeZone({...w,route});
-    const selected=route===(w.route??pair[0]);
-    const defenses=threats(z).map(k=>(k==="physical"?"Guard "+Math.round(100*(1-v.reduction)):k+" "+v.resist[k])+"%").join(" · ");
-    const prize=route==="Vein" ? "3 extra "+materials[z.region].name+" · 25% fewer items" : rewards[route];
-    return `<button class="path-card" data-act="path ${i}" aria-pressed="${selected}">
-      <b>${selected?"◆":"◇"} ${route}</b>
-      <span>${z.count} × ${z.enemy}</span>
-      <small>${z.hp} life · ${z.hit} base hit</small>
-      <small>Your defenses · ${defenses}</small>
-      <em>${prize}</em></button>`;
-  }).join("")+"</div>";
-}
+const eliteReward = "Guaranteed rare item and an advanced glyph";
 function protection(v: Profile) {
   const { toxin, burns } = ailments(w.hero!);
   const cap = (raw: number, max: number) =>
@@ -442,8 +424,7 @@ function workshop() {
     z = activeZone(w);
   const list = [...w.stash].reverse();
   return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
- <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2>${forks(v)}<p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${z.boss ? `<p class="aside">${bosses[z.region]}</p>` : ""}${lesson(h, v)}${btn("depart", v.armed ? "Deploy · "+(z.route??z.enemy)+" ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
- ${w.freeRoll ? '<p class="camp-note">Forge camp · Reroll one magic or rare item free before departure.</p>' : ""}
+ <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2>${z.elite ? "<p class=elite-note>Elite · "+eliteReward+"</p>" : ""}<p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${z.boss ? `<p class="aside">${bosses[z.region]}</p>` : ""}${lesson(h, v)}${btn("depart", v.armed ? "Deploy · "+z.enemy+" ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
  ${btn("road", "Campaign · " + clearedStops(w.zone) + " / 36 cleared  ›", "log-button")}
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
@@ -482,7 +463,7 @@ function forge(it: Piece) {
   const uses = [
     ...orbs.flatMap((o, i) =>
       accepts(it, o)
-        ? [{ own: freeCraft(w,i) ? 1 : w.stock[i], name: o.name, html: btn("cast " + it.id + " " + i, orbIcon(o.id) + `<span>${o.name} ${freeCraft(w,i) ? "· Free at camp" : "× "+w.stock[i]}<small>${o.effect}</small></span>`, "item") }]
+        ? [{ own: w.stock[i], name: o.name, html: btn("cast " + it.id + " " + i, orbIcon(o.id) + `<span>${o.name} ${"× "+w.stock[i]}<small>${o.effect}</small></span>`, "item") }]
         : [],
     ),
     ...materials.flatMap((m, i) =>
@@ -616,9 +597,9 @@ function delivery(rows: Receipt[]) {
  ${rest.length ? `<details class="delivery" ${rows.length <= 5 ? "open" : ""}><summary>${best.length ? rest.length + " more" : rest.length + (rest.length === 1 ? " item" : " items")} · ${kept} kept</summary><small>Gold includes sales</small>${rest.map(line).join("")}</details>` : ""}`;
 }
 function summary(r: NonNullable<Workshop["report"]>) {
-  return `<div class="summary">${pill((r.tier ? difficultyName(r.tier) + " · " : "") + zones[r.zone].name + (r.route ? " · "+r.route : "") + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
- <p>${r.dead ? "Killed by " + (r.zone === 8 && r.log?.riposte === undefined ? "Bloodfang" : activeZone({zone:r.zone,route:r.route}).enemy) + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Stop cleared · Level " + (nextDepth(r.zone) + 1)}</p>
- ${!r.dead && r.route ? "<p class=camp-note>"+rewards[r.route]+"</p>" : ""}
+  return `<div class="summary">${pill((r.tier ? difficultyName(r.tier) + " · " : "") + zones[r.zone].name + (zones[r.zone].elite ? " · Elite" : "") + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
+ <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Stop cleared · Level " + (nextDepth(r.zone) + 1)}</p>
+ ${!r.dead && zones[r.zone].elite ? "<p class=elite-note>"+eliteReward+"</p>" : ""}
  ${r.dead ? '<p class="aside">Every mark in the chest has faded. The gold lies where ' + r.name + " fell. My notes remain.</p>" : ""}
  ${r.dead && r.snapshot?.origin !== undefined && r.skill ? "<details><summary>Exile record</summary>" + dossier(r.name, r.skill, r.snapshot.origin) + "</details>" : ""}
  ${!r.dead && zones[r.zone].boss && w.journal.counts.road >= r.zone + 1 ? btn("leaf 0 " + pages.findIndex((p) => p.key === "road" && p.goal === r.zone + 1), "Read field notes ›") : ""}
@@ -687,8 +668,8 @@ function update() {
       profile(h)!.hp,
     ) + meter(z.enemy, f.foe, z.hp);
   const move = attack(z, f.foe / z.hp, Math.floor(f.turn / 20) + 1);
-  const telegraph = z.boss
-    ? `<div class="windup ${f.turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : regions[z.region].power} · ${move.kind} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (f.turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(f.turn % 20) * 5}%"></i></div>`
+  const telegraph = z.boss || z.elite
+    ? `<div class="windup ${f.turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : z.elite ? (move.power > 1 ? "Heavy strike" : "Strike") : regions[z.region].power} · ${move.kind} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (f.turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(f.turn % 20) * 5}%"></i></div>`
     : "";
   document.querySelector("#detail")!.innerHTML =
     `${rhythm}${telegraph}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map(equipmentIcon).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
@@ -768,7 +749,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M20.1 · Forks in the road</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M20.2 · The road to the Crownless</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -807,10 +788,6 @@ document.addEventListener("click", (e) => {
   if (a === "close") {
     dialog.close();
     last = 0;
-    return;
-  }
-  if (a==="path") {
-    if (chooseRoute(w,choices(w.zone,w.draft)[n])) { save(); screen(); }
     return;
   }
   if (a === "guide") {
@@ -905,7 +882,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M20.1.json";
+    a.download = "Last-Artificer-M20.2.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1039,7 +1016,6 @@ document.addEventListener("click", (e) => {
   }
 
   if (a === "cast") {
-    const free=freeCraft(w,m);
     const before = w.stock[m];
     const ok = craft(w, n, m);
     const made = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === n);
@@ -1052,7 +1028,7 @@ document.addEventListener("click", (e) => {
       ok
         ? "Applied " +
             orbs[m].name +
-            (free ? " · Free camp reroll used" : before === w.stock[m] ? " · Glyph preserved" : "")
+            (before === w.stock[m] ? " · Glyph preserved" : "")
         : "No glyph used",
     );
   }
@@ -1085,7 +1061,7 @@ document.addEventListener("click", (e) => {
         : k[0].toUpperCase() + k.slice(1) + " " + v.resist[k] + "%",
     );
     return modal(
-      `<h2>${z.name}</h2>${z.route ? "<h3>"+z.route+" · "+z.enemy+"</h3><p>"+rewards[z.route]+"</p>" : ""}${w.freeRoll ? '<p class="loss">Your unused camp reroll expires when you leave.</p>' : ""}${z.boss ? '<div class="boss-face">' + creature(z.region, 9) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
+      `<h2>${z.name}</h2>${z.elite ? "<h3>Elite · "+z.enemy+"</h3><p>"+eliteReward+"</p>" : ""}${z.boss ? '<div class="boss-face">' + creature(z.region, 9) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p><h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
         (w.gold ? btn("branch 3", "Arcane Research · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );

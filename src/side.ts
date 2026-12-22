@@ -1,4 +1,4 @@
-import { activeZone, duel } from "./campaign.ts";
+import { activeZone } from "./campaign.ts";
 import { skills, type ClassName } from "./characters.ts";
 import { role, type Workshop } from "./run.ts";
 
@@ -14,7 +14,7 @@ export function sprite(kind: ClassName) {
   return `<span class="sprite strike art${heroes[kind]}" aria-hidden="true"></span>`;
 }
 export function creature(region: number, index: number, classic = false) {
-  const alpha = region === 0 && index === 8 && !classic;
+  const alpha = region === 0 && index === 4 && !classic;
   const id = alpha ? 30 : foes[region][Math.floor(index / 3)];
   return `<span aria-hidden="true" class="wolf art${id}"></span>`;
 }
@@ -39,7 +39,7 @@ export function battlefield(w: Workshop) {
   const pack = Array.from(
     { length: z.pack },
     (_, i) =>
-      `<div hidden class="beast ${z.boss || z.route==="Elite" || duel(z) ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic || (z.region===0 && z.index===8 && !duel(z)))}<i class="skill-impact" aria-hidden="true"></i></div>`,
+      `<div hidden class="beast ${z.boss || z.elite ? "boss" : ""}" style="--rank:${i}"><small></small>${creature(z.region, z.index, z.classic)}<i class="skill-impact" aria-hidden="true"></i></div>`,
   ).join("");
   return `<div data-skill="${skill}" style="--skill:${color}" class="battle region${z.region} pack${z.pack}"><div class="vista"></div><div class="fighter">${sprite(role(w.hero!))}</div>${pack}<span class="projectiles" data-skill="${w.hero!.skill}" aria-hidden="true" style="color:${color}"></span><i id="hit"></i><i id="hurt"></i></div>`;
 }

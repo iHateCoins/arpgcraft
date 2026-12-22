@@ -94,9 +94,8 @@ test("boss loot, six regional materials, full storage and final victory survive 
   }
 });
 test("Fang Alpha and Gorath return prevented damage only after surviving breath, including through reload", () => {
-  for (const zone of [8, 9]) {
+  for (const zone of [4, 9]) {
     const w = town(zone);
-    if(zone===8) r.chooseRoute(w,"Elite");
     r.deploy(w);
     w.fight.arena.ward = 3000;
     r.advanceRun(w, 5900);
@@ -124,7 +123,6 @@ test("Fang Alpha and Gorath return prevented damage only after surviving breath,
 test("M18.1 Fang Pass and Wolf Den fights retain saved opponents", () => {
   for (const zone of [8, 9]) {
     const w = town(zone);
-    if(zone===8) r.chooseRoute(w,"Elite");
     r.deploy(w);
     const f = w.fight;
     delete f.arena.charge;

@@ -1,17 +1,23 @@
-import {attempt} from "./measure.mjs";
-import {skillNames} from "../src/characters.ts";
-const n=Number(process.argv[2]||30), rates=[];
-for(const route of ["safe","elite","fit"]){
- const losses={},wins=[];
- for(const skill of skillNames){
-  let win=0;
-  for(let seed=1;seed<=n;seed++){
-   const {cleared}=attempt(skill,seed+60000,"prepare",undefined,route);
-   if(cleared===60)win++;else losses[cleared]=(losses[cleared]??0)+1;
+// node tools/trials.mjs 60 50 | node tools/routes.mjs
+import { createInterface } from "node:readline";
+import { depths, zones } from "../src/campaign.ts";
+
+const deaths = depths.map(() => 0);
+let wins = 0;
+for await (const line of createInterface({ input: process.stdin })) {
+  const { cleared } = JSON.parse(line);
+  if (cleared === zones.length) {
+    wins++;
+    continue;
   }
-  wins.push(win);
- }
- rates.push(wins.reduce((a,b)=>a+b,0)*100/(n*skillNames.length));
- console.log(route,rates.at(-1).toFixed(2),wins.join(","),JSON.stringify(losses));
+  const stop = depths.indexOf(cleared % 10);
+  if (stop < 0 || !zones[cleared]) throw Error("Invalid stop");
+  deaths[stop]++;
 }
-if(Math.max(...rates)-Math.min(...rates)>15)process.exitCode=1;
+const total = deaths.reduce((a,b)=>a+b,0);
+console.log(wins, "wins and", total, "losses");
+depths.forEach((index,i)=>{
+  const z = zones[index];
+  const kind = z.elite ? "Elite" : z.boss ? "Boss" : "Normal";
+  console.log(i+1, kind, deaths[i], "deaths");
+});

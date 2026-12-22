@@ -1,11 +1,10 @@
-import {plan} from "./route-policy.mjs";
 import {stages} from "../src/campaign.ts";
 // Seeded campaign runs shared by the balance check. Same seed, same result.
 import * as r from "../src/run.ts";
 import { outfit } from "./outfit.mjs";
 import { emptyTree, linkCount, nodes, options } from "../src/tree.ts";
 const full = () => ({ ...emptyTree(), owned: nodes.map((n) => n[0]) });
-export function attempt(skill, seed, policy = "prepare", tree = full(), route = "safe") {
+export function attempt(skill, seed, policy = "prepare", tree = full()) {
   const w = r.startRun(Math.imul(seed, 7919317) >>> 0, tree);
   // Give the first recruit the requested skill with a random legal set of supports.
   let s = Math.imul(seed, 2654435761) >>> 0;
@@ -20,7 +19,7 @@ export function attempt(skill, seed, policy = "prepare", tree = full(), route = 
   let cleared = 0,
     ticks = 0;
   for (const z of stages) {
-    outfit(w, plan(w, route), policy);
+    outfit(w, z, policy);
     r.deploy(w);
     r.advanceRun(w, 3600000);
     ticks += w.report.elapsed;
@@ -50,7 +49,7 @@ export function firstWin(seed, limit = 60) {
   for (let n = 1; n <= limit; n++) {
     r.recruit(w, 0);
     for (const z of stages) {
-      outfit(w, plan(w), "prepare");
+      outfit(w, z, "prepare");
       for (const key of priorities) {
         if (w.tree.owned.includes(key)) continue;
         const node = nodes.find((x) => x[0] === key);
