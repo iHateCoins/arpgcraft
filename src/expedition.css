@@ -1516,3 +1516,23 @@ dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
 .upgrades { padding:4px 0 8px; }
 
 .elite-note{background:#132623;color:#bce8d4;padding:10px;border-left:2px solid #82bea7;font-size:14px}
+
+#stash-actions:not(:empty) {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 4;
+  background: #191415;
+  border-block: 1px solid var(--line);
+  box-shadow: 0 5px 10px #100c09aa;
+}
+.mark-tools {display:flex;align-items:center;gap:5px;color:var(--gold);font-size:14px}
+.mark-tools span {flex:1}
+.mark-tools button {width:auto;padding:6px 10px;margin-bottom:0}
+.stash-row {display:grid;grid-template-columns:44px minmax(0,1fr);align-items:stretch;scroll-margin-top:110px}
+.stash-row label {display:grid;place-content:center;cursor:pointer;touch-action:manipulation}
+.stash-row input {width:21px;height:21px;accent-color:var(--gold);cursor:pointer}
+.stash-row:has(:checked) .item {background:#3b2e1e;border-color:var(--gold)}
+.stash-row .item {gap:6px;overflow-wrap:anywhere}
+.batch-review {max-height:42svh;overflow:auto;overscroll-behavior:contain;text-align:left}
+.batch-review > div {padding:9px 4px;border-top:1px solid var(--line);font-size:14px}
+.batch-review small {display:block}

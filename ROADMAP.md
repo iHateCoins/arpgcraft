@@ -2,7 +2,7 @@
 
 ## Roguelite development
 
-[M14 design and acceptance checks](M14.md) govern new development. M20.2 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
+[M14 design and acceptance checks](M14.md) govern new development. M20.4 is the current playable preview. M13.1 remains available separately. Population economy passes M13.2–M13.4 are parked.
 
 | Milestone | Completion check |
 | --- | --- |
@@ -29,6 +29,7 @@
 | M19.5 · Balance and clarity | Ward recharge, 75% Dodge cap, per-skill tuning and stronger later bosses, with an automated balance check. Dead modifiers marked, forge tidied. NG+ still needs its own pass. |
 | M20 · Forks in the road | Six regions, 36 stops, 24 seeded forks. Normal campaign checked against both balance targets. |
 | M20.2 · Fixed campaign | Replaces branching with a third-stop Elite and two stronger packs before each boss. |
+| M20.4 · Stash | Sell or dismantle checked items with one confirmation and preserve crafting bases. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 

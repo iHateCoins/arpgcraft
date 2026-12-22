@@ -708,6 +708,22 @@ export function sell(w: Workshop, id: number) {
   collect(w);
   return true;
 }
+export const bulkEligible = (it: Piece) => !it.unique && !it.starter && value(it) > 0;
+
+// Validate the entire original selection before collect() can refill from overflow.
+export function processStash(w: Workshop, ids: number[], action: "sell" | "dismantle") {
+  if (!w.hero || w.fight || w.report || !ids.length || new Set(ids).size !== ids.length ||
+      (action !== "sell" && action !== "dismantle")) return null;
+  const available = new Set(w.stash.filter(bulkEligible).map(it => it.id));
+  if (ids.some(id => !available.has(id))) return null;
+  const gold = w.gold, stock = w.stock.slice();
+  for (const id of ids) {
+    if (action === "sell") sell(w, id);
+    else dismantle(w, id);
+  }
+  return { gold: w.gold - gold, glyphs: w.stock.map((v,i) => v - stock[i]) };
+}
+
 export function deploy(w: Workshop) {
   const v = w.hero && profile(w.hero);
   if (!v?.armed || w.fight || w.report || !zones[w.zone]) return false;

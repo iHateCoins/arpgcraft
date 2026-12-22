@@ -42,7 +42,7 @@ import { panel, editor, readEditor, previewRules } from "./rules.ts";
 import { eligible, materials, starterRules, canAddDismantle, type Receipt } from "./loot.ts";
 import { equipmentSlots, slotNames } from "./equipment.ts";
 import { families, type Slot, starters } from "./items.ts";
-import { purchase, dismantle, temper } from "./run.ts";
+import { purchase, dismantle, temper, processStash, bulkEligible } from "./run.ts";
 import { kinds, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import "./combat-art.css";
@@ -321,6 +321,59 @@ const row = (it: Piece) =>
     `${gearArt(it)}<span>${title(it)}<small>${foundation(it).style ? foundation(it).style + " · " : ""}${w.hero && !runCompatible(role(w.hero), it.base) ? "Unusable · " : ""}${(mods(it) ? "Lv " + it.level + " · " + mods(it) : "") || (it.starter ? "Starter · Normal" : "Normal · Level " + it.level)}</small></span><strong>›</strong>`,
     "item",
   );
+const marked = new Set<number>();
+let stashResult = "";
+const markedItems = () => w.stash.filter(it => marked.has(it.id) && bulkEligible(it)).reverse();
+const saleTotal = (items: Piece[]) => items.reduce((sum,it) => sum + value(it),0);
+
+function selectionBar() {
+  const items = markedItems();
+  const total = w.stash.filter(bulkEligible).length;
+  if (!total) return "";
+  return `<div class="mark-tools">
+    <span aria-live="polite">${items.length} selected</span>
+    ${btn("markAll","Select all","",items.length===total)}
+    ${btn("markNone","Clear","",!items.length)}
+    </div><div class="pair">
+    ${btn("batch sell","Sell selected"+(items.length ? " · ◈ "+saleTotal(items) : ""),"",!items.length)}
+    ${btn("batch dismantle","Dismantle selected","",!items.length)}</div>`;
+}
+function stashList(items: Piece[]) {
+  const message = stashResult || (items.length
+    ? "Tap gear to inspect it. Check items to sell or dismantle together."
+    : "Your stash is empty. Clear a zone to recover loot.");
+  return `<div class="stash-list"><p class="tip" role="status">${message}</p>
+    <div id="stash-actions">${selectionBar()}</div>
+    ${items.map(it => !bulkEligible(it) ? row(it) :
+      `<div class="stash-row"><label><input type="checkbox" data-mark="${it.id}" aria-label="Select ${itemName(it)}, level ${it.level}" ${marked.has(it.id) ? "checked" : ""}></label>${row(it)}</div>`).join("")}</div>`;
+}
+function updateMarks() {
+  const bar = main.querySelector("#stash-actions");
+  if (!bar) return;
+  bar.innerHTML = selectionBar();
+  main.querySelectorAll<HTMLInputElement>("input[data-mark]").forEach(input => {
+    input.checked = marked.has(Number(input.dataset.mark));
+  });
+}
+main.addEventListener("change", event => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.dataset.mark) return;
+  const id = Number(input.dataset.mark);
+  if (input.checked) marked.add(id);
+  else marked.delete(id);
+  updateMarks();
+});
+function reviewBatch(action: "sell" | "dismantle") {
+  const items = markedItems();
+  if (!items.length) return;
+  const selling = action === "sell";
+  const count = items.length + (items.length === 1 ? " item" : " items");
+  modal(`<h2>${selling ? "Sell" : "Dismantle"} ${count}?</h2>
+    <p>${selling ? "Receive "+cost(saleTotal(items))+" gold." : "Each item has a chance to return a glyph."} This is permanent.</p>
+    <div class="batch-review">${items.map(it=>`<div>${title(it)} · Lv ${it.level}
+      ${selling ? cost(value(it)) : ""}<small>${mods(it) || rarity(it)}</small></div>`).join("")}</div>
+    ${btn("applyBatch "+action,selling ? "Confirm sale · ◈ "+saleTotal(items) : "Confirm dismantling","primary")}`, "Cancel");
+}
 type Profile = NonNullable<ReturnType<typeof profile>>;
 const area = () =>
   (w.tier ? difficultyName(w.tier) + " · " : "") +
@@ -428,9 +481,11 @@ function workshop() {
  ${btn("road", "Campaign · " + clearedStops(w.zone) + " / 36 cleared  ›", "log-button")}
  ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
  <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
- ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `${tab === "Stash" ? storage() : sheet(h)}<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div>${tab === "Gear" ? "" : `<p class="tip">${list.length ? "Select equipment to compare, forge or sell." : "Your stash is empty. Clear a zone to recover loot."}</p>${list.map(row).join("")}`}`}`;
+ ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `${tab === "Stash" ? storage() : sheet(h)}<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div>${tab === "Gear" ? "" : stashList(list)}`}`;
 }
 function screen() {
+  if (tab !== "Stash" || w.fight || w.report || !w.hero) marked.clear();
+  else for (const id of marked) if (!w.stash.some(it=>it.id===id)) marked.delete(id);
   dialog.close();
   last = 0;
   main.innerHTML =
@@ -749,7 +804,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M20.3 · The road to the Crownless</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M20.4 · The road to the Crownless</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -773,6 +828,29 @@ document.addEventListener("click", (e) => {
   const [a, b, c] = act.split(" "),
     n = Number(b),
     m = Number(c);
+  if (a === "markAll" || a === "markNone") {
+    marked.clear();
+    if (a === "markAll") w.stash.filter(bulkEligible).forEach(it => marked.add(it.id));
+    return updateMarks();
+  }
+  if (b === "sell" || b === "dismantle") {
+    if (a === "batch") return reviewBatch(b);
+    if (a === "applyBatch" && dialog.open && tab === "Stash") {
+      const ids = markedItems().map(it => it.id);
+      const result = processStash(w,ids,b);
+      if (!result) return modal("<p>Selection unavailable. Check the stash again.</p>");
+      const recovered = result.glyphs.flatMap((n,i) => n ? [orbs[i].name+" × "+n] : []);
+      const count = ids.length + (ids.length === 1 ? " item" : " items");
+      stashResult = b === "sell" ? "Sold "+count+" for "+cost(result.gold)+" gold."
+        : "Dismantled "+count+". "+(recovered.join(" · ") || "No glyphs recovered.");
+      marked.clear();
+      save();
+      screen();
+      stashResult = "";
+      main.querySelector(".stash-list")?.scrollIntoView({block:"start"});
+      return;
+    }
+  }
   if (a === "intro") return modal(prologue(n), n === 3 ? "Close" : "Skip");
   if (a === "journal") return modal(journalView(w.journal));
   if (a === "leaves") return modal(journalView(w.journal, n));
@@ -882,7 +960,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M20.3.json";
+    a.download = "Last-Artificer-M20.4.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -967,6 +1045,7 @@ document.addEventListener("click", (e) => {
   if (a === "temper") {
     const before = w.materials[m];
     const ok = temper(w, n, m);
+    if (ok) marked.delete(n);
     play(ok ? "craft" : "refuse");
     save();
     screen();
@@ -1018,6 +1097,7 @@ document.addEventListener("click", (e) => {
   if (a === "cast") {
     const before = w.stock[m];
     const ok = craft(w, n, m);
+    if (ok) marked.delete(n);
     const made = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === n);
     play(!ok ? "refuse" : made?.rare ? "rare" : "craft");
 

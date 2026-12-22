@@ -356,3 +356,49 @@ test("a Ranger dismantles a newly found magic Worn Spirit Axe only on successful
     assert.equal(state.stash.some(it => it.base === "Spirit battle axe"), !state.filters);
   }
 });
+
+import { processStash } from "../src/run.ts";
+import { capacity } from "../src/tree.ts";
+for (const action of ["sell", "dismantle"]) {
+  test(action + " selected matches individual actions and keeps unselected and incoming items", () => {
+    const w = workshop();
+    w.gold = 1000;
+    while(w.stash.length < capacity(w)) assert.ok(purchase(w, "Copper ring"));
+    const keep = w.stash[1];
+    const incoming = { ...w.stash[0], id: ++w.serial };
+    w.overflow.push(incoming);
+    const ids = w.stash.filter(it => it !== keep).reverse().map(it => it.id);
+    w.stock[0] = 30;
+    for (const id of ids) assert.ok(craft(w, id, 0));
+    const expected = structuredClone(w);
+    const before = w.stock.slice(), gold = w.gold;
+    for (const id of ids) (action === "sell" ? sell : dismantle)(expected,id);
+    const result = processStash(w,ids,action);
+    assert.deepEqual(result, {gold: expected.gold-gold, glyphs: expected.stock.map((v,i)=>v-before[i])});
+    assert.deepEqual(w,expected);
+    assert.deepEqual(w.stash, [keep, incoming]);
+    assert.deepEqual(clone(w), w);
+    assert.equal(processStash(w,ids,action), null);
+    assert.deepEqual(w,expected);
+  });
+  test(action + " selected rejects unsafe batches before spending or rolling", () => {
+    const w = workshop();
+    assert.ok(purchase(w, "Copper ring"));
+    const id = w.stash[0].id;
+    const extra = { ...w.stash[0], id: ++w.serial, unique: relicName };
+    w.stash.push(extra);
+    const starter = { ...w.stash[0], id: ++w.serial, starter:true };
+    w.stash.push(starter);
+    const overflow = { ...w.stash[0], id: ++w.serial };
+    w.overflow.push(overflow);
+    for (const ids of [[],[id,id],[id,extra.id],[id,starter.id],[id,w.hero.gear[0].id],[id,overflow.id],[id,-1]]) {
+      const before = structuredClone(w);
+      assert.equal(processStash(w,ids,action), null);
+      assert.deepEqual(w,before);
+    }
+    assert.ok(deploy(w));
+    const before = structuredClone(w);
+    assert.equal(processStash(w,[id],action),null);
+    assert.deepEqual(w,before);
+  });
+}

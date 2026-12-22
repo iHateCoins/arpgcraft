@@ -1,5 +1,11 @@
 # Design decisions
 
+## M20.4 · Stash selection
+
+Check individual stash items or select all eligible items and uncheck the bases you want to keep. Tap the gear itself to inspect or craft it. A successful craft clears that item's checkmark. Review the selection and the sale total before committing. Dismantling uses the same recovery rolls and research bonuses as individual actions.
+
+Only marked stash items are processed. Equipped gear, starter gear, Uniques and items arriving from overflow are excluded. Selections clear on leaving the stash or reloading. Automatic loot rules remain independent.
+
 ## M20.2 · Fixed campaign
 
 The 36 stops now follow a [fixed sequence](ROUTES.md). Two normal packs lead to an Elite. Two stronger packs follow before the regional boss. The campaign map shows all six stops in order. M20.2 starts a fresh workshop in a separate browser slot.
