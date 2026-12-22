@@ -749,7 +749,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M20.2 · The road to the Crownless</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M20.3 · The road to the Crownless</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -882,7 +882,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M20.2.json";
+    a.download = "Last-Artificer-M20.3.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

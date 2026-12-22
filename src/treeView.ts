@@ -34,8 +34,10 @@ const seal = (i: number) =>
   `<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 32 32" aria-hidden="true"><path d="${seals[i]}"/></svg>`;
 const action = (key: string, text: string, style = "") =>
   `<button class="${style}" data-act="${key}">${text}</button>`;
+// Ranked paths store base costs. Always display the final price used by invest.
+const researchNode = (id: NodeId) => nodes.find(n => n[0] === id)!;
 function twig(w: Workshop, id: NodeId): string {
-  const n = nodes.find((n) => n[0] === id)!;
+  const n = researchNode(id);
   const children = nodes.filter(
     (c) =>
       c[4] === id && !paths.some((path) => path.some((row) => row[0] === c[0])),
@@ -55,7 +57,7 @@ function kit(w: Workshop) {
     .map(([key, name], i) => {
       const ranks = provisionRanks[i],
         rank = ranks.filter(([id]) => owns(w, id)).length;
-      const next = ranks[rank],
+      const next = ranks[rank] && researchNode(ranks[rank][0]),
         index = orbs.findIndex((o) => o.id === key);
       return action(
         "node " + (next ?? ranks[rank - 1])[0],
@@ -94,7 +96,7 @@ export function treeView(w: Workshop, i: number) {
            if (i !== branch) return "";
            const count = rank(w, key),
              path = paths[j],
-             node = path[count] ?? path[count - 1];
+             node = researchNode((path[count] ?? path[count - 1])[0]);
            const parent = nodes.find((p) => p[0] === node[4]);
            const note =
              count === path.length
@@ -121,7 +123,7 @@ const notes = [
   "I pack each kit as if I were going myself.",
 ];
 export function nodeView(w: Workshop, id: NodeId) {
-  const n = nodes.find((n) => n[0] === id)!,
+  const n = researchNode(id),
     msg = blocker(w, id);
   return `<section class="tree">${seal(n[1])}<h3>${branches[n[1]]}</h3><h2>${n[2]}</h2><p>${n[5]}</p><p class="aside">${notes[n[1]]}</p>
  ${msg ? `<p class="balance">${msg} · ◈ ${n[3]}</p>` : `<p class="balance">◈ ${w.gold} → ${w.gold - n[3]} gold</p><p>This purchase is permanent. No refunds.</p>${action("invest " + id, "Spend " + n[3] + " gold", "primary")}`}
