@@ -8,7 +8,7 @@ import {
   flavor,
 } from "./journalView.ts";
 import { renderShots } from "./projectiles.ts";
-import { ailments, forecast } from "./combat.ts";
+import { ailments, forecast, wardRecharge } from "./combat.ts";
 import {
   regions,
   attack,
@@ -373,8 +373,8 @@ function protection(v: Profile) {
  ${toxin || burns ? "<small>From a normal hit. " + (toxin ? "Poison stacks up to three packets." : "The strongest burn applies.") + "</small>" : ""}
  ${line("Strength", v.attributes.Might)}${line("Intelligence", v.attributes.Focus)}${line("Dexterity", v.attributes.Dexterity)}
  ${line("Item quantity", (v.quantity + rank(w, "quantity") * 5).toFixed(1) + "%")}${line("Magic find", (v.find + rank(w, "find") * 10).toFixed(1) + "%")}
- <h3>Defense</h3>${line("Maximum life", v.hp)}${line("Life / s", v.regen / 2 + " · ticks every 2s")}${line("Ward", v.ward)}
- ${line("Physical reduction", ((1 - v.reduction) * 100).toFixed(1) + "%")}${line("Dodge", (v.dodge * 100).toFixed(1) + "%")}
+ <h3>Defense</h3>${line("Maximum life", v.hp)}${line("Life / s", v.regen / 2 + " · ticks every 2s")}${line("Ward", v.ward + (v.ward ? " · +" + wardRecharge(v.ward) + " every 2s" : ""))}
+ ${line("Physical reduction", ((1 - v.reduction) * 100).toFixed(1) + "%")}${line("Dodge · max 75%", (v.dodge * 100).toFixed(1) + "%")}
  <h3>Resistances · max 75%</h3>${(["fire", "cold", "lightning"] as const).map((k) => line(k, cap(v.rawResist[k], 75))).join("")}
  </details>`;
 }

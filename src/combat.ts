@@ -29,6 +29,10 @@ export const splashRules: Partial<Record<Skill, {ratio:number; radius:number; si
   "Ember sweep": {ratio: .35, radius: 32, single: false},
   "Sun wheel": {ratio: .35, radius: 32, single: false},
 };
+// Ward returns every 2 seconds, so it keeps pace with Dodge in long fights.
+export const wardRate = 0.03;
+export const wardRecharge = (max: number, weakened = false) =>
+  max ? Math.max(1, Math.round(max * wardRate * (weakened ? 0.5 : 1))) : 0;
 export const pierceRatio = .7;
 export const pulseDamage = (hit: number) => Math.max(1, Math.round(hit * .08));
 export const projectile = (skill: Skill) =>
@@ -157,12 +161,12 @@ export function step(
     f.hp += gain;
     log.healed += gain;
   };
-  if (f.elapsed % 20 === 0)
-    heal(
-      z.boss && z.region === 2 && f.foe <= z.hp / 2
-        ? Math.floor(v.regen / 2)
-        : v.regen,
-    );
+  if (f.elapsed % 20 === 0) {
+    const weakened = z.boss && z.region === 2 && f.foe <= z.hp / 2;
+    heal(weakened ? Math.floor(v.regen / 2) : v.regen);
+    if (a.ward < v.ward)
+      a.ward = Math.min(v.ward, a.ward + wardRecharge(v.ward, weakened));
+  }
   for (const [i, e] of a.enemies.entries()) {
     e.x = Math.max(16 + i * 13, e.x - 3);
     if (e.stun) e.stun--;

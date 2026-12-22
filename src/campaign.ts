@@ -28,7 +28,7 @@ export const regions = [
     paths:
       "Thorn Verge|Stag Hollow|The Sallow Fen|Whispering Oak|Root Chapel|Ghost Orchard|White Bramble|Wintermere|The Still Glade|Mirror Pool",
     power: "Winter veil",
-    hint: "Below half life, Veyra halves your recovery. Resist cold and bring extra life.",
+    hint: "Below half life, Veyra halves your recovery, Ward included. Resist cold and bring extra life.",
   },
   {
     name: "Fallen Keep",
@@ -112,12 +112,12 @@ export const zones = regions.flatMap((r, region) =>
               ? 6 + group * 2
               : (region + 1 + group) * 3;
     const hp = boss
-      ? [3900, 20500, 46000, 79000, 126000, 190000][region]
+      ? [3900, 26500, 98000, 101500, 181500, 264500][region]
       : region === 0
         ? [43, 53, 76, 94, 122, 152, 165, 203, 1850][stage]
         : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const hit = boss
-      ? [57, 55, 86, 116, 150, 175][region]
+      ? [57, 62, 117, 131, 180, 206][region]
       : region === 0
         ? [6, 8, 10, 12, 14, 17, 20, 23, 33][stage]
         : Math.round(7 + stage * 0.48 + Math.max(0, stage - 15) ** 1.5 * 0.16);

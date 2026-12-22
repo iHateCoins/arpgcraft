@@ -8,7 +8,7 @@ Never factor compatibility with earlier saves or backups into development decisi
 
 Read DECISIONS.md and ROADMAP.md before changing systems. Keep prototype tuning separate from approved rules. Update the relevant design record when a decision changes.
 
-Keep the engine free of UI, storage and wall-clock dependencies. Pass seeded randomness and timestamps through simulation state. Exercise ownership, spending, replay and recovery in headless tests. Run npm test and npm run build. Check touch flows at narrow portrait widths when changing UI.
+Keep the engine free of UI, storage and wall-clock dependencies. Pass seeded randomness and timestamps through simulation state. Exercise ownership, spending, replay and recovery in headless tests. Run npm test and npm run build. Run npm run balance after changing skills, supports, items, drops, enemies or upgrade prices, and update BALANCE.md. Check touch flows at narrow portrait widths when changing UI.
 
 Use original names and assets. Keep modifier odds out of player views. No crafting bench or deterministic affix picker.
 

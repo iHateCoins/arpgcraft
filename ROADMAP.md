@@ -26,6 +26,7 @@
 | M18.11 · Campaign balance | Later enemies hit harder. Bosses resist repeated Shield Bash staggers for four seconds. Two-handed fighters and Ward specialists scale with level. Repriced late tree upgrades and reduced additional glyph drops from Gorath onward. Rare equipment and dismantling odds are unchanged. See BALANCE.md for seeded trials. |
 | M19 · Legacy and New Game+ | Retire after The Crownless to preserve a build in the Hall and unlock the next difficulty. Choose Normal or any unlocked tier before hiring. Three New Game+ tiers add seeded regional hazards, boss attacks and bonus gold. |
 | M19.1 · Journal | 100 achievement pages plus three NG+ observations, recruit dossiers, prologue and campaign lore. Physical phone testing remains open. |
+| M19.5 · Balance and clarity | Ward recharge, 75% Dodge cap, per-skill tuning and stronger later bosses, with an automated balance check. Dead modifiers marked, forge tidied. NG+ still needs its own pass. |
 | M20 · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 

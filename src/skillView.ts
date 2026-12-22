@@ -1,4 +1,4 @@
-import { classes, classArmor, skills, skillNames } from "./characters.ts";
+import { classes, classArmor, skills, skillNames, skillScale } from "./characters.ts";
 import { ailments, pierceRatio, projectile, pulseDamage, reach, splashRules } from "./combat.ts";
 import { description, supportChanges } from "./links.ts";
 import { profile, techniques, type Hero } from "./run.ts";
@@ -88,6 +88,7 @@ export function details(h:Hero, starting = false) {
         <p>Each Critical Strike Rating adds 2 percentage points to critical chance (80% cap) and 1 to accuracy (100% cap).</p>
         <p>Each Fire Damage on gear adds ${((["Ash arc","Coal storm"].includes(skill) ? 2 : 1) + Number(h.links.includes("Cinders")))} base damage${h.links.includes("Cinders") ? " including Cinders" : ""}, before any separate skill bonus.</p>
         ${damageLinks.length > 1 ? "<p>" + damageLinks.join(" and ") + " together add " + damageLinks.length*18 + "% hit damage.</p>" : ""}
+        ${skillScale(skill, h.level) !== 1 ? "<p>Skill scaling · ×" + skillScale(skill, h.level).toFixed(2) + " hit damage at level " + h.level + ", settling at level 15.</p>" : ""}
         ${training ? "<p>Two-handed training · +" + training + " hit damage</p>" : ""}
         ${h.training ? `<p>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " damage" : ""}</p>` : ""}
       </details>

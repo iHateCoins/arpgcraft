@@ -119,7 +119,7 @@ Shop sends normal Worn gear straight to your stash. Select stored equipment to s
 
 After Ember Shaft, the Lower Foundry awaits. Review Guard and fire and lightning resistances before deploying.
 
-After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and replenishes between zones. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
+After Gorath, equip your champion for a first encounter in the Forgotten Mines. Fire, lightning and cold bypass armour. Expand Resistances at the workshop, check the incoming damage types before deploying and open Last battle to see what got through. Ward absorbs damage before life and recharges every two seconds during a fight. Damage over time, secondary hits, dodges, healing and interrupted attacks appear in the combat breakdown.
 
 M19 shares the M18.6–M18.11 browser save. On first launch at the same origin it can copy an existing M14–M18.5 save. Otherwise use the menu to import an M14–M19 JSON backup. Preview progress moves to the corresponding zone and level. A Lower Foundry clear starts at Tarnished Rails. Imported M18.1 battles finish under the previous tuning. M14 fights in progress carry over the surviving champion, enemy health, previous haul and progress into the pack system.
 
@@ -137,4 +137,4 @@ See [the design](M14.md) and [roadmap](ROADMAP.md). Run `node tools/campaign.mjs
 
 ## Archived marketplace prototype
 
-The game began as a marketplace simulation. That code left the main branch in M20.0. The last playable version is the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/tree/85ec5457939c568a9fa44f81a5ef3759b1b25310).
+The game began as a marketplace simulation. That code left the main branch in M19.5. The last playable version is the [M13.1 snapshot](https://github.com/iHateCoins/arpgcraft/tree/85ec5457939c568a9fa44f81a5ef3759b1b25310).

@@ -62,7 +62,7 @@ test("Ward depletes first, fire resistance prevents damage and reports reconcile
   advanceRun(w, 180000);
   const l = w.report.log;
   assert.ok(l.blocked.fire > 0 && l.healed > 0);
-  assert.equal(l.absorbed, 26);
+  assert.ok(l.absorbed > 26, "recharged Ward absorbs more than one full pool");
   assert.equal(
     Object.values(l.damage).reduce((a, b) => a + b),
     w.report.taken,
@@ -153,4 +153,38 @@ test("a cleared Borderlands save reaches the Mines with banked goods intact", ()
   assert.equal(x.latest.dead, true);
   assert.equal(x.latest.lostGold, 37);
   assert.equal(x.gold, 0);
+});
+
+import { wardRecharge } from "../src/combat.ts";
+import { classes, dodgeCap, skillScale } from "../src/characters.ts";
+test("Ward recharges every two seconds up to its maximum, and not without a pool", () => {
+  assert.equal(wardRecharge(0), 0);
+  assert.equal(wardRecharge(8), 1);
+  assert.equal(wardRecharge(200), 6);
+  assert.equal(wardRecharge(200, true), 3);
+  const w = battle("Starfall", 9, [["Ward", 40]]);
+  const max = profile(w.hero).ward;
+  assert.ok(max > 40);
+  w.fight.arena.ward = 10;
+  w.fight.elapsed = 1;
+  advanceRun(w, 1800);
+  assert.equal(w.fight.arena.ward, 10);
+  advanceRun(w, 100);
+  assert.equal(
+    w.fight.arena.ward + w.fight.arena.log.absorbed,
+    10 + wardRecharge(max),
+  );
+});
+test("Dodge never exceeds its cap", () => {
+  const w = battle("Shadow step", 59, [["Dodge", 100]]);
+  w.hero.gear.push({ base: "Forest jerkin", level: 60, mods: [{ stat: "Dodge", value: 100 }] });
+  w.hero.gear[1].mods = [{ stat: "Dodge", value: 100 }];
+  assert.equal(profile(w.hero).dodge, dodgeCap);
+});
+test("skill scaling leaves starting recruits untouched and settles by level 15", () => {
+  assert.equal(Object.keys(classes).length, 6);
+  for (const skill of Object.keys(skills)) {
+    assert.equal(skillScale(skill, 1), 1);
+    assert.equal(skillScale(skill, 15), skillScale(skill, 60));
+  }
 });

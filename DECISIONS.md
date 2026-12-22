@@ -6,6 +6,16 @@
 
 Development builds may invalidate any earlier save or backup. Do not spend development time on backward compatibility, migrations or carrying progress between versions. Historical migration notes describe previous releases only. Saving and loading within a build still matter.
 
+## M19.5 · Balance targets
+
+- Keep all skills within 15 percentage points of each other with every upgrade owned.
+- Aim for a median first campaign clear near attempt 20.
+- Ward recharges 3% every two seconds in combat. Dodge caps at 75%.
+- Tune skills through one hit damage multiplier each, phased in by level 15 so starting recruits keep their full damage.
+- Fire Damage adds at least one hit damage per point.
+- Modifiers that cannot help the wearer are marked and add nothing to Score.
+- Run `npm run balance` after any change that can move combat, drops or prices.
+
 ## M19.3 · Arcane Research
 
 Strict armor fit covers head, body, hands and feet. Knight wears plate, Battlemage chain, Sorcerer and Monk cloth, Rogue and Ranger leather. Keep hand restrictions and universal accessories. Remove partial effectiveness, attribute checks and equip levels from expeditions. Preserve crafting levels and the existing 80% class-filtered draw plus 20% unrestricted draw. Recruitment uses skill-specific support pools. Diamonds indicate skills and circles indicate supports. Color belongs to combat effects.

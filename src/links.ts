@@ -16,7 +16,7 @@ export function description(skill: Skill, support: Support) {
     spec = classes[job];
   const defenses = spec.defenses.map((k) => names[k]).join(" and ");
   const effects = {
-    Aegis: "+8 starting Ward each zone, applied after Ward scaling.",
+    Aegis: "+8 maximum Ward, applied after Ward scaling. Ward returns during fights.",
     Mending: "+1 life recovered every 2s, even without recovery on gear.",
     Surety: "+1 damage per hit. Accuracy reaches 100%.",
     Drive: "+18% hit damage. Strength on gear contributes 50% more to primary damage.",

@@ -58,6 +58,7 @@ import {
   classes,
   skills,
   skillNames,
+  skillScale,
   runCompatible,
   evaluateRun as evaluate,
   roleOf,
@@ -491,7 +492,8 @@ export function profile(h: Hero, gear = h.gear) {
         (1 +
           0.18 *
             h.links.filter((s) => ["Drive", "Depth", "Cinders"].includes(s))
-              .length) +
+              .length) *
+        skillScale(h.skill, h.level) +
         Number(has("Surety")),
     );
   // Speed has diminishing marginal value. Tempo multiplies the final rate.

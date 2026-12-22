@@ -155,6 +155,27 @@ export type Build = {
   level: number;
   gear: Item[];
 };
+// Hit damage multiplier per skill from level 15. Rebalance here first,
+// then run npm run balance.
+// It phases in from level 1, so every recruit opens at full strength.
+export const skillPower: Record<Skill, number> = {
+  Cleave: 1.75,
+  "Ash arc": 1.33,
+  Starfall: 1.63,
+  "Coal storm": 1.09,
+  "Shield bash": 0.91,
+  "Spirit call": 0.77,
+  "Rune cleave": 1.25,
+  "Ember sweep": 0.97,
+  "Piercing shot": 0.86,
+  "Flame volley": 0.81,
+  "Twin strike": 0.7,
+  "Shadow step": 0.5,
+  "Storm palm": 1.51,
+  "Sun wheel": 0.77,
+};
+export const skillScale = (skill: Skill, level: number) =>
+  1 + (skillPower[skill] - 1) * Math.min(1, (level - 1) / 14);
 export const skillNames = Object.keys(skills) as Skill[];
 export const roleOf = (b: Pick<Build, "skill">) => skills[b.skill].role;
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
@@ -186,6 +207,7 @@ export function useful(role: ClassName, stat: Mod["stat"], slot: Slot) {
       return true;
   }
 }
+export const dodgeCap = 0.75;
 export function fittedSlot(slot: Slot) {
   return slot === "shield" || slot === "book" || slot === "quiver"
     ? "offhand"
@@ -269,7 +291,7 @@ export function evaluateRun(b: Build) {
   const ward = ((warded ? v.Ward : 0) + bodyStats.Ward) * boost;
   const dodge = ((agile ? v.Dodge : 0) + bodyStats.Dodge) * boost;
   // Ward absorbs an opening hit. Dodge is expected avoidance rather than a second random roll.
-  const evasion = dodge / (dodge + 25 + b.level);
+  const evasion = Math.min(dodgeCap, dodge / (dodge + 25 + b.level));
   const mitigation = guard + (armored ? 0 : 3);
   // Each point always adds at least one damage, as the modifier text promises.
   const element =
