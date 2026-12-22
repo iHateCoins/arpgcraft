@@ -1473,10 +1473,13 @@ header .notebook {
 
 .socket { background: transparent; border: 1.5px solid #efd59b; box-shadow: none; }
 .socket.active-skill { border-radius: 1px; transform: rotate(45deg); background: #efd59b; margin: 0 6px 0 2px; }
-.gear.armor.Plate { filter:grayscale(.8) brightness(1.28) }
-.gear.armor.Leather { filter:sepia(.75) saturate(1.4) }
-.gear.armor.Chain { filter:grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) }
-.gear.armor.Cloth { filter:grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) }
+/* Remove the atlas backdrop before tinting. Filters replace each other. */
+.gear.armor { --key:url(#cut); --drop:drop-shadow(0 3px 4px #000a) }
+.gear.armor.class-art { --key:url(#ink) }
+.gear.armor.Plate { filter:var(--key) grayscale(.8) brightness(1.28) var(--drop) }
+.gear.armor.Leather { filter:var(--key) sepia(.75) saturate(1.4) var(--drop) }
+.gear.armor.Chain { filter:var(--key) grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) var(--drop) }
+.gear.armor.Cloth { filter:var(--key) grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) var(--drop) }
 
 .ability-guide { display:grid; gap:10px; min-width:0; line-height:1.38; }
 .ability-guide article,.other-links { border:1px solid #866646; border-radius:6px; padding:12px; background:linear-gradient(150deg,#30261d,#181517 60%); }
@@ -1501,3 +1504,10 @@ header .notebook {
 .ability-guide .missing-kit { color:#ffb197; }
 dialog:has(.hire-action) { scroll-padding-bottom:66px; }
 dialog .hire-action { position:sticky; bottom:0; z-index:3; box-shadow:0 0 0 5px #1a1412,0 -7px 14px #100c09aa; }
+
+s, .inert { color:#a08d7c; }
+.inert { display:block; font-style:italic; }
+/* Keep the equip choice in reach while the forge scrolls beneath it. */
+dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
+.equip-bar { position:sticky; bottom:-14px; z-index:3; margin:10px -14px; padding:6px 14px 10px; background:#1a1412; border-top:1px solid #694929; box-shadow:0 -7px 14px #100c09aa; }
+.equip-bar button { margin:4px 0; }

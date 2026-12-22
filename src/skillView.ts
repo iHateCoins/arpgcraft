@@ -6,9 +6,9 @@ import { profile, techniques, type Hero } from "./run.ts";
 type Link = Hero["links"][number];
 const specialty: Record<Hero["skill"],string> = {
   Cleave: "+1 hit damage per 3 Strength on gear.",
-  "Ash arc": "+1 hit damage. Each point of Fire Damage adds 1.35 base damage.",
+  "Ash arc": "+1 hit damage. Each point of Fire Damage adds 2 base damage.",
   Starfall: "+0.45 base damage per Maximum Mana on gear.",
-  "Coal storm": "+1 hit damage. Each point of Fire Damage adds 1.35 base damage.",
+  "Coal storm": "+1 hit damage. Each point of Fire Damage adds 2 base damage.",
   "Shield bash": "+1 base damage per Armour.",
   "Spirit call": "+1 hit damage and +0.6 base damage per Maximum Life on gear.",
   "Rune cleave": "+1 hit damage per 3 Ward before zone scaling and Aegis.",
@@ -86,7 +86,7 @@ export function details(h:Hero, starting = false) {
         <p>Reach · ${range} units${v.armed ? " · " + (v.interval/10).toFixed(3) + "s between attempts" : ""}</p>
         <p>Uses count attempts per second while in range. Direct DPS averages misses and double-damage critical hits against one target. It excludes travel, extra targets, ripostes and damage over time.</p>
         <p>Each Critical Strike Rating adds 2 percentage points to critical chance (80% cap) and 1 to accuracy (100% cap).</p>
-        <p>Each Fire Damage on gear adds ${((["Ash arc","Coal storm"].includes(skill) ? 1.35 : .35) + Number(h.links.includes("Cinders"))).toFixed(2)} base damage${h.links.includes("Cinders") ? " including Cinders" : ""}, before any separate skill bonus.</p>
+        <p>Each Fire Damage on gear adds ${((["Ash arc","Coal storm"].includes(skill) ? 2 : 1) + Number(h.links.includes("Cinders")))} base damage${h.links.includes("Cinders") ? " including Cinders" : ""}, before any separate skill bonus.</p>
         ${damageLinks.length > 1 ? "<p>" + damageLinks.join(" and ") + " together add " + damageLinks.length*18 + "% hit damage.</p>" : ""}
         ${training ? "<p>Two-handed training · +" + training + " hit damage</p>" : ""}
         ${h.training ? `<p>Reinforced lining · +${v.lining} life${v.edge ? " · Honed edge +" + v.edge + " damage" : ""}</p>` : ""}

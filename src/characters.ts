@@ -7,6 +7,7 @@ import {
   type Slot,
   type Base,
   type Item,
+  type Mod,
 } from "./items.ts";
 export const classes = {
   Knight: {
@@ -166,6 +167,25 @@ export function runCompatible(role: ClassName, base: Base) {
   const slot = catalogue[base].slot;
   return !hands.has(slot) || classes[role].hands.some((h) => h === slot);
 }
+// Whether a rolled modifier can ever change this class's combat numbers.
+// Body armor adds its own defense to any class that can wear it.
+export function useful(role: ClassName, stat: Mod["stat"], slot: Slot) {
+  const { primary, defenses } = classes[role];
+  switch (stat) {
+    case "Might":
+    case "Focus":
+    case "Dexterity":
+      return primary.some((s) => s === stat);
+    case "Guard":
+    case "Ward":
+    case "Dodge":
+      return slot === "body" || defenses.some((s) => s === stat);
+    case "Mana":
+      return defenses.some((s) => s === "Ward");
+    default:
+      return true;
+  }
+}
 export function fittedSlot(slot: Slot) {
   return slot === "shield" || slot === "book" || slot === "quiver"
     ? "offhand"
@@ -231,7 +251,7 @@ export function evaluateRun(b: Build) {
       )
         bodyStats[m.stat] += value;
       else v[m.stat] += value;
-      power += m.value;
+      if (useful(role, m.stat, d.slot)) power += m.value;
     }
     strengthOfGear += power;
   }
@@ -251,9 +271,10 @@ export function evaluateRun(b: Build) {
   // Ward absorbs an opening hit. Dodge is expected avoidance rather than a second random roll.
   const evasion = dodge / (dodge + 25 + b.level);
   const mitigation = guard + (armored ? 0 : 3);
+  // Each point always adds at least one damage, as the modifier text promises.
   const element =
     v.Ember *
-    (0.35 +
+    (1 +
       has("Cinders") +
       Number(b.skill === "Ash arc" || b.skill === "Coal storm"));
   const primary =

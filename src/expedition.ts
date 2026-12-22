@@ -66,7 +66,7 @@ import {
   type Keepsake,
   type Workshop,
 } from "./run.ts";
-import { classes, classArmor, runCompatible } from "./characters.ts";
+import { classes, classArmor, runCompatible, useful } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
@@ -296,7 +296,16 @@ function properties(it: Piece) {
         : "None";
   return `<div class="base-info grade${b.grade}"><small>Base properties · Item level ${it.level}${b.style ? " · " + b.style + " armor" : ""}</small><b>${values.join(" · ") || "No innate combat bonus"}</b><small>Implicit · Fixed</small>${implicit}</div>`;
 }
-const mods = (it: Piece) => it.mods.map((m) => bonus(m)).join(" · ");
+// Flag rolls that do nothing for the living champion.
+const inert = (it: Piece, m: Piece["mods"][number]) =>
+  !!w.hero &&
+  !it.unique &&
+  runCompatible(role(w.hero), it.base) &&
+  !useful(role(w.hero), m.stat, catalogue[it.base].slot);
+const mods = (it: Piece) =>
+  it.mods
+    .map((m) => (inert(it, m) ? `<s>${bonus(m)}</s>` : bonus(m)))
+    .join(" · ");
 function gearArt(it: Piece) {
   const grade = foundation(it).grade;
   return grade
@@ -455,6 +464,26 @@ function modal(text: string, closeLabel = "Close") {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
+// Lead with what can be used now. Fold away everything still to be found.
+function forge(it: Piece) {
+  if (it.unique) return '<p class="tip">Unique · Fixed modifiers</p>';
+  const uses = [
+    ...orbs.flatMap((o, i) =>
+      accepts(it, o)
+        ? [{ own: w.stock[i], name: o.name, html: btn("cast " + it.id + " " + i, orbIcon(o.id) + `<span>${o.name} × ${w.stock[i]}<small>${o.effect}</small></span>`, "item") }]
+        : [],
+    ),
+    ...materials.flatMap((m, i) =>
+      eligible(it, i)
+        ? [{ own: w.materials[i], name: m.name, html: btn("temper " + it.id + " " + i, m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small>") }]
+        : [],
+    ),
+  ];
+  const ready = uses.filter((u) => u.own),
+    later = uses.filter((u) => !u.own);
+  return `<h3>Forge</h3><div class="glyphs">${ready.map((u) => u.html).join("")}</div>
+ <p class="tip">${ready.length ? "Tap a material to apply it." : "Nothing you own can change this item."}</p>${later.length ? `<details class="forge-help"><summary>Also works with · ${later.length}</summary><p>${later.map((u) => u.name).join(" · ")}</p></details>` : ""}`;
+}
 function inspect(id: number, message = "") {
   const h = w.hero!,
     it = [...w.stash, ...w.overflow, ...h.gear].find((it) => it.id === id)!;
@@ -470,8 +499,8 @@ function inspect(id: number, message = "") {
   const before = profile(h)!;
   if (message && !before.armed)
     message += " · Check required weapons and storage.";
-  const actions = wearing
-    ? btn("remove " + id, "Move to stash")
+  const swaps = wearing
+    ? ""
     : choices
         .map((g) => {
           const v = preview(w, id, g?.id);
@@ -510,16 +539,18 @@ function inspect(id: number, message = "") {
             "primary",
           );
         })
-        .join("") ||
-      `<p>${role(h)} equipment · ${classes[role(h)].weapons} and ${classArmor[role(h)]} armor.</p>`;
+        .join("");
+  const actions = wearing
+    ? btn("remove " + id, "Move to stash")
+    : swaps
+      ? `<div class="equip-bar">${swaps}</div>`
+      : `<p>${role(h)} equipment · ${classes[role(h)].weapons} and ${classArmor[role(h)]} armor.</p>`;
   modal(`<div class="anvil">${gearArt(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
- <div class="aside">${flavor(it)}</div>${properties(it)}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3><p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier).join("<br>") || "No modifiers"}</p>
+ <div class="aside">${flavor(it)}</div>${properties(it)}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3><p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier + (inert(it, m) ? `<small class="inert">No effect for ${role(h)}s</small>` : "")).join("<br>") || "No modifiers"}</p>
  <small>${fit ? "Usable" : "Unusable by " + role(h)}${it.starter ? " · Starter · No resale" : ""}</small>
  ${message ? '<p class="result">' + message + "</p>" : ""}
  <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
- <h3>Forge</h3><div class="glyphs">${orbs.map((o, i) => (accepts(it, o) ? btn("cast " + id + " " + i, orbIcon(o.id) + `<span>${o.name} × ${w.stock[i]}<small>${o.effect}</small></span>`, "item", !w.stock[i]) : "")).join("")}</div>
- ${materials.map((m, i) => (eligible(it, i) ? btn("temper " + id + " " + i, m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small>", "", !w.materials[i]) : "")).join("")}
- <p class="tip">${it.unique ? "Unique · Fixed modifiers" : "Tap a material to apply it."}</p>${actions}
+ ${forge(it)}${actions}
  ${!wearing && it.starter && profile(h)?.armed ? btn("discard " + id, "Discard spare starter…") : ""}
  ${!wearing && value(it) ? `<div class="pair">${btn("sell " + id, "Sell for " + cost(value(it)))}${btn("break " + id, "Dismantle")}</div>` : ""}`);
 }
