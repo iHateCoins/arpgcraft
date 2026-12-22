@@ -1,3 +1,7 @@
+# M20.1 · Default salvage
+
+With the new default filter, npm run balance passed both targets. Across 120 workshops the median first victory came on attempt 21. With 200 fully upgraded trials per skill, win rates ranged from 13.5% to 27.5%, a 14 point spread. Monitor this spread in larger samples. Previous results below use the M20 filter.
+
 # M20 · Campaign balance
 
 Normal difficulty passed both targets. The expanded check used 300 fresh workshops and 400 fully upgraded attempts per skill.

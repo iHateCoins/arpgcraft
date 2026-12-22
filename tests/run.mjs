@@ -96,7 +96,9 @@ test("mid-fight reload preserves fractional ticks and outcome, gear locks, depos
   assert.equal(x.zone, 2);
   assert.equal(x.hero.level, 3);
   assert.equal(x.gold, x.report.gold);
-  assert.equal(x.stash.length, x.report.items.length);
+  assert.equal(x.stash.length, x.report.receipts.filter(row => row.action === "Keep").length);
+  assert.equal(x.report.receipts.length, x.report.items.length);
+  assert.ok(x.report.receipts.some(row => row.action === "Dismantle"));
   assert.equal(r.deploy(x), false);
   delete x.report;
   const y = restore(x);

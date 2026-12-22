@@ -38,13 +38,22 @@ export const blank = (): Rule => ({
   count: 0,
   enabled: true,
 });
-// New workshops clear out plain gear that the champion can never wear.
+// Explicit rarities keep each action independently editable.
 export const starterRule = (): Rule => ({
   ...blank(),
   action: "Sell",
   quality: "Normal",
   fit: "Unusable",
 });
+export const starterRules = (): Rule[] => [
+  starterRule(),
+  { ...blank(), action: "Dismantle", quality: "Magic", fit: "Unusable" },
+  { ...blank(), action: "Dismantle", quality: "Rare", fit: "Unusable" },
+];
+export const canAddDismantle = (rules: Rule[]) =>
+  rules.length === 1 && Object.entries(starterRule()).every(
+    ([key, value]) => rules[0][key as keyof Rule] === value,
+  );
 export const materials = [
   {
     name: "Cinder Salt",

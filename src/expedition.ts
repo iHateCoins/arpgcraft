@@ -40,7 +40,7 @@ import {
   discardStarter,
 } from "./run.ts";
 import { panel, editor, readEditor, previewRules } from "./rules.ts";
-import { eligible, materials, starterRule, type Receipt } from "./loot.ts";
+import { eligible, materials, starterRules, canAddDismantle, type Receipt } from "./loot.ts";
 import { equipmentSlots, slotNames } from "./equipment.ts";
 import { families, type Slot, starters } from "./items.ts";
 import { purchase, dismantle, temper } from "./run.ts";
@@ -768,7 +768,7 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M20 · Forks in the road</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M20.1 · Forks in the road</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -905,7 +905,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M20.json";
+    a.download = "Last-Artificer-M20.1.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -953,7 +953,9 @@ document.addEventListener("click", (e) => {
         return;
       }
       w.rules[n] = rule;
-    } else if (a === "rules-starter") w.rules.push(starterRule());
+    } else if (a === "rules-starter" && !w.rules.length) w.rules = starterRules();
+    else if (a === "rules-dismantle" && canAddDismantle(w.rules))
+      w.rules.push(...starterRules().slice(1));
     else if (a === "rules-delete") w.rules.splice(n, 1);
     else if (a === "rules-toggle") w.filters = !w.filters;
     else if (a === "rules-switch") r.enabled = !r.enabled;

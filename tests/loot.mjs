@@ -275,15 +275,27 @@ test("automatic dismantling credits exactly the recovered glyphs and leaves comb
   assert.deepEqual(w.recent, other.recent);
 });
 import { improvement, profile, equip } from "../src/run.ts";
-import { starterRule, validReceipts } from "../src/loot.ts";
-test("new workshops sell only plain gear the champion can never wear", () => {
+import { starterRule, starterRules, canAddDismantle, validReceipts } from "../src/loot.ts";
+test("default rules sell unusable Normal gear and dismantle unusable Magic and Rare gear", () => {
   const w = startRun(77);
-  assert.deepEqual(w.rules, [starterRule()]);
-  assert.ok(validRule(w.rules[0]));
+  assert.deepEqual(w.rules, starterRules());
+  assert.ok(w.rules.every(validRule));
+  assert.ok(canAddDismantle([starterRule()]));
+  assert.ok(!canAddDismantle([{...starterRule(),enabled:false}]));
+  assert.ok(!canAddDismantle(w.rules));
   const roll = [{ stat: "Life", value: 2, tier: 10 }];
   const act = (it) => decision(it, "Ranger", w.rules);
   assert.equal(act({ base: "Greathelm", mods: [] }), "Sell");
-  assert.equal(act({ base: "Greathelm", mods: roll }), "Keep");
+  assert.equal(act({ base: "Greathelm", mods: roll }), "Dismantle");
+  const axe = { base: "Spirit battle axe", mods: roll };
+  assert.equal(act(axe), "Dismantle");
+  assert.equal(act({ ...axe, rare: true }), "Dismantle");
+  assert.equal(act({ ...axe, unique: relicName }), "Keep");
+  assert.equal(act({ ...axe, starter: true }), "Keep");
+  assert.equal(act({ base: "Hunter hood", mods: roll, rare: true }), "Keep");
+  w.rules[1].enabled = false;
+  assert.equal(act(axe), "Keep");
+  assert.equal(act({ ...axe, rare: true }), "Dismantle");
   assert.equal(act({ base: "Hunter hood", mods: [] }), "Keep");
   assert.equal(act({ base: "Copper ring", mods: [] }), "Keep");
   assert.equal(act({ base: "Copper ring", mods: roll, unique: relicName }), "Keep");
@@ -319,4 +331,28 @@ test("haul arrows mark real upgrades, never sold or dead finds, and survive relo
   w.stash.push(life);
   assert.ok(equip(w, life.id));
   assert.ok(profile(w.hero).hp > before);
+});
+test("a Ranger dismantles a newly found magic Worn Spirit Axe only on successful return", () => {
+  let w;
+  for (let i = 1; i <= 100; i++) {
+    w = startRun(i * 9824181);
+    const pick = w.offers.findIndex(h => role(h) === "Ranger");
+    if (pick >= 0 && recruit(w, pick)) break;
+  }
+  assert.equal(role(w.hero), "Ranger");
+  assert.ok(deploy(w));
+  w.fight.arena.ward = 100000;
+  w.fight.items.push({
+    base: "Spirit battle axe", level: 1, id: ++w.serial, spent: 0,
+    mods: [{stat:"Life", value:2, tier:10}],
+  });
+  const paused = structuredClone(w);
+  paused.filters = false;
+  for (const state of [w, paused]) {
+    advanceRun(state, 600000);
+    const row = state.report.receipts[0];
+    assert.equal(row.quality, "Magic");
+    assert.equal(row.action, state.filters ? "Dismantle" : "Keep");
+    assert.equal(state.stash.some(it => it.base === "Spirit battle axe"), !state.filters);
+  }
 });

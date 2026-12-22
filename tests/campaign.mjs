@@ -69,6 +69,7 @@ test("preview saves map to the same destination once with workshop and links int
 test("boss loot, six regional materials, full storage and final victory survive reload", () => {
   for (let i = 0; i < 6; i++) {
     const w = town(i * 10 + 9);
+    w.filters = false; // Exercise overflow for every drop.
     w.gold = 300;
     while (r.purchase(w, "Copper ring")) {}
     assert.ok(r.deploy(w));

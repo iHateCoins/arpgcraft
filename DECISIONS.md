@@ -1,5 +1,9 @@
 # Design decisions
 
+## M20.1 · Loot filter
+
+New workshops sell unusable Normal gear and dismantle unusable Magic and Rare gear on successful return. Uniques and starter gear stay protected. Each rarity has its own editable rule. Workshops with only the default Normal sale rule can add both dismantle rules in Loot filter. Existing stash items stay untouched.
+
 ## M20 · Branching campaign
 
 Each region has a fixed opening, four choices between two paths, then a boss. Both routes display their rewards and enemy damage before departure. Selection locks during combat. A clear advances one stop regardless of route. See [ROUTES.md](ROUTES.md).

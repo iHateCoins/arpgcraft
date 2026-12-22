@@ -1,5 +1,9 @@
 # The Last Artificer
 
+## M20.1 · Loot filter
+
+New workshops sell unusable Normal gear and dismantle unusable Magic and Rare gear on successful return. Uniques and starter gear stay protected. Each rarity has its own editable rule. Workshops with only the default Normal sale rule can add both dismantle rules in Loot filter. Existing stash items stay untouched.
+
 ## M20 · Forks in the road
 
 The six regions now have 36 stops. Open Campaign to scout ahead. At each fork, tap a route to compare threats, defenses and rewards before deploying. Forge camp grants one free magic or rare reroll until you leave. Elite guarantees a rare item and an advanced glyph on victory.
@@ -10,7 +14,7 @@ M20 starts a fresh workshop in its own browser storage. For the simulations and 
 
 All 14 skills now finish close together, and the first campaign clear should take around 20 attempts. Ward recharges during fights and Dodge stops at 75%. Bosses after Gorath are tougher. See [BALANCE.md](BALANCE.md) and run `npm run balance` after tuning changes.
 
-Struck-through modifiers do nothing for your champion's class and no longer raise Score. Each point of Fire Damage adds at least one hit damage. The forge lists only what you own, and Equip stays in view. Returning champions show upgrades first with an estimated gain. New workshops start with one loot rule that sells normal gear your champion cannot wear.
+Struck-through modifiers do nothing for your champion's class and no longer raise Score. Each point of Fire Damage adds at least one hit damage. The forge lists only what you own, and Equip stays in view. Returning champions show upgrades first with an estimated gain.
 
 Crafting, hits, critical strikes and finds have sound. Turn it off under Menu → Sound.
 
