@@ -1075,6 +1075,12 @@ export function readRun(raw: string): Workshop {
   if (f) {
     if (f.classic !== undefined && typeof f.classic !== "boolean")
       throw Error("Invalid encounter");
+    if (f.arena && !f.arena.wounds) {
+      // A fight begun before M21 can hold enemies tougher than today's.
+      const { hp } = activeZone(w);
+      f.foe = Math.min(f.foe, hp);
+      for (const e of f.arena.enemies ?? []) e.hp = Math.min(e.hp, hp);
+    }
     if (f.arena) {
       f.arena.wounds ??= { fire: 0, physical: 0 };
       f.arena.wounded ??= { fire: 0, physical: 0 };
