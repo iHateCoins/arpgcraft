@@ -13,6 +13,7 @@ TypeScript and Vite. No runtime dependencies. Node tests import the same engine 
 | Discoveries and achievements | `src/journal.ts`, `src/pages.ts` |
 | Screens, saving and timers | `src/expedition.ts` |
 | Partial views | `src/journalView.ts`, `src/rules.ts`, `src/side.ts`, `src/skillView.ts`, `src/treeView.ts`, `src/projectiles.ts`, `src/art.ts` |
+| Synthesized effects | `src/sound.ts` |
 
 The engine never reads the clock, the DOM or storage. `advanceRun` receives active time from the interface. Two seeded streams live in the saved workshop: `seed` for combat, crafting and recruits, and `lootSeed` for drops. Adding a draw to either stream changes every later result for the same seed.
 

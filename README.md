@@ -1,5 +1,13 @@
 # The Last Artificer
 
+## M19.5 · Balance, clarity and sound
+
+All 14 skills now finish close together, and the first campaign clear should take around 20 attempts. Ward recharges during fights and Dodge stops at 75%. Bosses after Gorath are tougher. See [BALANCE.md](BALANCE.md) and run `npm run balance` after tuning changes.
+
+Struck-through modifiers do nothing for your champion's class and no longer raise Score. Each point of Fire Damage adds at least one hit damage. The forge lists only what you own, and Equip stays in view. Returning champions show upgrades first with an estimated gain. New workshops start with one loot rule that sells normal gear your champion cannot wear.
+
+Crafting, hits, critical strikes and finds have sound. Turn it off under Menu → Sound.
+
 ## M19.4 · Skills and supports
 
 Inspect a recruit or tap the skill link in the workshop or during a fight. The skill card shows hit values, critical damage, expected direct DPS, range, secondary hits and ailments. Expand Damage and timing for scaling and caps. Each support shows its contribution with all other links held constant. Expand Compatible skills or Other compatible supports to plan future recruitment.

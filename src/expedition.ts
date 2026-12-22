@@ -74,6 +74,7 @@ import { equipmentIcon, orbIcon } from "./art.ts";
 import { creature, sprite, battlefield, enemyLeft } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
+import { play, soundOn, toggleSound, wake } from "./sound.ts";
 const key = "artificer-run/6.3";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
@@ -689,6 +690,7 @@ function pop(id: string, n: number) {
     w.fight!.elapsed - w.fight!.arena.criticalAt < 2;
   el.classList.toggle("critical", critical);
   el.textContent = (critical ? "Crit! " : "−") + n;
+  play(id === "hurt" ? "hurt" : critical ? "crit" : "hit");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (id === "hit") {
     document.querySelector(".fighter .strike")!.animate(
@@ -733,10 +735,12 @@ function tick(now: number) {
 
   const t = f.elapsed,
     d = f.dealt,
-    h = f.taken;
+    h = f.taken,
+    found = f.items.length + f.glyphs.length;
   advanceRun(w, Math.min(now - last, 250));
   last = now;
   if (!w.fight) {
+    if (!w.report?.dead) play("haul");
     save();
     screen();
     window.scrollTo(0, 0);
@@ -744,6 +748,7 @@ function tick(now: number) {
   }
   if (t !== f.elapsed) {
     update();
+    if (f.items.length + f.glyphs.length > found) play("drop");
     pop("hit", f.dealt - d);
     pop("hurt", f.taken - h);
     if (Math.floor(t / 10) !== Math.floor(f.elapsed / 10)) save();
@@ -751,13 +756,14 @@ function tick(now: number) {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M19.4 · Skills and supports</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M19.5 · Balance, clarity and sound</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("journal", "Artificer’s Journal") +
+      btn("sound", "Sound · " + (soundOn() ? "On" : "Off")) +
       btn("export", "Export backup") +
       btn("import", "Import workshop backup") +
       btn("reload", "Reload saved game") +
@@ -770,6 +776,7 @@ dialog.addEventListener("change", () => {
 document.addEventListener("click", (e) => {
   const act = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!act) return;
+  wake();
   const [a, b, c] = act.split(" "),
     n = Number(b),
     m = Number(c);
@@ -852,6 +859,10 @@ document.addEventListener("click", (e) => {
   if (a === "rotate") rotate(w, n);
   if (a === "latest" && w.latest) return modal(summary(w.latest));
   if (a === "menu") return menu();
+  if (a === "sound") {
+    toggleSound();
+    return menu();
+  }
   if (a === "hall")
     return modal(
       "<h2>Hall of Remembrance</h2>" +
@@ -878,7 +889,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M19.4.json";
+    a.download = "Last-Artificer-M19.5.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -961,6 +972,7 @@ document.addEventListener("click", (e) => {
   if (a === "temper") {
     const before = w.materials[m];
     const ok = temper(w, n, m);
+    play(ok ? "craft" : "refuse");
     save();
     screen();
     return inspect(
@@ -1011,6 +1023,8 @@ document.addEventListener("click", (e) => {
   if (a === "cast") {
     const before = w.stock[m];
     const ok = craft(w, n, m);
+    const made = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === n);
+    play(!ok ? "refuse" : made?.rare ? "rare" : "craft");
 
     save();
     screen();
