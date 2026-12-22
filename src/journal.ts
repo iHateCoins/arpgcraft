@@ -78,7 +78,7 @@ export function observe(w: Workshop, f: Fight, dead: boolean, hp: number) {
   count(w, "found", f.items.length);
   count(w, "glyph", f.glyphs.length);
   for (const it of f.items) {
-    if (it.unique) count(w, "relic" + relics.indexOf(it.unique));
+    if (it.unique && relics.includes(it.unique)) count(w, "relic" + relics.indexOf(it.unique));
     if (it.rare) count(w, "rare");
   }
 }

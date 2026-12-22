@@ -1,7 +1,7 @@
 import { earned, type Journal } from "./journal.ts";
 import { pages, sections, makes, type Page } from "./pages.ts";
 import type { Piece } from "./run.ts";
-import { relics } from "./loot.ts";
+import { relics, uniqueText } from "./loot.ts";
 const button = (action: string, label: string, style = "") =>
   `<button class="${style}" data-act="${action}">${label}</button>`;
 const meter = (n: number, total: number) =>
@@ -229,6 +229,10 @@ export function dossier(name: string, skill: string, draft: number) {
   return `<div class="dossier"><small>Age ${23 + ((seed >>> 9) % 37)} · ${job} · ${charge}</small>${truth}<div class="aside">“${quote}”</div></div>`;
 }
 export function flavor(it: Piece) {
+  if (it.unique && uniqueText(it.unique))
+    return it.unique === "Packbreaker"
+      ? "The buckle carries eleven notches. The twelfth was cut by someone in a hurry."
+      : "A chip of the first cairn, set in glass. It hums when stone is near.";
   if (it.unique)
     return (
       pages.find((p) => p.key === "relic" + relics.indexOf(it.unique!))?.body ??

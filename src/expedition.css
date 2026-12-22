@@ -494,7 +494,7 @@ canvas {
   border-bottom: 1px dotted #ae8956;
   background: none;
   box-shadow: none;
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
   font-size: 14px;
   color: var(--gold);
@@ -574,7 +574,7 @@ canvas {
   border: 0;
   box-shadow: none;
   margin: 0;
-  min-height: 38px;
+  min-height: 44px;
 }
 .destination {
   margin-top: 2px;
@@ -1478,8 +1478,8 @@ header .notebook {
 .gear.armor.class-art { --key:url(#ink) }
 .gear.armor.Plate { filter:var(--key) grayscale(.8) brightness(1.28) var(--drop) }
 .gear.armor.Leather { filter:var(--key) sepia(.75) saturate(1.4) var(--drop) }
-.gear.armor.Chain { filter:var(--key) grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) var(--drop) }
-.gear.armor.Cloth { filter:var(--key) grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) var(--drop) }
+.gear.armor.Chain { filter:var(--key) grayscale(1) sepia(.5) hue-rotate(155deg) brightness(1.1) var(--drop) !important }
+.gear.armor.Cloth { filter:var(--key) grayscale(.9) sepia(.7) hue-rotate(222deg) brightness(1.3) var(--drop) !important }
 
 .ability-guide { display:grid; gap:10px; min-width:0; line-height:1.38; }
 .ability-guide article,.other-links { border:1px solid #866646; border-radius:6px; padding:12px; background:linear-gradient(150deg,#30261d,#181517 60%); }
@@ -1536,3 +1536,29 @@ dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
 .batch-review {max-height:42svh;overflow:auto;overscroll-behavior:contain;text-align:left}
 .batch-review > div {padding:9px 4px;border-top:1px solid var(--line);font-size:14px}
 .batch-review small {display:block}
+
+/* Accessory varieties share one picture. */
+.gear.hue-Resolve { filter:hue-rotate(80deg) saturate(1.5) brightness(1.05) !important }
+.gear.hue-Haste { filter:hue-rotate(165deg) saturate(1.6) brightness(1.1) !important }
+.gear.hue-FireRes, .gear.hue-Ember { filter:hue-rotate(-28deg) saturate(2.6) brightness(1.05) !important }
+.gear.g11.hue-Life { filter:grayscale(.75) brightness(1.15) !important }
+.gear.g12.hue-Precision { filter:grayscale(.2) brightness(1.55) !important }
+.trait { text-align:left; font-size:14px; line-height:1.4; margin:9px 0; padding:9px 11px; background:#2a1a14; border-left:2px solid #d9824a; color:#f3dcc4 }
+.trait b { display:block; color:#ffb67d }
+.carried { display:inline-block; border-radius:7px }
+.carried.Rare { box-shadow:0 0 9px #ffcf5a, inset 0 0 6px #ffcf5a88 }
+.carried.Unique { box-shadow:0 0 12px #ff7a35, inset 0 0 8px #ff7a35aa }
+.reveal { --glow:#ffcf5a; position:relative; display:flex; gap:13px; align-items:center; text-align:left; overflow:hidden;
+  margin:10px 0; padding:12px; border:1px solid var(--glow); border-radius:9px; background:radial-gradient(circle at 12% 50%,#5d4417,#1a1412 68%); color:var(--light) }
+.reveal.Unique { --glow:#ff8a45; background:radial-gradient(circle at 12% 50%,#6d2c10,#1a1210 72%) }
+.reveal b { display:block; color:var(--glow); font-size:17px }
+.reveal .gain { color:#a9dfa0; font-size:14px }
+.reveal p { margin:3px 0; font-size:14px }
+.reveal small { display:block }
+.reveal-art { flex:none; filter:drop-shadow(0 0 9px var(--glow)) }
+@media (prefers-reduced-motion:no-preference) {
+  .reveal { animation:unveil .55s cubic-bezier(.2,.8,.3,1.1) var(--wait) both }
+  .reveal:after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(105deg,transparent 35%,#fff6d888 50%,transparent 65%); animation:sheen .9s ease-out calc(var(--wait) + .3s) both }
+  @keyframes unveil { from { opacity:0; transform:scale(.9) } }
+  @keyframes sheen { from { transform:translateX(-100%) } to { transform:translateX(100%) } }
+}

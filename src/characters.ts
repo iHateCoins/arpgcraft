@@ -54,85 +54,85 @@ export const skills = {
     color: "red",
     role: "Knight",
     archetype: "Ravager",
-    options: ["Drive", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Drive", "Keen", "Tempo", "Rend", "Sunder", "Aegis", "Mending", "Surety"],
   },
   "Ash arc": {
     color: "green",
     role: "Knight",
     archetype: "Duelist",
-    options: ["Cinders", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Cinders", "Keen", "Tempo", "Sunder", "Aegis", "Mending", "Surety"],
   },
   Starfall: {
     color: "blue",
     role: "Sorcerer",
     archetype: "Seer",
-    options: ["Depth", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
+    options: ["Depth", "Tempo", "Keen", "Rime", "Aegis", "Mending", "Surety"],
   },
   "Coal storm": {
     color: "red",
     role: "Sorcerer",
     archetype: "Kindler",
-    options: ["Depth", "Cinders", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Depth", "Cinders", "Tempo", "Sunder", "Aegis", "Mending", "Surety"],
   },
   "Shield bash": {
     color: "red",
     role: "Knight",
     archetype: "Warden",
-    options: ["Drive", "Bulwark", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Drive", "Bulwark", "Tempo", "Sunder", "Rend", "Aegis", "Mending", "Surety"],
   },
   "Spirit call": {
     color: "blue",
     role: "Sorcerer",
     archetype: "Binder",
-    options: ["Depth", "Bulwark", "Cinders", "Aegis", "Mending", "Surety"],
+    options: ["Depth", "Bulwark", "Cinders", "Rime", "Aegis", "Mending", "Surety"],
   },
   "Rune cleave": {
     role: "Battlemage",
     color: "red",
     archetype: "Runebreaker",
-    options: ["Drive", "Depth", "Keen", "Aegis", "Mending", "Surety"],
+    options: ["Drive", "Depth", "Keen", "Rend", "Aegis", "Mending", "Surety"],
   },
   "Ember sweep": {
     role: "Battlemage",
     color: "blue",
     archetype: "Emberguard",
-    options: ["Cinders", "Bulwark", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Cinders", "Bulwark", "Tempo", "Sunder", "Aegis", "Mending", "Surety"],
   },
   "Piercing shot": {
     role: "Ranger",
     color: "green",
     archetype: "Marksman",
-    options: ["Keen", "Tempo", "Bulwark", "Aegis", "Mending", "Surety"],
+    options: ["Keen", "Tempo", "Bulwark", "Rend", "Sunder", "Aegis", "Mending", "Surety"],
   },
   "Flame volley": {
     role: "Ranger",
     color: "green",
     archetype: "Firebrand",
-    options: ["Cinders", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
+    options: ["Cinders", "Tempo", "Keen", "Sunder", "Aegis", "Mending", "Surety"],
   },
   "Twin strike": {
     role: "Rogue",
     color: "green",
     archetype: "Cutthroat",
-    options: ["Drive", "Keen", "Tempo", "Aegis", "Mending", "Surety"],
+    options: ["Drive", "Keen", "Tempo", "Rend", "Aegis", "Mending", "Surety"],
   },
   "Shadow step": {
     role: "Rogue",
     color: "green",
     archetype: "Shade",
-    options: ["Bulwark", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
+    options: ["Bulwark", "Tempo", "Keen", "Rend", "Aegis", "Mending", "Surety"],
   },
   "Storm palm": {
     role: "Monk",
     color: "blue",
     archetype: "Tempest",
-    options: ["Depth", "Tempo", "Keen", "Aegis", "Mending", "Surety"],
+    options: ["Depth", "Tempo", "Keen", "Rime", "Aegis", "Mending", "Surety"],
   },
   "Sun wheel": {
     role: "Monk",
     color: "green",
     archetype: "Dawnkeeper",
-    options: ["Bulwark", "Cinders", "Depth", "Aegis", "Mending", "Surety"],
+    options: ["Bulwark", "Cinders", "Depth", "Sunder", "Aegis", "Mending", "Surety"],
   },
 } as const;
 export const supports = {
@@ -145,6 +145,9 @@ export const supports = {
   Aegis: "blue",
   Mending: "green",
   Surety: "red",
+  Rend: "red",
+  Rime: "blue",
+  Sunder: "red",
 } as const;
 type Skill = keyof typeof skills;
 type Support = keyof typeof supports;
@@ -162,7 +165,7 @@ export const skillPower: Record<Skill, number> = {
   Cleave: 1.88,
   "Ash arc": 1.52,
   Starfall: 1.63,
-  "Coal storm": 1.09,
+  "Coal storm": 1.14,
   "Shield bash": 0.91,
   "Spirit call": 0.77,
   "Rune cleave": 1.25,
@@ -170,12 +173,19 @@ export const skillPower: Record<Skill, number> = {
   "Piercing shot": 0.86,
   "Flame volley": 0.81,
   "Twin strike": 0.7,
-  "Shadow step": 0.44,
+  "Shadow step": 0.42,
   "Storm palm": 1.51,
   "Sun wheel": 0.84,
 };
 export const skillScale = (skill: Skill, level: number) =>
   skillPower[skill] < 1 ? skillPower[skill] : 1 + (skillPower[skill] - 1) * Math.min(1, (level - 1) / 14);
+// Light armor pays off later in a run. Extra life carries those classes through the first acts
+// and fades out by level 21.
+export const openingLife: Record<ClassName, number> = {
+  Knight: 0, Battlemage: 14, Ranger: 21, Rogue: 30, Monk: 26, Sorcerer: 32,
+};
+export const opening = (role: ClassName, level: number) =>
+  Math.round(openingLife[role] * Math.min(1, Math.max(0, (21 - level) / 11)));
 export const skillNames = Object.keys(skills) as Skill[];
 export const roleOf = (b: Pick<Build, "skill">) => skills[b.skill].role;
 const hands = new Set<Slot>(classNames.flatMap((n) => [...classes[n].hands]));
@@ -265,7 +275,8 @@ export function evaluateRun(b: Build) {
     let power = base.damage + base.rating;
     quantity += base.quantity;
     find += base.find;
-    for (const m of base.implicit ? [base.implicit, ...item.mods] : item.mods) {
+    for (const m of [base.innate, base.implicit, ...item.mods]) {
+      if (!m) continue;
       const value = m.stat.endsWith("Res") ? resistValue(m.value) : m.value;
       if (
         body &&

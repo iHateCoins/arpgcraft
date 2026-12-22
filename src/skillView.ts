@@ -23,7 +23,7 @@ const specialty: Record<Hero["skill"],string> = {
 const purpose: Record<Link,string> = {
   Aegis:"Defense · Ward", Bulwark:"Defense · Life", Mending:"Recovery · Life",
   Surety:"Accuracy · Damage", Keen:"Critical strikes", Drive:"Damage · Strength",
-  Cinders:"Fire · Burn", Depth:"Damage · Mana", Tempo:"Speed",
+  Cinders:"Fire · Burn", Rend:"Physical · Bleeding", Rime:"Cold · Chill", Sunder:"Damage · Plating", Depth:"Damage · Mana", Tempo:"Speed",
 };
 const percent = (x:number) => Math.round(x * 100) + "%";
 const metric = (key:string, value:string|number) =>

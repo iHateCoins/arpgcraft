@@ -1,4 +1,15 @@
 type Kind = "physical" | "fire" | "cold" | "lightning";
+// Every trait is known before departure, answered by crafting and explained in the report.
+// Fights are autonomous, so a trait that asks for a reaction never belongs here.
+export const traits = {
+  scorch: { name: "Burning bites", text: "Fire bites that reach life leave a burn." },
+  plating: { name: "Plating", text: "Plates halve the first three hits each one takes. Burn, poison and bleeding pass through." },
+  rend: { name: "Rending bites", text: "Physical bites that reach life cause bleeding." },
+  mane: { name: "Burning mane", text: "Below half life, claw and pounce also deal fire damage." },
+} as const;
+export type Trait = keyof typeof traits;
+const traitAt: Partial<Record<number, Trait>> = { 2: "scorch", 6: "plating", 8: "rend", 9: "mane" };
+export const plates = 3;
 export const regions = [
   {
     name: "Borderlands",
@@ -8,7 +19,7 @@ export const regions = [
     paths:
       "Cinder Road|The Broken Watch|Red Pasture|Charcoal Ford|Fang Pass|Wolfpine Hill|The Old Cairns|Blighted Trail|The Tollhouse|Wolf Den",
     power: "Riposte",
-    hint: "Claw, pounce, fire breath. Prevent damage to build a riposte. Survive the breath to strike back. Below half life Gorath hits 25% harder.",
+    hint: "Claw, pounce, fire breath. Prevent damage to build a riposte. Survive the breath to strike back.",
   },
   {
     name: "Forgotten Mines",
@@ -91,6 +102,10 @@ export const zones = regions.flatMap((r, region) =>
             ? ["physical"]
             : stage === 1
               ? ["physical", "fire"]
+              : stage === 2
+                ? ["physical", "fire"]
+              : stage === 6 || stage === 8
+                ? ["physical"]
               : stage === 11
                 ? ["fire", "physical", "lightning", "fire"]
                 : group === 0
@@ -113,14 +128,14 @@ export const zones = regions.flatMap((r, region) =>
               ? 6 + group * 2
               : (region + 1 + group) * 3;
     const baseLife = boss
-      ? [3350, 18500, 70000, 81500, 148000, 215000][region]
+      ? [3080, 19400, 73500, 85500, 155500, 226000][region]
       : region === 0
-        ? [43, 53, 76, 94, 122, 152, 165, 203, 218][stage]
+        ? [43, 53, 76, 94, 122, 152, 108, 203, 196][stage]
         : Math.round(54 + stage * 10 + stage * stage * 1.65);
     const baseHit = boss
-      ? [55, 58, 110, 122, 168, 192][region]
+      ? [53, 60, 114, 127, 174, 199][region]
       : region === 0
-        ? [6, 8, 10, 12, 14, 17, 20, 23, 24][stage]
+        ? [6, 8, 10, 12, 14, 17, 19, 23, 21][stage]
         : Math.round(7 + stage * 0.48 + Math.max(0, stage - 15) ** 1.5 * 0.16);
     // Later packs have more life and stronger hits than either opening pack.
     const normal = !boss && !elite && stage !== 0;
@@ -142,7 +157,8 @@ export const zones = regions.flatMap((r, region) =>
       index,
       name,
       boss,
-      enemy: stage === 4 ? "Fang Alpha" : boss ? r.boss : r.foes[group],
+      enemy: stage === 4 ? "Fang Alpha" : boss ? r.boss : stage === 6 ? r.foes[1] : r.foes[group],
+      trait: traitAt[stage],
       elite, normalCount, count: elite ? 1 : normalCount,
       hp,
       hit,
@@ -205,6 +221,7 @@ export function activeZone(w: {
   return {
     ...z,
     classic: true,
+    trait: undefined,
     enemy: i === 8 ? "Bloodfang" : z.enemy,
     pack: i === 8 ? 2 : z.pack,
     count: i === 8 ? 10 : z.count,
@@ -213,16 +230,21 @@ export function activeZone(w: {
   };
 }
 export const riposteScale = 3;
+const maneFire = 0.4;
 
 export const duel = (z: Zone) => !z.classic && z.region === 0 && (z.boss || z.elite);
 export const moves = ["Claw", "Pounce", "Fire breath"] as const;
 export function attack(z: Zone, life: number, n: number, id = 0) {
   let kind = z.pattern[(id + n - 1) % z.pattern.length],
     power = 1,
-    pierce = 0;
+    pierce = 0,
+    ember = 0; // extra fire damage carried by the same hit
   if (duel(z)) {
     power = [0.8, 1.1, 1.85][(n - 1) % 3];
-    if (z.boss && life <= 0.5) power *= 1.25;
+    if (z.boss && life <= 0.5) {
+      if (kind === "fire") power *= 1.25;
+      else ember = power * maneFire;
+    }
   } else if (z.elite && n%3===0) power=1.5;
   else if (z.boss)
     switch (z.region) {
@@ -254,5 +276,5 @@ export function attack(z: Zone, life: number, n: number, id = 0) {
   }
   if (z.boss && (z.tier ?? 0) >= 2 && n % 5 === 0) power *= 1.25;
   if ((z.tier ?? 0) >= 3 && life < 0.25) power *= 1.15;
-  return { kind, power, pierce };
+  return { kind, power, pierce, ember };
 }

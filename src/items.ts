@@ -44,6 +44,15 @@ export const bases = [
   "Handwraps",
   "Slippers",
   "Hunter hood",
+  "Studded girdle",
+  "Runner sash",
+  "Ember cord",
+  "Garnet ring",
+  "Iron band",
+  "Falcon ring",
+  "Bone talisman",
+  "Cinder locket",
+  "Wolf tooth",
 ] as const;
 export type Base = (typeof bases)[number];
 export const stats = [
@@ -139,7 +148,37 @@ export const catalogue: Record<
   "Slippers": { slot: "boots", level: 1, power: 3 },
   "Hunter hood": { slot: "helm", level: 1, power: 3 },
   "Glass pendant": { slot: "amulet", level: 1, power: 3 },
+  "Studded girdle": { slot: "belt", level: 1, power: 3 },
+  "Runner sash": { slot: "belt", level: 1, power: 3 },
+  "Ember cord": { slot: "belt", level: 1, power: 3 },
+  "Garnet ring": { slot: "ring", level: 1, power: 3 },
+  "Iron band": { slot: "ring", level: 1, power: 3 },
+  "Falcon ring": { slot: "ring", level: 1, power: 3 },
+  "Bone talisman": { slot: "amulet", level: 1, power: 3 },
+  "Cinder locket": { slot: "amulet", level: 1, power: 3 },
+  "Wolf tooth": { slot: "amulet", level: 1, power: 3 },
 };
+// Belts, rings and amulets differ by one bonus that belongs to the base.
+export const innates: Partial<Record<Base, Stat>> = {
+  "Braided belt": "Life",
+  "Copper ring": "Precision",
+  "Glass pendant": "Life",
+  "Studded girdle": "Resolve",
+  "Runner sash": "Haste",
+  "Ember cord": "FireRes",
+  "Garnet ring": "FireRes",
+  "Iron band": "Life",
+  "Falcon ring": "Haste",
+  "Bone talisman": "Resolve",
+  "Cinder locket": "Ember",
+  "Wolf tooth": "Precision",
+};
+// The bonus stays small. It steers a build in the early acts and rolled modifiers outgrow it later.
+const innateValue: Partial<Record<Stat, number>> = {
+  Life: 1, Resolve: 1, Haste: 1, Ember: 1, Precision: 1, FireRes: 3,
+};
+// Every variety in a slot, original first. Their art shares one picture.
+export const varieties = (slot: Slot) => bases.filter((b) => innates[b] && catalogue[b].slot === slot);
 export const families: Record<
   Stat,
   { side: Side; weights: Record<"blade" | "wand" | "shield", number> }
@@ -428,6 +467,15 @@ const worn: Partial<Record<Base, string>> = {
   "Runebound mail": "Worn Rune Mail",
   "Brigand vest": "Worn Vest",
   "Mistweave garb": "Worn Mist Garb",
+  "Studded girdle": "Worn Girdle",
+  "Runner sash": "Worn Sash",
+  "Ember cord": "Worn Ember Cord",
+  "Garnet ring": "Worn Garnet Ring",
+  "Iron band": "Worn Iron Band",
+  "Falcon ring": "Worn Falcon Ring",
+  "Bone talisman": "Worn Bone Talisman",
+  "Cinder locket": "Worn Cinder Locket",
+  "Wolf tooth": "Worn Wolf Tooth",
 };
 export const starters = bases.filter((base) => catalogue[base].level === 1);
 type Identity = Pick<Item, "base" | "level" | "make">;
@@ -505,6 +553,8 @@ export function foundation(it: Identity) {
           value: amount,
         }
       : undefined;
+  const nature = innates[it.base];
+  const innate: Mod | undefined = nature && { stat: nature, value: innateValue[nature]! };
   const quantity = grade && variant === 2 ? grade + 2 : 0;
   const find = grade && variant === 3 ? grade * 2 + 3 : 0;
   const name = grade
@@ -522,6 +572,7 @@ export function foundation(it: Identity) {
     rating,
     style: armorStyle[it.base],
     implicit,
+    innate,
     quantity,
     find,
   };

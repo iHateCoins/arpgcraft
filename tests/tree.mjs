@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as r from "../src/run.ts";
 import { nodes, capacity, validLink, jobs, emptyTree } from "../src/tree.ts";
+import { skillNames, skills } from "../src/characters.ts";
 import { starters } from "../src/items.ts";
 import { recover } from "../src/loot.ts";
 const reload = (w) => r.readRun(JSON.stringify(w));
@@ -106,13 +107,14 @@ test("slot limits, support conflicts and reproducible recruitment", () => {
     ),
   );
   const safe = structuredClone(w);
-  assert.ok(!r.invest(w, "link5"));
+  // Every skill now has at least seven supports, so two exclusions still leave five.
+  assert.ok(skillNames.every((s) => skills[s].options.length >= 7));
   assert.ok(!r.configure(w, { ...filtered, skills: ["Cleave", "Ash arc"] }));
   assert.deepEqual(w, safe);
   assert.ok(r.configure(w, clean));
   assert.deepEqual(w, original);
   buy(w, "link5");
-  assert.ok(!r.configure(w, filtered));
+  assert.ok(r.configure(w, filtered));
   retire(w);
   w.offers[0].links[1] = w.offers[0].links[0];
   assert.throws(() => reload(w));

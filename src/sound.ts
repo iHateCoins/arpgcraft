@@ -7,7 +7,11 @@ export type Cue =
   | "crit"
   | "hurt"
   | "drop"
-  | "haul";
+  | "haul"
+  | "arrival"
+  | "ignite"
+  | "fell"
+  | "reveal";
 type Voice = {
   at?: number; // seconds after the cue starts
   from: number; // Hz
@@ -78,6 +82,40 @@ export const cues: Record<
       { at: 0.2, from: 784, length: 0.6, gain: 0.13, shape: "triangle" },
     ],
     gap: 300,
+  },
+  // A low horn and a distant drum before a boss or Elite.
+  arrival: {
+    voices: [
+      { from: 98, to: 92, length: 1.3, gain: 0.2, shape: "sawtooth" },
+      { at: 0.05, from: 147, to: 139, length: 1.2, gain: 0.09, shape: "sawtooth" },
+      { from: 70, to: 38, length: 0.5, gain: 0.32 },
+      { at: 0.55, from: 70, to: 38, length: 0.5, gain: 0.26 },
+    ],
+    noise: [{ length: 0.1, gain: 0.08, tone: 240 }],
+    gap: 800,
+  },
+  ignite: {
+    voices: [{ from: 90, to: 260, length: 0.6, gain: 0.14, shape: "sawtooth" }],
+    noise: [{ length: 0.8, gain: 0.24, tone: 900 }, { at: 0.12, length: 0.6, gain: 0.14, tone: 2600 }],
+    gap: 600,
+  },
+  fell: {
+    voices: [
+      { from: 120, to: 30, length: 1.1, gain: 0.36 },
+      { at: 0.35, from: 294, length: 1, gain: 0.1, shape: "triangle" },
+      { at: 0.35, from: 440, length: 1.1, gain: 0.09, shape: "triangle" },
+    ],
+    noise: [{ length: 0.3, gain: 0.26, tone: 420 }],
+    gap: 800,
+  },
+  reveal: {
+    voices: [
+      { from: 659, length: 0.5, gain: 0.1, shape: "triangle" },
+      { at: 0.12, from: 988, length: 0.6, gain: 0.1, shape: "triangle" },
+      { at: 0.24, from: 1319, length: 0.9, gain: 0.11, shape: "triangle" },
+      { at: 0.36, from: 1976, length: 1.1, gain: 0.05 },
+    ],
+    gap: 500,
   },
 };
 // Schedule one cue on any audio graph, live or offline.

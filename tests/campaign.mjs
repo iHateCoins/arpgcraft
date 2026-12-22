@@ -23,15 +23,19 @@ test("six regions have unique routes and six distinct boss mechanics", () => {
     assert.ok(z.pattern.length && z.count && z.hp && z.hit);
   }
   assert.equal(
-    attack(zones[9], 0.5, 2).power,
-    1.25 * attack(zones[9], 1, 2).power,
+    attack(zones[9], 0.5, 3).power,
+    1.25 * attack(zones[9], 1, 3).power,
   );
+  // Below half life the bites keep their weight and carry fire.
+  assert.equal(attack(zones[9], 0.5, 2).power, attack(zones[9], 1, 2).power);
+  assert.ok(attack(zones[9], 0.5, 2).ember > 0 && !attack(zones[9], 1, 2).ember);
   assert.equal(attack(zones[9], 0.5, 2).pierce, 0);
   assert.equal(attack(zones[9], 1, 3).kind, "fire");
   assert.deepEqual(attack(zones[19], 0.8, 3), {
     kind: "lightning",
     power: 2,
     pierce: 0,
+    ember: 0,
   });
   const w = town(29);
   w.hero.gear[0].mods = [{ stat: "Resolve", value: 5 }];

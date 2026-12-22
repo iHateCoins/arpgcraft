@@ -1,6 +1,7 @@
-import { attack, duel, moves, riposteScale, type Zone } from "./campaign.ts";
+import { attack, duel, moves, plates, riposteScale, type Zone } from "./campaign.ts";
 import type { Build } from "./characters.ts";
 import type { Fight, Hero, profile } from "./run.ts";
+import { wears } from "./loot.ts";
 type Stats = NonNullable<ReturnType<typeof profile>>;
 
 type Skill = Build["skill"];
@@ -15,6 +16,11 @@ type Enemy = {
   staggeredAt?: number;
   impact?: number;
   pulse?: number;
+  plates?: number;
+  chill?: number;
+  lag?: number;
+  bleed?: number;
+  bleeding?: number;
 };
 type Shot = { x: number; power: number; passed: number[] };
 export const kinds = ["physical", "fire", "cold", "lightning"] as const;
@@ -34,6 +40,16 @@ export const wardRate = 0.03;
 export const wardRecharge = (max: number, weakened = false) =>
   max ? Math.max(1, Math.round(max * wardRate * (weakened ? 0.5 : 1))) : 0;
 export const pierceRatio = .7;
+// Damage a champion keeps taking after a scorching or rending bite, per second.
+export const scorchRatio = 0.4;
+export const rendRatio = 0.13;
+export const woundTicks = 30;
+// Support effects. Bleeding stacks to three. Chill delays one beat in six, one in twelve for bosses.
+export const bleedRatio = 0.1;
+export const chillTicks = 25;
+export const lagEvery = (boss: boolean) => (boss ? 12 : 6);
+// An enemy attacks on its own clock once chill has delayed it.
+export const beat = (turn: number, e?: { lag?: number }) => Math.max(0, turn - (e?.lag ?? 0));
 export const pulseDamage = (hit: number) => Math.max(1, Math.round(hit * .08));
 export const projectile = (skill: Skill) =>
   ["Coal storm", "Spirit call", "Piercing shot", "Flame volley"].includes(skill);
@@ -83,6 +99,10 @@ export function record() {
     secondary: 0,
     ongoing: 0,
     staggered: 0,
+    burned: 0,
+    bled: 0,
+    plated: 0,
+    chilled: 0,
     damage: { physical: 0, fire: 0, cold: 0, lightning: 0 },
     blocked: { physical: 0, fire: 0, cold: 0, lightning: 0 },
     last: "physical" as Damage,
@@ -97,6 +117,9 @@ export function encounter(ward: number) {
     ward,
     next: 0,
     charge: 0,
+    wounds: { fire: 0, physical: 0 },
+    wounded: { fire: 0, physical: 0 },
+    surge: false,
     shotsFired: 0,
     criticalAt: 0,
     log: record(),
@@ -114,6 +137,7 @@ function wave(f: Fight, z: Zone) {
       ailment: 0,
       power: 0,
       stun: 0,
+      ...(z.trait === "plating" ? { plates } : {}),
     });
   a.next = f.elapsed + 3;
 }
@@ -132,10 +156,13 @@ function damageAfterDefense(
 export function forecast(z: Zone, v: Stats, life = 1) {
   let charge = 0;
   const hits = moves.map((name, i) => {
-    const { kind, power, pierce } = attack(z, life, i + 1);
-    const raw = Math.round(z.hit * power);
-    const damage = damageAfterDefense(v, kind, pierce, raw);
-    charge += raw - damage;
+    const { kind, power, pierce, ember } = attack(z, life, i + 1);
+    const raw = Math.round(z.hit * power),
+      extra = Math.round(z.hit * ember);
+    const damage =
+      damageAfterDefense(v, kind, pierce, raw) +
+      (extra ? damageAfterDefense(v, "fire", 0, extra) : 0);
+    charge += raw + extra - damage;
     return { name, kind, damage };
   });
   return { hits, counter: charge * riposteScale };
@@ -167,9 +194,34 @@ export function step(
     if (a.ward < v.ward)
       a.ward = Math.min(v.ward, a.ward + wardRecharge(v.ward, weakened));
   }
+  const delayed = new Set<Enemy>();
   for (const [i, e] of a.enemies.entries()) {
     e.x = Math.max(16 + i * 13, e.x - 3);
     if (e.stun) e.stun--;
+    if (e.chill) {
+      e.chill--;
+      if (e.x <= 44 && f.elapsed % lagEvery(z.boss) === 0) {
+        e.lag = (e.lag ?? 0) + 1;
+        delayed.add(e);
+        log.chilled++;
+      }
+    }
+  }
+  // Burns and bleeding wear down life directly. Recovery is the answer.
+  for (const kind of ["fire", "physical"] as const) {
+    if (!a.wounded[kind]) continue;
+    a.wounded[kind]--;
+    if (a.wounded[kind] % 10 === 0) {
+      const lost = Math.min(f.hp, a.wounds[kind]);
+      f.hp -= lost;
+      f.taken += lost;
+      log.damage[kind] += lost;
+      log[kind === "fire" ? "burned" : "bled"] += lost;
+      log.last = kind;
+      event((kind === "fire" ? "Burning" : "Bleeding") + " · −" + lost);
+      if (!f.hp) return;
+    }
+    if (!a.wounded[kind]) a.wounds[kind] = 0;
   }
   const hurt = (
     e: Enemy,
@@ -182,10 +234,24 @@ export function step(
     if (source !== "direct") log[source] += hit;
   };
   const { toxin, burns } = ailments(h);
-  const strike = (e: Enemy, n: number, secondary = false) => {
+  const has = (s: Hero["links"][number]) => h.links.includes(s);
+  const stagger = (e: Enemy, name: string) => {
+    if (z.boss && e.staggeredAt !== undefined && f.elapsed - e.staggeredAt < 40) return;
+    e.staggeredAt = f.elapsed;
+    e.stun = 10;
+    event(name + " · stagger");
+  };
+  const strike = (e: Enemy, full: number, secondary = false) => {
     if (e.hp <= 0) return;
+    let n = full;
+    if (e.plates) {
+      n = Math.max(1, full / 2);
+      log.plated += Math.round(full - n);
+      e.plates = Math.max(0, e.plates - (has("Sunder") ? 2 : 1));
+      if (!e.plates) event("Plating broken");
+    }
     e.impact = f.elapsed;
-    if (!secondary && n === v.attack * 2) a.criticalAt = f.elapsed;
+    if (!secondary && full >= v.attack * 2) a.criticalAt = f.elapsed;
     hurt(e, n, secondary ? "secondary" : "direct");
     if (toxin || burns) {
       const packet = pulseDamage(n);
@@ -196,19 +262,29 @@ export function step(
       e.ailment =
         e.ailment > 0 && e.ailment % 10 < 5 ? 20 + (e.ailment % 10) : 25;
     }
+    if (has("Rend")) {
+      const packet = Math.max(1, Math.round(n * bleedRatio));
+      e.bleed = Math.min(packet * 3, (e.bleed ?? 0) + packet);
+      e.bleeding =
+        (e.bleeding ?? 0) > 0 && e.bleeding! % 10 < 5 ? 20 + (e.bleeding! % 10) : 25;
+    }
+    if (has("Rime")) e.chill = chillTicks;
     if (secondary) return;
+    if (a.surge) {
+      a.surge = false;
+      event("Packbreaker · the whole pack");
+      for (const other of a.enemies) if (other !== e) strike(other, full, true);
+    }
+    if (wears(h, "Cairnbreaker") && log.hits % 5 === 0) {
+      stagger(e, "Cairnbreaker");
+      e.plates = 0;
+    }
     if (skill === "Spirit call" || skill === "Sun wheel") heal(1);
     if (
       skill === "Shield bash" &&
-      log.hits % 3 === 0 &&
-      (!z.boss ||
-        e.staggeredAt === undefined ||
-        f.elapsed - e.staggeredAt >= 40)
-    ) {
-      e.staggeredAt = f.elapsed;
-      e.stun = 10;
-      event("Shield bash · stagger");
-    }
+      log.hits % 3 === 0
+    )
+      stagger(e, "Shield bash");
     const splash = splashRules[skill];
     if (!splash) return;
     for (const other of a.enemies) {
@@ -264,8 +340,19 @@ export function step(
       }
       if (!e.ailment) e.power = 0;
     }
+    if (e.bleeding && e.hp) {
+      e.bleeding--;
+      if (e.bleeding % 10 === 0) {
+        const amount = Math.min(e.hp, e.bleed ?? 0);
+        e.pulse = f.elapsed;
+        hurt(e, e.bleed ?? 0, "ongoing");
+        event("Bleed · " + amount);
+      }
+      if (!e.bleeding) e.bleed = 0;
+    }
     if (!e.hp) {
       f.kills++;
+      if (wears(h, "Packbreaker")) a.surge = true;
       drop();
     }
   }
@@ -278,9 +365,12 @@ export function step(
   }
   f.foe = a.enemies[0].hp;
   for (const [i, e] of a.enemies.entries()) {
-    if (e.x > 44 || (f.turn + i * 6) % 20 !== 0) continue;
+    // The tick that adds a delay repeats the last beat, so nothing lands on it.
+    if (delayed.has(e)) continue;
+    const turn = beat(f.turn, e);
+    if (e.x > 44 || (turn + i * 6) % 20 !== 0) continue;
     const cycle = duel(z),
-      move = Math.floor(f.turn / 20) - 1;
+      move = Math.floor(turn / 20) - 1;
     const skipped = e.stun || (v.dodge && random() < v.dodge);
     if (skipped) {
       if (e.stun) {
@@ -292,20 +382,23 @@ export function step(
       }
       if (!cycle) continue;
     }
-    const { kind, power, pierce } = attack(
+    const { kind, power, pierce, ember } = attack(
       z,
       e.hp / z.hp,
-      Math.floor((f.turn + i * 6) / 20),
+      Math.floor((turn + i * 6) / 20),
       e.id,
     );
-    const raw = Math.max(
-      1,
-      Math.round(
-        z.hit * power * (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3),
-      ),
-    );
-    const damage = skipped ? 0 : damageAfterDefense(v, kind, pierce, raw);
-    if (!skipped) log.blocked[kind] += raw - damage;
+    const roll = (i === 0 ? 1 : 0.55) * (0.85 + random() * 0.3);
+    const main = Math.max(1, Math.round(z.hit * power * roll)),
+      extra = Math.round(z.hit * ember * roll),
+      raw = main + extra;
+    const direct = skipped ? 0 : damageAfterDefense(v, kind, pierce, main);
+    const fire = skipped || !extra ? 0 : damageAfterDefense(v, "fire", 0, extra);
+    const damage = direct + fire;
+    if (!skipped) {
+      log.blocked[kind] += main - direct;
+      log.blocked.fire += extra - fire;
+    }
     const absorbed = Math.min(a.ward, damage);
     a.ward -= absorbed;
     log.absorbed += absorbed;
@@ -315,7 +408,10 @@ export function step(
       log.largest = taken;
       log.largestKind = kind;
     }
-    log.damage[kind] += taken;
+    // Ward soaks the main hit first, so any fire riding on it reaches life last.
+    const seared = Math.min(taken, fire);
+    log.damage[kind] += taken - seared;
+    log.damage.fire += seared;
     f.hp -= taken;
     f.taken += taken;
     if (!skipped)
@@ -328,6 +424,16 @@ export function step(
           (absorbed ? " · Ward " + absorbed : ""),
       );
     if (!f.hp) return;
+    const wound =
+      z.trait === "scorch" && kind === "fire" ? scorchRatio
+        : z.trait === "rend" && kind === "physical" ? rendRatio : 0;
+    if (wound && taken && (kind === "fire" || kind === "physical")) {
+      const packet = Math.max(1, Math.round(taken * wound));
+      // The strongest burn applies. Bleeding stacks to three.
+      a.wounds[kind] = kind === "fire" ? Math.max(a.wounds.fire, packet)
+        : Math.min(packet * 3, a.wounds.physical + packet);
+      a.wounded[kind] = a.wounded[kind] % 10 && a.wounded[kind] > 0 ? 20 + (a.wounded[kind] % 10) : woundTicks;
+    }
     if (cycle) {
       a.charge += raw - taken;
       if (move % 3 === 2) {
@@ -363,7 +469,7 @@ export function checkLog(log: RecordStats) {
     Object.entries(record()).every(
       ([key, value]) =>
         typeof value !== "number" ||
-        ((key === "riposte" || key === "largest") && !(key in log)) ||
+        (["riposte", "largest", "burned", "bled", "plated", "chilled"].includes(key) && !(key in log)) ||
         nat(log[key as keyof RecordStats] as number),
     )
   );
@@ -377,7 +483,8 @@ export function checkArena(f: Fight, z: Zone) {
     Number.isFinite(a.next) &&
     a.next >= 0 &&
     a.next <= Number.MAX_SAFE_INTEGER &&
-    [a.ward, a.shotsFired, a.charge].every(nat) &&
+    [a.ward, a.shotsFired, a.charge, a.wounds?.fire, a.wounds?.physical, a.wounded?.fire, a.wounded?.physical].every(nat) &&
+    typeof a.surge === "boolean" &&
     Array.isArray(a.enemies) &&
     a.enemies.length <= z.pack &&
     a.enemies.length + f.kills <= z.count &&
@@ -385,7 +492,7 @@ export function checkArena(f: Fight, z: Zone) {
       (e) =>
         (e.staggeredAt === undefined || nat(e.staggeredAt)) &&
         (e.pulse === undefined || nat(e.pulse)) &&
-        (e.impact === undefined || nat(e.impact)) &&
+        [e.impact, e.plates, e.chill, e.lag, e.bleed, e.bleeding].every((n) => n === undefined || nat(n)) &&
         [e.id, e.hp, e.x, e.ailment, e.power, e.stun].every(nat) &&
         e.hp > 0 &&
         e.hp <= z.hp &&

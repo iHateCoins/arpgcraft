@@ -24,6 +24,7 @@ import {
   value,
   price,
   relicName,
+  finds,
 } from "../src/loot.ts";
 import { previewRules } from "../src/rules.ts";
 import { starters } from "../src/items.ts";
@@ -227,11 +228,11 @@ test("scaling drops and regional exclusivity hold through reload, including boss
         w.report.materials.length &&
           w.report.materials.every((m) => m === Number(zone >= 10)),
       );
-      assert.ok(w.stash.every((g) => g.unique === relicName));
+      assert.ok(w.stash.every((g) => [relicName, ...finds.map((f) => f.name)].includes(g.unique)));
       unique += w.stash.length;
       if (w.stash.length) {
         assert.equal(zone, 9);
-        assert.equal(w.report.receipts[0].action, "Keep");
+        assert.equal(w.report.receipts.find((x) => x.quality === "Unique").action, "Keep");
         assert.ok(!craft(w, w.stash[0].id, 0));
       }
       assert.deepEqual(clone(w), w);
@@ -326,7 +327,7 @@ test("haul arrows mark real upgrades, never sold or dead finds, and survive relo
   });
   const life = ring("Life");
   assert.ok(improvement(w.hero, life) > 0);
-  assert.equal(improvement(w.hero, { ...life, mods: [] }), 0);
+  assert.ok(improvement(w.hero, { ...life, mods: [] }) < improvement(w.hero, life));
   const before = profile(w.hero).hp;
   w.stash.push(life);
   assert.ok(equip(w, life.id));

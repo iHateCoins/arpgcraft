@@ -15,7 +15,8 @@ export function sprite(kind: ClassName) {
 }
 export function creature(region: number, index: number, classic = false) {
   const alpha = region === 0 && index === 4 && !classic;
-  const id = alpha ? 30 : foes[region][Math.floor(index / 3)];
+  const warg = region === 0 && index === 6 && !classic;
+  const id = alpha ? 30 : warg ? 16 : foes[region][Math.floor(index / 3)];
   return `<span aria-hidden="true" class="wolf art${id}"></span>`;
 }
 // Keep all three slots visible while enemies approach their melee positions.

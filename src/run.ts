@@ -36,6 +36,9 @@ import {
   destroy,
   infuse,
   price,
+  finds,
+  uniqueBase,
+  uniqueNames,
   recover,
   relics,
   rollDrop,
@@ -61,6 +64,7 @@ import {
   skills,
   skillNames,
   skillScale,
+  opening,
   runCompatible,
   evaluateRun as evaluate,
   roleOf,
@@ -71,6 +75,8 @@ import {
   catalogue,
   starters,
   stats,
+  innates,
+  varieties,
   band,
   itemName,
   type Base,
@@ -482,7 +488,8 @@ export function profile(h: Hero, gear = h.gear) {
         )
       : 0;
   const scale = skillScale(h.skill,h.level);
-  const links = 1 + .18*h.links.filter(s=>["Drive","Depth","Cinders"].includes(s)).length;
+  const links = 1 + .18*h.links.filter(s=>["Drive","Depth","Cinders"].includes(s)).length +
+    .15*Number(has("Sunder")) + .08*Number(has("Rime"));
   const raw = 6 + v.baseHit - v.element + h.level +
     (spec.hands.length===1 ? Math.floor(h.level*.48 + Math.max(0,h.level-9)*.9) : 0) +
     (h.skill==="Shadow step" ? 0 : techniques[h.skill].bonus(v));
@@ -497,7 +504,7 @@ export function profile(h: Hero, gear = h.gear) {
   const crit = Math.min(0.8, critRaw),
     accuracy = Math.min(1, accuracyRaw);
   const hp =
-    lining + Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
+    lining + opening(roleOf(b), h.level) + Math.round(5 * v.hp + v.sustain + (has("Bulwark") ? 12 : 0));
   const reduction = 1 / (1 + v.mitigation * 0.06);
   return {
     attack,
@@ -808,17 +815,29 @@ function loot(w: Workshop, f: Fight) {
       f.items.push(ring);
       continue;
     }
+    if (
+      region === 0 && (boss || zones[w.zone].elite) && f.items.length === 1 &&
+      rng() < 0.05 * (1 + 0.1 * rank(w, "treasure"))
+    ) {
+      const find = choose(finds),
+        it = piece(w, find.base);
+      it.unique = find.name;
+      it.mods = find.mods.map((m) => ({ ...m }));
+      f.items.push(it);
+      continue;
+    }
     const high =
       w.zone > 0 && (f.items.length === 0 || rng() < (region ? 0.5 : 0.15));
     const pool = high
       ? bases.filter((b) => catalogue[b].level === 3)
       : starters;
-    const it = piece(
-      w,
-      choose(
-        rng() < 0.8 ? pool.filter((b) => runCompatible(role(w.hero!), b)) : pool,
-      ),
+    // Pick the kind of gear first, so extra varieties never crowd out weapons and armor.
+    const plain = pool.filter((b) => !innates[b] || varieties(catalogue[b].slot)[0] === b);
+    let base = choose(
+      rng() < 0.8 ? plain.filter((b) => runCompatible(role(w.hero!), b)) : plain,
     );
+    if (innates[base]) base = choose(varieties(catalogue[base].slot));
+    const it = piece(w, base);
     if (w.zone >= 2) it.level = w.zone + 2;
     if (it.level! >= 4) it.make = (w.lootSeed >>> 8) % 4;
     rollDrop(
@@ -1022,7 +1041,7 @@ export function readRun(raw: string): Workshop {
         nat(it.level!) &&
         it.level! <= 61 &&
         (it.make === undefined || (nat(it.make) && it.make < 4)) &&
-        (!it.unique || relics.includes(it.unique)) &&
+        (!it.unique || uniqueNames.includes(it.unique)) &&
         Array.isArray(it.mods) &&
         it.mods.every(
           (m) => stats.includes(m.stat) && nat(m.value) && nat(m.tier ?? 10),
@@ -1056,6 +1075,11 @@ export function readRun(raw: string): Workshop {
   if (f) {
     if (f.classic !== undefined && typeof f.classic !== "boolean")
       throw Error("Invalid encounter");
+    if (f.arena) {
+      f.arena.wounds ??= { fire: 0, physical: 0 };
+      f.arena.wounded ??= { fire: 0, physical: 0 };
+      f.arena.surge ??= false;
+    }
     if (f.arena?.charge === undefined) {
       if (w.zone >= 2 && w.zone <= 9) f.classic = true;
       if (f.arena) {
@@ -1111,7 +1135,7 @@ export function readRun(raw: string): Workshop {
             it.level! >= catalogue[it.base].level &&
             it.level! <= 61 &&
             (it.make === undefined || (nat(it.make) && it.make < 4)) &&
-            (!it.unique || relics.includes(it.unique)) &&
+            (!it.unique || uniqueNames.includes(it.unique)) &&
             Array.isArray(it.mods) &&
             it.mods.every(
               (m) =>
@@ -1192,7 +1216,7 @@ export function readRun(raw: string): Workshop {
       ids.has(it.id) ||
       !bases.includes(it.base) ||
       (it.unique !== undefined &&
-        (!relics.includes(it.unique) || it.base !== "Copper ring")) ||
+        (!uniqueNames.includes(it.unique) || it.base !== uniqueBase(it.unique))) ||
       !nat(it.spent) ||
       !it.mods.every(
         (m) =>

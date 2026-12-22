@@ -78,7 +78,7 @@ test("skill scaling follows the actual equipment and Bulwark works with a bow", 
 });
 
 import { details } from "../src/skillView.ts";
-test("all 84 legal pairs report the live profile, link impact and compatibility", () => {
+test("all 101 legal pairs report the live profile, link impact and compatibility", () => {
   let count = 0;
   for (const skill of skillNames) for (const link of skills[skill].options) {
     const h = starterHero({name:"Eira",skill,links:[link]});
@@ -87,13 +87,13 @@ test("all 84 legal pairs report the live profile, link impact and compatibility"
     assert.ok(html.includes("<b>" + v.dps.toFixed(1) + "</b>"));
     assert.ok(html.includes("<b>" + v.attack*2 + "</b>"));
     assert.ok(html.includes("Without → with " + link));
-    assert.ok(html.includes("Other compatible supports · 5"));
+    assert.ok(html.includes("Other compatible supports · " + (skills[skill].options.length - 1)));
     assert.ok(html.includes(description(skill,link).effect));
     assert.doesNotMatch(html,/NaN|undefined|Infinity|socket (red|blue|green)/);
     assert.deepEqual(h,before);
     count++;
   }
-  assert.equal(count,84);
+  assert.equal(count,101);
 });
 test("the inspector handles capped crit, missing weapons and multiple links", () => {
   const h = starterHero({name:"Eira",skill:"Piercing shot",links:["Keen","Tempo","Aegis","Mending","Surety"]});

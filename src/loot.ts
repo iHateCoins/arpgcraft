@@ -6,6 +6,7 @@ import {
   stats,
   draw,
   pool,
+  type Base,
   type Item,
   type Mod,
 } from "./items.ts";
@@ -101,6 +102,33 @@ export const relics = [
   "Mordren’s Heart",
   "Last Star",
 ];
+// Borderlands finds that change how any champion fights. The Fang Alpha and Gorath carry them.
+export const finds: { name: string; base: Base; text: string; mods: Mod[] }[] = [
+  {
+    name: "Packbreaker",
+    base: "Braided belt",
+    text: "After each kill, the next hit strikes the whole pack.",
+    mods: [
+      { stat: "Life", value: 5, tier: 10 },
+      { stat: "Resolve", value: 3, tier: 10 },
+    ],
+  },
+  {
+    name: "Cairnbreaker",
+    base: "Glass pendant",
+    text: "Every fifth hit staggers for 1s and shatters all plating. Bosses resist another stagger for 4s.",
+    mods: [
+      { stat: "Precision", value: 3, tier: 10 },
+      { stat: "FireRes", value: 4, tier: 10 },
+    ],
+  },
+];
+export const uniqueNames = [...relics, ...finds.map((f) => f.name)];
+export const uniqueBase = (name: string) =>
+  finds.find((f) => f.name === name)?.base ?? "Copper ring";
+export const uniqueText = (name: string) => finds.find((f) => f.name === name)?.text ?? "";
+export const wears = (h: { gear: Item[] }, name: string) =>
+  h.gear.some((it) => it.unique === name);
 export const price = 9;
 export type Receipt = {
   name: string;

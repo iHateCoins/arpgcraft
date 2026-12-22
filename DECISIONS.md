@@ -151,3 +151,16 @@ The Shop supplies normal level-one Worn equipment at 9 gold, above the maximum 8
 Borderlands clears yield 3–5 pieces. Mines clears yield 5–8. Gorath has a 5% chance to drop the unique Fang of Gorath ring within that total. Cinder Salt and Stormglass are exclusive to their own regions. Each clear guarantees at least one local material. Each use replaces a magic item's rolls, drawing up to three eligible candidates per modifier and stopping at the first favored result. Keep the last draw if none match. No deterministic selection. Lower Foundry is an additional Mines encounter for returning champions.
 
 Loot rolls and salvage use a saved random stream separate from combat. Save version 3 copies older saves and does not overwrite them. Tuning remains provisional. In 300 seeded runs per policy, starter equipment, equipping finds and crafting yielded 2, 53 and 268 Gorath clears respectively. Lower Foundry clears were 0, 6 and 179. The benchmark does not spend the new regional materials or automate disposal.
+
+## M21 · The Borderlands
+
+Fights are autonomous because the player is the Artificer. Every enemy trait must be known before departure, have at least two answers at the workshop and be explained in the report. Cut any trait that asks for a reaction during a fight. The departure screen states a trait and never recommends gear. Boss entrances, the burning mane and the final blow are spectacle. The simulation waits during an entrance and the result is saved before the final blow plays.
+
+- Stop 2, Burning bites. Fire bites that reach life leave the strongest burn. Answers are Fire Resistance, Life Recovery and Ward.
+- Stop 4, Plating. The Iron warg halves the first three hits it takes. Answers are Attack Speed, burn, poison, bleeding and Sunder.
+- Stop 5, Rending bites. Physical bites that reach life bleed, stacking to three. Answers are Guard, Life Recovery and Ward.
+- Stop 6, Burning mane. Below half life claw and pounce add 40% fire damage and the breath hits 25% harder.
+- Rend, Rime and Sunder join the supports. Each skill gains one or two. Chill delays an enemy's own clock and never skips or doubles a blow.
+- Belts, rings and amulets come in four varieties with one small fixed bonus. The slot is rolled before the variety, so weapon and armor drops keep their share.
+- Packbreaker and Cairnbreaker can drop from the Fang Alpha and Gorath.
+- Light classes start with extra life that fades out by level 21.

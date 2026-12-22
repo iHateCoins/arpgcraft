@@ -41,3 +41,30 @@ npm run balance
 npm run balance -- 400 300
 node tools/trials.mjs 60 50 | node tools/routes.mjs
 ```
+
+## M21 · The Borderlands
+
+npm run balance with 400 runs per skill and 160 workshops:
+
+```
+Campaign wins with all upgrades · 400 runs per skill
+  Starfall        26.5%
+  Shadow step     25.3%
+  Storm palm      22.3%
+  Ash arc         22.0%
+  Rune cleave     19.5%
+  Cleave          18.0%
+  Ember sweep     17.5%
+  Sun wheel       17.0%
+  Twin strike     15.8%
+  Spirit call     15.5%
+  Piercing shot   15.0%
+  Coal storm      14.0%
+  Shield bash     14.0%
+  Flame volley    13.5%
+PASS  Skill spread 13.0 points, limit 15
+PASS  Median first win on attempt 17, target 16–24
+PASS  Weakest skill wins 13.5%, strongest 26.5%
+```
+
+Later bosses gained 5% life and 4% damage to offset the new supports and accessories. Act 1 clears on a fresh workshop rose from 7% to 15% for the scripted player. With all research about 99% still clear it, short of the goal of one death in ten at Gorath.
