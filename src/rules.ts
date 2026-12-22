@@ -34,6 +34,7 @@ export function panel(w: Workshop) {
 <div class="pair">${button("rules-toggle", w.filters ? "Pause filter" : "Enable filter")}${button("rules-preview", "Preview")}</div>
 ${!w.filters ? "<p>Paused · Everything will be kept.</p>" : ""}
 ${w.rules.map((r, i) => `<section class="rule"><button data-act="rules-edit ${i}"><b>${i + 1} · ${r.action}${r.enabled ? "" : " · Off"}</b><small>${label(r)}</small></button><div class="pair">${button("rules-up " + i, "↑ Up", !i)}${button("rules-down " + i, "↓ Down", i === w.rules.length - 1)}${button("rules-switch " + i, r.enabled ? "Disable" : "Enable")}</div></section>`).join("")}
+${w.rules.length ? "" : button("rules-starter", "Use starter rule · Sell unusable normal gear")}
 ${button("rules-edit " + w.rules.length, "+ Add rule")}`;
 }
 export function editor(w: Workshop, i: number) {

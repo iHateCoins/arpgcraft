@@ -1511,3 +1511,6 @@ s, .inert { color:#a08d7c; }
 dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
 .equip-bar { position:sticky; bottom:-14px; z-index:3; margin:10px -14px; padding:6px 14px 10px; background:#1a1412; border-top:1px solid #694929; box-shadow:0 -7px 14px #100c09aa; }
 .equip-bar button { margin:4px 0; }
+.delivery .change .Magic, .delivery .change .Rare, .delivery .change .Unique { font-weight:600; }
+.delivery .change .gain { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.upgrades { padding:4px 0 8px; }

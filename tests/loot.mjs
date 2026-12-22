@@ -274,3 +274,49 @@ test("automatic dismantling credits exactly the recovered glyphs and leaves comb
   assert.deepEqual(w.stock, old);
   assert.deepEqual(w.recent, other.recent);
 });
+import { improvement, profile, equip } from "../src/run.ts";
+import { starterRule, validReceipts } from "../src/loot.ts";
+test("new workshops sell only plain gear the champion can never wear", () => {
+  const w = startRun(77);
+  assert.deepEqual(w.rules, [starterRule()]);
+  assert.ok(validRule(w.rules[0]));
+  const roll = [{ stat: "Life", value: 2, tier: 10 }];
+  const act = (it) => decision(it, "Ranger", w.rules);
+  assert.equal(act({ base: "Greathelm", mods: [] }), "Sell");
+  assert.equal(act({ base: "Greathelm", mods: roll }), "Keep");
+  assert.equal(act({ base: "Hunter hood", mods: [] }), "Keep");
+  assert.equal(act({ base: "Copper ring", mods: [] }), "Keep");
+  assert.equal(act({ base: "Copper ring", mods: roll, unique: relicName }), "Keep");
+});
+test("haul arrows mark real upgrades, never sold or dead finds, and survive reload", () => {
+  let marked = 0;
+  for (let i = 1; i <= 40; i++) {
+    const w = workshop(i);
+    deploy(w);
+    advanceRun(w, 600000);
+    if (w.report.dead) continue;
+    assert.ok(validReceipts(w.report.receipts));
+    assert.deepEqual(clone(w), w);
+    for (const row of w.report.receipts) {
+      assert.ok(row.quality);
+      if (row.gain) marked++;
+      if (row.action !== "Keep") assert.equal(row.gain, undefined);
+    }
+  }
+  assert.ok(marked > 0);
+  const w = workshop(3);
+  const ring = (stat) => ({
+    ...w.hero.gear[0],
+    id: ++w.serial,
+    starter: false,
+    base: "Copper ring",
+    mods: [{ stat, value: 5, tier: 10 }],
+  });
+  const life = ring("Life");
+  assert.ok(improvement(w.hero, life) > 0);
+  assert.equal(improvement(w.hero, { ...life, mods: [] }), 0);
+  const before = profile(w.hero).hp;
+  w.stash.push(life);
+  assert.ok(equip(w, life.id));
+  assert.ok(profile(w.hero).hp > before);
+});

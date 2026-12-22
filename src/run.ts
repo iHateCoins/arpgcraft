@@ -38,6 +38,7 @@ import {
   recover,
   relics,
   rollDrop,
+  starterRule,
   validRule,
   validReceipts,
   value,
@@ -74,7 +75,7 @@ import {
   type Base,
   type Item,
 } from "./items.ts";
-import { accepts, applyOrb, orbs } from "./orbs.ts";
+import { accepts, applyOrb, orbs, rarity } from "./orbs.ts";
 
 import { zones, regions, activeZone, maxTier } from "./campaign.ts";
 export { zones } from "./campaign.ts";
@@ -320,7 +321,7 @@ export function startRun(seed: number, tree = emptyTree()): Workshop {
     graduates: [],
     lootSeed: (seed ^ 0x7afcbe71) >>> 0,
     filters: true,
-    rules: [],
+    rules: [starterRule()],
     materials: regions.map(() => 0),
     seed: seed >>> 0,
     serial: 0,
@@ -547,6 +548,30 @@ export function profile(h: Hero, gear = h.gear) {
       lightning: v.resists.LightningRes,
     },
   };
+}
+// One rough number for damage and survival together. It only ranks gear.
+export function strength(v: NonNullable<ReturnType<typeof profile>>) {
+  const { fire, cold, lightning } = v.resist;
+  const taken = v.reduction / 2 + (3 - (fire + cold + lightning) / 100) / 6;
+  return (
+    (Math.max(1, v.dps) * (v.hp + v.ward + 10 * v.regen)) /
+    taken /
+    (1 - v.dodge)
+  );
+}
+// Percent gained by equipping a find in its best slot. Zero when it is no upgrade.
+export function improvement(h: Hero, it: Piece) {
+  const now = profile(h),
+    slot = catalogue[it.base].slot;
+  if (!now) return 0;
+  const options = [
+    [...h.gear, it],
+    ...h.gear
+      .filter((g) => catalogue[g.base].slot === slot)
+      .map((old) => [...h.gear.filter((g) => g !== old), it]),
+  ].flatMap((gear) => profile(h, gear) ?? []);
+  const best = Math.max(0, ...options.map((v) => strength(v) / strength(now)));
+  return Math.min(9999, Math.max(0, Math.round((best - 1) * 100)));
 }
 export function preview(w: Workshop, id: number, replace?: number) {
   if (w.fight || !w.hero) return null;
@@ -849,6 +874,7 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
     }));
     report.receipts = f.items.map((it) => {
       const action = decision(it, role(hero), w.filters ? w.rules : []);
+      const gain = action === "Keep" ? improvement(hero, it) : 0;
       const coins = action === "Sell" ? value(it) : 0;
       const glyph =
         action === "Dismantle" ? recover(it, () => lootRandom(w), w) : -1;
@@ -858,6 +884,8 @@ function finish(w: Workshop, f: Fight, dead: boolean) {
       const doubled = creditGlyph(w, glyph, () => lootRandom(w));
       return {
         name: itemName(it),
+        quality: rarity(it),
+        ...(gain ? { gain } : {}),
         action,
         coins,
         glyph,

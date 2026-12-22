@@ -38,6 +38,13 @@ export const blank = (): Rule => ({
   count: 0,
   enabled: true,
 });
+// New workshops clear out plain gear that the champion can never wear.
+export const starterRule = (): Rule => ({
+  ...blank(),
+  action: "Sell",
+  quality: "Normal",
+  fit: "Unusable",
+});
 export const materials = [
   {
     name: "Cinder Salt",
@@ -92,6 +99,8 @@ export type Receipt = {
   coins: number;
   glyph: number;
   doubled?: boolean;
+  quality?: (typeof rarities)[number];
+  gain?: number;
 };
 const between = (n: number, a: number, b: number) =>
   Number.isInteger(n) && a <= n && n <= b;
@@ -241,6 +250,8 @@ export function validReceipts(rows: Receipt[]) {
         actions.includes(r.action) &&
         between(r.coins, 0, 20) &&
         (r.doubled === undefined || typeof r.doubled === "boolean") &&
+        (r.quality === undefined || rarities.includes(r.quality)) &&
+        (r.gain === undefined || between(r.gain, 1, 9999)) &&
         between(r.glyph, -1, orbs.length - 1),
     )
   );

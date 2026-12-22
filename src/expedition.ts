@@ -38,7 +38,7 @@ import {
   discardStarter,
 } from "./run.ts";
 import { panel, editor, readEditor, previewRules } from "./rules.ts";
-import { eligible, materials } from "./loot.ts";
+import { eligible, materials, starterRule, type Receipt } from "./loot.ts";
 import { equipmentSlots, slotNames } from "./equipment.ts";
 import { families, type Slot, starters } from "./items.ts";
 import { purchase, dismantle, temper } from "./run.ts";
@@ -591,6 +591,18 @@ function memory(s: Keepsake) {
   return `<details class="report"><summary>Final equipment · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${equipmentIcon(it)} ${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
  ${s.purchases ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ") || "None"}</p></details>` : ""}`;
 }
+// Upgrades lead the haul. The rest stays folded when there is a lot of it.
+function delivery(rows: Receipt[]) {
+  const line = (row: Receipt) =>
+    `<div class="change"><span class="${row.quality ?? ""}">${row.name}</span>${row.gain ? `<b class="gain">▲ ${row.gain}%</b>` : `<small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name + (row.doubled ? " × 2" : "")}</small>`}</div>`;
+  const best = rows
+    .filter((row) => row.gain)
+    .sort((a, b) => b.gain! - a.gain!);
+  const rest = rows.filter((row) => !row.gain);
+  const kept = rest.filter((row) => row.action === "Keep").length;
+  return `${best.length ? `<div class="delivery upgrades">${best.map(line).join("")}<small>▲ Stronger than what you wear, counting damage and survival</small></div>` : ""}
+ ${rest.length ? `<details class="delivery" ${rows.length <= 5 ? "open" : ""}><summary>${best.length ? rest.length + " more" : rest.length + (rest.length === 1 ? " item" : " items")} · ${kept} kept</summary><small>Gold includes sales</small>${rest.map(line).join("")}</details>` : ""}`;
+}
 function summary(r: NonNullable<Workshop["report"]>) {
   return `<div class="summary">${pill((r.tier ? difficultyName(r.tier) + " · " : "") + zones[r.zone].name + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
  <p>${r.dead ? "Killed by " + (r.zone === 8 && r.log?.riposte === undefined ? "Bloodfang" : zones[r.zone].enemy) + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Zone cleared · Level " + (r.zone + 2)}</p>
@@ -606,7 +618,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
  <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
  ${r.lostStored ? `<p>Stash and overflow · ${r.lostStored} lost</p>` : ""}
  ${r.lostGold ? `<p>${cost(r.lostGold)} unspent gold lost</p>Carried loot · ` : ""}${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
- ${r.receipts ? `<details class="delivery" ${r.receipts.length <= 5 ? "open" : ""}><summary>${r.receipts.length} items · ${r.receipts.filter((row) => row.action === "Keep").length} kept</summary><small>Gold includes sales</small>${r.receipts.map((row) => `<div class="change"><span>${row.name}</span><small>${row.action === "Keep" ? "Stashed" : row.action === "Sell" ? "Sold · " + cost(row.coins) : row.glyph < 0 ? "Dismantled · No glyph" : "Recovered · " + orbs[row.glyph].name + (row.doubled ? " × 2" : "")}</small></div>`).join("")}</details>` : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
+ ${r.receipts ? delivery(r.receipts) : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
  ${orbs
    .map((o, i) => {
      const n = r.glyphs.filter((x) => x === i).length;
@@ -914,7 +926,8 @@ document.addEventListener("click", (e) => {
         return;
       }
       w.rules[n] = rule;
-    } else if (a === "rules-delete") w.rules.splice(n, 1);
+    } else if (a === "rules-starter") w.rules.push(starterRule());
+    else if (a === "rules-delete") w.rules.splice(n, 1);
     else if (a === "rules-toggle") w.filters = !w.filters;
     else if (a === "rules-switch") r.enabled = !r.enabled;
     else if (a === "rules-up" || a === "rules-down") {
