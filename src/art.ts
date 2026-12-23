@@ -12,6 +12,8 @@ export function orbIcon(id: Orb["id"]) {
 export function salvage(i: number, shape = "") {
   return `<span aria-hidden="true" class="gear salvage ${shape}" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`;
 }
+export const coinIcon = '<i class="mint" aria-hidden="true"></i>';
+export const coin = (n: number | string) => `<span class="coin">${coinIcon}<span>${n}</span></span>`;
 const cell = (kind: string, i: number, cols: number, rows: number) =>
   `<span aria-hidden="true" class="${kind}" style="background-position:${((i % cols) * 100) / (cols - 1)}% ${(Math.floor(i / cols) * 100) / (rows - 1)}%"></span>`;
 export const skillIcon = (skill: Build["skill"]) => cell("rune skill-art", skillNames.indexOf(skill), 4, 4);

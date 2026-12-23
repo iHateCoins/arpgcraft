@@ -193,3 +193,9 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 ### M25.1 · Steady dock
 
 - The page never scrolls. `.scroll` holds everything above the dock and is the only scrolling area, because a fixed bar drifted with the page in the iPhone web app. Use `toTop()` instead of `window.scrollTo`. Redrawing the same view keeps its place.
+
+## M26 · The star chart
+
+- Arcane Research is a page, not a dialog. Each branch is a constellation in `charts` (src/treeView.ts), drawn on a chart 360 wide. Every rank of an upgrade shares one star. Prices, order and effects are unchanged.
+- Reading a star and learning it are two separate taps, as before. The dock hides the next stop here to give the sky more room.
+- The top bar sits outside the scrolling area. `tools/chart.py` paints the sky and cuts the dragon coin from the first gear sheet.

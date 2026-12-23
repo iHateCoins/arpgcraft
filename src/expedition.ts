@@ -26,12 +26,12 @@ import {
   type Zone,
 } from "./campaign.ts";
 import {
-  treeView,
-  nodeView,
+  treePage,
+  charts,
   exclusionView,
   exclusionDraft,
 } from "./treeView.ts";
-import { rank, nodes, capacity, owns, type NodeId } from "./tree.ts";
+import { blocker, rank, nodes, capacity, owns, type NodeId } from "./tree.ts";
 import {
   invest,
   configure,
@@ -76,7 +76,7 @@ import { classes, classArmor, runCompatible, useful } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
-import { equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
+import { coin as cost, equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
 import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
@@ -116,7 +116,6 @@ function save() {
 }
 const btn = (action: string, label: string, style = "", disabled = false) =>
   `<button data-act="${action}" class="${style}" ${disabled ? "disabled" : ""}>${label}</button>`;
-const cost = (n: number) => `<span class="coin">◈ ${n}</span>`;
 const head = () =>
   `<header>${btn("menu", "☰", "menu")}<span>The Last Artificer</span>${btn("journal", badge(w.journal), "notebook")}${cost(w.gold)}</header>`;
 const pill = (s: string) => `<div class="eyebrow">${s}</div>`;
@@ -124,7 +123,7 @@ const link = (c: Workshop["offers"][number]) =>
   `<span class="chip main">${skillIcon(c.skill)}${c.skill}</span>${c.links.map((s) => ` <span class="chip">${supportIcon(s)}${s}</span>`).join("")}`;
 const treeButton = () =>
   btn(
-    "branch 3",
+    "branch " + bestBranch(),
     "Arcane Research · " + w.tree.owned.length + " / " + nodes.length + "  ›",
   );
 function lesson(h: Hero, v: Profile) {
@@ -346,7 +345,7 @@ function selectionBar() {
     ${btn("markAll","Select all","",items.length===total)}
     ${btn("markNone","Clear","",!items.length)}
     </div><div class="pair">
-    ${btn("batch sell","Sell selected"+(items.length ? " · ◈ "+saleTotal(items) : ""),"",!items.length)}
+    ${btn("batch sell","Sell selected"+(items.length ? " · "+cost(saleTotal(items)) : ""),"",!items.length)}
     ${btn("batch dismantle","Dismantle selected","",!items.length)}</div>`;
 }
 function stashList(items: Piece[]) {
@@ -383,7 +382,7 @@ function reviewBatch(action: "sell" | "dismantle") {
     <p>${selling ? "Receive "+cost(saleTotal(items))+" gold." : "Each item has a chance to return a glyph."} This is permanent.</p>
     <div class="batch-review">${items.map(it=>`<div>${title(it)} · Lv ${it.level}
       ${selling ? cost(value(it)) : ""}<small>${mods(it) || rarity(it)}</small></div>`).join("")}</div>
-    ${btn("applyBatch "+action,selling ? "Confirm sale · ◈ "+saleTotal(items) : "Confirm dismantling","primary")}`, "Cancel");
+    ${btn("applyBatch "+action,selling ? "Confirm sale · "+cost(saleTotal(items)) : "Confirm dismantling","primary")}`, "Cancel");
 }
 type Profile = NonNullable<ReturnType<typeof profile>>;
 const traitNote = (z: Zone) =>
@@ -481,6 +480,11 @@ const icons: Record<string, string> = {
   Shop: "M4 9h16l-1.500 12h-13zM8 11V7a4 4 0 0 1 8 0v4",
   Research: "M12 2l2.600 6.600L21 9.300l-4.900 4.300L17.700 21 12 17.200 6.300 21l1.600-7.400L3 9.300l6.400-.7z",
 };
+// Open research where the gold can be spent, or where recruits grow stronger.
+const bestBranch = () => {
+  const i = charts.findIndex((c) => c.some((s) => s.chain.some((id) => !blocker(w, id))));
+  return study >= 0 ? study : i < 0 ? 3 : i;
+};
 // Tabs and departure stay under the thumb on every page of the workshop.
 function dock(v: Profile) {
   const z = activeZone(w);
@@ -493,7 +497,7 @@ function dock(v: Profile) {
     : "<small>All six regions clear</small><b>The Crownless has fallen</b>";
   const spot = places[Math.min(5, Math.floor(w.zone / 10))].at;
   return `<div class="dock"><div class="ahead">${`<button data-act="road" class="next-stop" aria-label="Open the map" style="--px:${(100 * spot[0]) / 480}%;--py:${(100 * (spot[1] + 80)) / 900}%"><i></i><span>${next}</span></button>`}${go}</div>
- <nav aria-label="Workshop">${["Gear", "Stash", "Glyphs", "Shop", "Research"].map((s) => btn(s === "Research" ? "branch 3" : "tab " + s, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[s]}"/></svg>${s}${s === "Stash" && w.stash.length ? `<i>${w.stash.length}</i>` : s === "Research" && affordable ? '<i class="spark" aria-label="Upgrade affordable"></i>' : ""}`, s === tab ? "active" : "")).join("")}</nav></div>`;
+ <nav aria-label="Workshop">${["Gear", "Stash", "Glyphs", "Shop", "Research"].map((s) => btn(s === "Research" ? "branch " + bestBranch() : "tab " + s, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[s]}"/></svg>${s}${s === "Stash" && w.stash.length ? `<i>${w.stash.length}</i>` : s === "Research" && affordable ? '<i class="spark" aria-label="Upgrade affordable"></i>' : ""}`, (study >= 0 ? s === "Research" : s === tab) ? "active" : "")).join("")}</nav></div>`;
 }
 function workshop() {
   const h = w.hero!,
@@ -524,6 +528,10 @@ function mood(): Scene {
   return !w.hero ? "crossing" : z?.boss || z?.elite ? "approach" : "workshop";
 }
 // Gold runs up or down to its new total whenever a screen is drawn.
+// The open branch of research, or -1. `picked` is the star being read and `lit` one just bought.
+let study = -1,
+  picked: NodeId | undefined,
+  lit: NodeId | undefined;
 let purse = w.gold,
   counting = 0,
   shownView = "";
@@ -537,7 +545,7 @@ function countGold() {
   const start = performance.now();
   const step = (now: number) => {
     const t = Math.min(1, Math.max(0, (now - start) / 600));
-    coin.textContent = "◈ " + Math.round(from + (to - from) * (1 - (1 - t) ** 3));
+    coin.lastElementChild!.textContent = String(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
     if (t < 1 && coin.isConnected) counting = requestAnimationFrame(step);
   };
   step(start);
@@ -548,12 +556,13 @@ function screen() {
   if (dialog.open) shutAt = performance.now();
   dialog.close();
   last = 0;
-  const view = w.fight ? "fight" : w.report ? "report" : w.hero ? tab : "offers";
+  if (w.fight || w.report) study = -1;
+  const view = w.fight ? "fight" : w.report ? "report" : study >= 0 ? "Research" + study : w.hero ? tab : "offers";
   // Only this area scrolls. The page itself never does, so the dock cannot drift with it.
   const held = view === shownView ? (main.querySelector(".scroll")?.scrollTop ?? 0) : 0;
   main.innerHTML =
-    `<div class="scroll">` +
     head() +
+    `<div class="scroll">` +
     (w.fight
       ? fightScreen()
       : w.report
@@ -563,6 +572,8 @@ function screen() {
             w.report.dead ? "Meet the next recruits" : "Return to workshop",
             "primary onward",
           )
+        : study >= 0
+          ? treePage(w, study, picked, lit) + (w.hero ? "" : btn("shelve", "Back to the recruits", "primary onward"))
         : w.hero
           ? workshop()
           : offers()) +
@@ -931,7 +942,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M25.1 · Passage East</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M26 · The star chart</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -1001,6 +1012,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "guide") {
     tab = b;
+    study = -1;
     screen();
     toTop();
     return;
@@ -1017,15 +1029,34 @@ document.addEventListener("click", (e) => {
     <p>Each point prevented adds three to your next riposte. Dodge, stagger and Ward count too. Your champion strikes back automatically after each breath.</p>
     ${btn("guide Stash", "Compare gear")}${btn("build", "Check " + w.hero.skill)}`);
   }
-  if (a === "branch") return modal(treeView(w, n));
-  if (a === "node") return modal(nodeView(w, b as NodeId));
+  if (a === "branch" || a === "node") {
+    if (w.fight || w.report) return;
+    const from = study;
+    study = a === "branch" ? n : charts.findIndex((c) => c.some((s) => s.chain.includes(b as NodeId)));
+    picked = a === "node" ? (b as NodeId) : undefined;
+    screen();
+    if (from !== study) toTop();
+    // Bring the chosen star clear of the panel that describes it.
+    const view = main.querySelector(".scroll")!, star = main.querySelector(".star.picked"), plate = main.querySelector(".plate");
+    if (star && plate) {
+      const low = star.getBoundingClientRect().bottom - plate.getBoundingClientRect().top + 14;
+      if (low > 0) view.scrollBy({ top: low, behavior: calm() || from !== study ? "auto" : "smooth" });
+    }
+    return;
+  }
+  if (a === "shelve") study = -1;
   if (a === "invest") {
     const node = nodes.find((x) => x[0] === b);
     if (!node) return;
-    if (!invest(w, node[0])) return modal(nodeView(w, node[0]));
+    const bought = invest(w, node[0]);
+    study = node[1];
+    picked = node[0];
+    lit = bought ? node[0] : undefined;
+    play(bought ? "reveal" : "refuse");
     save();
     screen();
-    return modal(treeView(w, node[1]));
+    lit = undefined;
+    return;
   }
   if (a === "exclusions") {
     modal(exclusionView(w));
@@ -1096,7 +1127,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M25.json";
+    a.download = "Last-Artificer-M26.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1128,7 +1159,10 @@ document.addEventListener("click", (e) => {
     );
   }
   if (a === "recruit") recruit(w, selection);
-  if (a === "tab") tab = b;
+  if (a === "tab") {
+    tab = b;
+    study = -1;
+  }
   if (a === "slot") return browseSlot(b as Slot);
   if (a === "item") return inspect(n);
   if (a === "rules-edit") return modal(editor(w, n));
@@ -1282,7 +1316,7 @@ document.addEventListener("click", (e) => {
     );
     return modal(
       `<h2>${z.name}</h2>${z.elite ? "<h3>Elite · "+z.enemy+"</h3><p>"+eliteReward+"</p>" : ""}${z.boss ? '<div class="boss-face">' + creature(z.region, 9) + "</div><h3>" + z.enemy + " · " + regions[z.region].power + "</h3>" : ""}<p>${z.hint}</p>${traitNote(z)}<h3>Equipped defenses</h3><p>${defenses.join(" · ")}</p>${warning}<small>${v.hp} life · ${v.ward} Ward · ${Math.round(v.dodge * 100)}% dodge</small>${w.filters && w.rules.some((r) => r.enabled) ? "<p>Loot filter active · " + w.rules.filter((r) => r.enabled).length + " enabled</p>" : ""}<p>Gear locks at departure. If ${w.hero!.name} dies, all equipment (including stash and overflow), glyphs, materials, carried loot and ${w.gold} unspent gold will be lost.</p>` +
-        (nodes.some((n) => !owns(w, n[0]) && (!n[4] || owns(w, n[4])) && n[3] <= w.gold) ? btn("branch 3", "Arcane Research · Spend gold") : "") +
+        (nodes.some((n) => !owns(w, n[0]) && (!n[4] || owns(w, n[4])) && n[3] <= w.gold) ? btn("branch " + bestBranch(), "Arcane Research · Spend gold") : "") +
         btn("deploy", "Enter zone", "primary"),
     );
   }

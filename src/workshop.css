@@ -164,3 +164,83 @@ main { padding-top:env(safe-area-inset-top) }
 .skill-metrics div { padding:6px 2px; background:#0f0c0e99; border-radius:4px }
 .skill-metrics b { font-size:18px; color:#ffe2ad }
 @media (max-width:350px) { .tray span { font-size:13px } .tray .gem { width:20px } }
+
+/* Coin */
+.mint { display:inline-block; flex:none; width:1.32em; height:1.32em; vertical-align:-.29em; margin-right:.26em; background:url("./images/coin.webp") center/contain no-repeat; filter:drop-shadow(0 1px 2px #000a) }
+.coin { display:inline-flex; align-items:center; font:inherit; font-size:1em; font-variant-numeric:tabular-nums; color:#ffd584 }
+.coin .mint { margin-top:-.05em }
+.item > .coin { font-size:17px }
+
+/* The top bar stays put while the page moves beneath it. */
+main > header { flex:none; position:relative; z-index:6; height:54px; padding:0 12px 0 14px; background:linear-gradient(#1c1512,#130f11); border-bottom:1px solid #a9783f; box-shadow:0 6px 14px #0009 }
+main > header .coin { font:17px Georgia,serif; letter-spacing:0 }
+main > header .mint { width:25px; height:25px; margin-right:5px }
+
+/* Star chart */
+.study { --hue:#ffc46b; margin:0 -14px; background:#0c0d18 url("./images/chart.webp") center top/cover; position:relative }
+.sky-0 { --hue:#79c4ff } .sky-1 { --hue:#c795ff } .sky-2 { --hue:#ffc65c } .sky-3 { --hue:#ff8f76 } .sky-4 { --hue:#8fe08f } .sky-5 { --hue:#74e3d4 }
+.study > h2 { padding:10px 0 8px; margin:0; font-size:27px } .study > h2 small { display:inline; margin-left:6px; font:15px Georgia,serif; color:#b9ab98 }
+.signs { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; padding:0 8px }
+.signs button { position:relative; margin:0; padding:5px 0 4px; min-height:58px; display:flex; flex-direction:column; align-items:center; gap:1px; border:1px solid #8a6a4433; border-radius:7px; background:#0c0c17b8; box-shadow:none; color:#b9ab98 }
+.signs svg { width:22px; height:22px }
+.signs b { font:13px/1.2 Georgia,serif } .signs small { font-size:11px; color:#94897b }
+.signs [aria-pressed=true] { color:var(--hue); border-color:var(--hue); background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--hue) 30%,#0c0c17),#0c0c17) }
+.signs [aria-pressed=true] small { color:inherit }
+.signs .spark { position:absolute; top:5px; right:7px; width:8px; height:8px; border-radius:50%; background:#ffc766; box-shadow:0 0 7px #ffb03a }
+.purpose { margin:9px 16px 0; font-size:14px; color:#cfc4b4 }
+.purpose b { display:block; font:600 24px/1.1 "Grenze Gotisch",Georgia,serif; color:var(--hue) }
+.stars { position:relative; width:100%; max-width:440px; margin:auto }
+.stars > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.stars path { fill:none; stroke-linecap:round }
+.stars .dark { stroke:#8d87a055; stroke-width:1.5; stroke-dasharray:.6 2.4 }
+.stars .open { stroke:var(--hue); stroke-width:1.700; stroke-dasharray:2.4 2; opacity:.85 }
+.stars .lit { stroke:var(--hue); stroke-width:2.600; filter:drop-shadow(0 0 4px var(--hue)) drop-shadow(0 0 9px var(--hue)) }
+.stars .star { position:absolute; transform:translate(-50%,-33px); width:108px; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:#efe2cb; display:flex; flex-direction:column; align-items:center }
+.stars .star:active:not(:disabled) { transform:translate(-50%,-33px) scale(.95); box-shadow:none }
+.orbit { position:relative; display:grid; place-items:center; width:66px; height:66px; border-radius:50%; border:2px solid #7c6243; background:radial-gradient(circle at 50% 35%,#2b2740,#0d0c16 72%); box-shadow:0 0 0 3px #0b0a13, 0 5px 12px #000b; margin-bottom:5px }
+.emblem { display:grid; place-items:center }
+.emblem > :is(.gear,.gem,.rune,.mint) { width:44px; height:44px; margin:0 }
+.emblem > .gem, .emblem > .skill-art { width:56px; height:56px }
+.star b, .star small { padding:0 5px; border-radius:5px; background:#0c0d18c4 }
+.star b { font:14px/1.12 Georgia,serif; text-shadow:0 1px 4px #000,0 0 8px #000; text-wrap:balance }
+.star small { font-size:13px; margin-top:1px; text-shadow:0 1px 4px #000 }
+.star .coin { font-size:14px }
+.star.locked { color:#a59c90 } .star.locked .orbit { border-color:#4d4757 } .star.locked .emblem { filter:grayscale(.85) brightness(.5) } .star.locked .coin { opacity:.6 }
+.star.saving .emblem { opacity:.82 } .star.saving .coin { opacity:.8 }
+.star.ready .orbit { border-color:#ffd689 } .star.ready b { color:#ffe6b5 }
+.star.owned .orbit, .star.begun .orbit { border-color:var(--hue); box-shadow:0 0 0 3px #0b0a13, 0 0 20px 2px color-mix(in srgb,var(--hue) 62%,transparent) }
+.star.owned .orbit { background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--hue) 45%,#1a1730),#100e1c 74%) }
+.star.owned small { color:var(--hue) }
+.star.picked .orbit { outline:2px solid #fff3d2; outline-offset:5px }
+.ranks { position:absolute; inset:-6px; width:74px; height:74px; transform:rotate(-90deg) }
+.star:has(.ranks) .orbit { border-color:transparent }
+.ranks circle { fill:none; stroke:#65594a; stroke-width:4 } .ranks .full { stroke:var(--hue); filter:drop-shadow(0 0 3px var(--hue)) }
+.star.ready:has(.ranks) .orbit { box-shadow:0 0 0 3px #0b0a13, 0 0 16px 1px #ffca6d88 }
+.chart-note { position:absolute; left:14px; right:14px; transform:translateY(-50%); padding-top:12px; border-top:1px solid #b8885055 }
+.chart-note b { font:600 21px/1 "Grenze Gotisch",Georgia,serif; color:var(--hue) }
+.chart-note button { min-height:44px; margin:3px 0 0; padding:6px; background:#0c0c17d0; font-size:14px }
+.plate { position:sticky; bottom:-1px; z-index:4; display:grid; grid-template-columns:62px 1fr; gap:4px 12px; align-items:center; text-align:left; padding:11px 14px 10px; background:linear-gradient(#1d1a2bf7,#120f19); border-top:1px solid var(--hue); box-shadow:0 -10px 20px #000a }
+.plate h3 { margin:0; font:600 23px/1.05 "Grenze Gotisch",Georgia,serif; letter-spacing:0; text-transform:none; color:#fbe3b6 }
+.plate p { margin:2px 0; font-size:15px; line-height:1.34 } .plate small { color:var(--hue) }
+.plate-art { display:grid; place-items:center } .plate-art > * { width:58px !important; height:58px; margin:0 }
+.plate > button, .plate > .done, .plate > .blocked { grid-column:1/-1; margin:3px 0 0 }
+.plate .primary { display:flex; justify-content:center; align-items:center; gap:10px; min-height:48px } .plate .primary .coin { color:#ffe9b4 }
+.plate .done { text-align:center; color:var(--hue); padding:9px 0 } .plate .blocked { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:5px; background:#0b0a12; color:#d9c8b0 }
+.scroll:has(.study) { padding-bottom:0; background:#0c0d18 }
+.dock:has([data-act^=branch].active) .ahead { display:none }
+.study + .onward { margin:0; bottom:0 }
+@media (max-width:350px) { .stars .star { width:92px } .star b { font-size:13px } .orbit { width:58px; height:58px } .ranks { width:66px; height:66px } .stars .star { transform:translate(-50%,-29px) } .emblem > .gem, .emblem > .skill-art { width:49px; height:49px } .signs b { font-size:12px } }
+@media (max-height:600px) { .plate p { font-size:14px } .plate-art { display:none } .plate { grid-template-columns:1fr } }
+@media (prefers-reduced-motion:no-preference) {
+  .star.ready .orbit { animation:beckon 2.200s ease-in-out infinite }
+  @keyframes beckon { 50% { box-shadow:0 0 0 3px #0b0a13, 0 0 24px 5px #ffc766bb } }
+  .stars .open { animation:drift 2.600s linear infinite } @keyframes drift { to { stroke-dashoffset:-4.4 } }
+  .star.kindle .orbit { animation:ignite 1.100s cubic-bezier(.2,.8,.3,1) }
+  @keyframes ignite { 0% { transform:scale(.7); filter:brightness(4) } 25% { transform:scale(1.32); filter:brightness(2.6); box-shadow:0 0 0 3px #0b0a13,0 0 70px 26px var(--hue) } 100% { transform:none; filter:none } }
+  .star.kindle .orbit::after { content:""; position:absolute; inset:-4px; border-radius:50%; border:3px solid var(--hue); animation:wave .9s ease-out both }
+  @keyframes wave { to { transform:scale(3.4); opacity:0 } }
+  .stars .kindle.lit { stroke-dasharray:100; animation:trace .6s ease-out } @keyframes trace { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } }
+  .plate { animation:none !important }
+}
+.study + .onward { z-index:5; border-radius:0 }
+.study:has(+ .onward) .plate { bottom:53px }
