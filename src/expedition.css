@@ -16,13 +16,10 @@ body {
     16px/1.42 Georgia,
     serif;
   text-align: center;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 main {
   max-width: 520px;
   margin: auto;
-  padding: 0 14px 22px;
-  min-height: 100svh;
   background:
     radial-gradient(ellipse at 50% 12%, #392a20aa, transparent 70%),
     linear-gradient(120deg, #171519, #100e10);
@@ -1334,7 +1331,7 @@ dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
 
 #stash-actions:not(:empty) {
   position: sticky;
-  top: env(safe-area-inset-top, 0px);
+  top: 0;
   z-index: 4;
   background: #191415;
   border-block: 1px solid var(--line);
