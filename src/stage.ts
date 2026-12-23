@@ -1,6 +1,7 @@
 import { beat, type Encounter } from "./combat.ts";
 import { activeZone, plates as fullPlates } from "./campaign.ts";
 import { skills } from "./characters.ts";
+import { act, blend, moves, rest, rigs, triumph, type Pose as Puppet } from "./moves.ts";
 import { profile, role, type Workshop } from "./run.ts";
 import { creatureArt, heroArt, place, skillColors, swing, type Pose } from "./side.ts";
 
@@ -15,7 +16,7 @@ function picture(name: string) {
   if (!img) {
     const probe = document.createElement("div");
     probe.hidden = true;
-    probe.innerHTML = name.startsWith("bg") ? `<div class="region${name.slice(2)}"><i class="vista"></i></div>` : `<i class="sprite art${name}"></i>`;
+    probe.innerHTML = name === "Rigs" ? `<i class="puppets"></i>` : name.startsWith("bg") ? `<div class="region${name.slice(2)}"><i class="vista"></i></div>` : `<i class="sprite art${name}"></i>`;
     document.body.append(probe);
     const found = getComputedStyle(probe.querySelector("i")!).backgroundImage.match(/url\("?(.*?)"?\)/);
     probe.remove();
@@ -68,14 +69,18 @@ export class Stage {
   private wardAt = -9999;
   private interval = 10;
   private ended = "";
-  private far: boolean;
+  private endedAt = 0;
+  private job: ReturnType<typeof role>;
+  private beat = 0;
+  private trail: { x: number; y: number; art: HTMLCanvasElement; born: number; scale: number; turn: number }[] = [];
+  private doll = document.createElement("canvas");
   constructor(private canvas: HTMLCanvasElement, w: Workshop) {
     this.ctx = canvas.getContext("2d")!;
     const z = activeZone(w);
     this.skill = w.hero!.skill;
     this.region = z.region;
-    // Archers and casters hold their ground.
-    this.far = ["Ranger", "Sorcerer"].includes(role(w.hero!));
+    this.job = role(w.hero!);
+    picture("Rigs");
     this.boss = !!(z.boss || z.elite);
     picture("bg" + z.region);
     const v = profile(w.hero!)!;
@@ -138,7 +143,10 @@ export class Stage {
     });
     // Champion
     const swings = log.hits + log.misses;
-    if (this.seen.swings >= 0 && swings > this.seen.swings) hero.struck = now;
+    if (this.seen.swings >= 0 && swings > this.seen.swings) {
+      hero.struck = now;
+      this.beat++;
+    }
     this.seen.swings = swings;
     const target = a.enemies[0];
     hero.ready = target && target.x <= 46 ? clamp(1 - (a.next - f.elapsed) / Math.min(5, this.interval * 0.5)) : 0;
@@ -170,6 +178,7 @@ export class Stage {
   /** Play the last moment. The outcome is already decided and saved. */
   finish(won: boolean) {
     this.ended = won ? "won" : "lost";
+    this.endedAt = this.clock;
     this.shots = [];
     if (won) for (const m of this.actors) { if (m.foe && !m.died) this.fell(m, m.hp, true); }
     else { this.actors[0].died = this.clock; this.jolt(9); }
@@ -330,7 +339,7 @@ export class Stage {
   private pose(m: Actor, s: number): Pose {
     const since = this.clock - m.struck, hurt = this.clock - m.hurt;
     const length = m.foe ? (m.boss ? 520 : 430) : clamp(this.interval * 92, 150, 440);
-    const p = swing(this.calm ? 0 : m.ready, this.calm ? -1 : since, length, (m.foe ? (m.boss ? 0.13 : 0.1) : this.far ? 0.025 : 0.11) * this.W);
+    const p = swing(this.calm ? 0 : m.ready, this.calm ? -1 : since, length, (m.boss ? 0.13 : 0.1) * this.W);
     if (this.calm) return p;
     const idle = Math.sin(s * (m.foe ? 3.4 : 2.5) + m.key * 1.7);
     p.lean += idle * 1.6;
@@ -351,6 +360,7 @@ export class Stage {
     return p;
   }
   private fighter(m: Actor, s: number) {
+    if (!m.foe) return this.champion(m, s);
     const img = picture(m.art), { ctx, W, H } = this;
     if (!img.complete || !img.naturalWidth) return;
     const w = img.naturalWidth, h = img.naturalHeight, room = 34, p = this.pose(m, s), facing = m.foe ? -1 : 1;
@@ -404,6 +414,146 @@ export class Stage {
     ctx.drawImage(pad, (-pad.width / 2) * scale, -pad.height * scale, pad.width * scale, pad.height * scale);
     ctx.restore();
     if (!m.foe) this.ward(x, y - 82 * scale, w * scale * 0.55);
+  }
+  /** Pose the champion's parts, then bend the whole figure like any other fighter. */
+  private champion(m: Actor, s: number) {
+    const sheet = picture("Rigs"), { ctx, W, H } = this;
+    if (!sheet.complete || !sheet.naturalWidth) return;
+    const cell = 184, rig = rigs[this.job], kit = moves[this.skill], tall = picture(m.art).naturalHeight || cell;
+    const since = this.clock - m.struck, hurt = this.clock - m.hurt, calm = this.calm;
+    const length = clamp(this.interval * 96, 170, 620);
+    const now = kit[(this.beat + kit.length - 1) % kit.length], next = kit[this.beat % kit.length];
+    let p: Puppet = calm ? rest : act(now, next, m.ready, since, length);
+    if (this.ended === "won" && !calm) p = blend(p, triumph[this.job], ease((this.clock - this.endedAt - 260) / 420));
+    const idle = calm ? 0 : Math.sin(s * 2.5), stride = calm || m.died ? 0 : clamp((m.tx - m.x) * 5);
+    let lean = p.lean + idle * 1.4, squash = p.squash + idle * 0.012, dx = p.x, dy = p.y, turn = p.turn;
+    if (stride > 0.05) { dy -= Math.abs(Math.sin(s * 9)) * 7 * stride; turn += Math.sin(s * 9) * 2.5 * stride; }
+    if (hurt < 280 && !calm) { const h = (1 - hurt / 280) ** 2 * (m.heavy ? 1.7 : 0.8); dx -= h * 9; lean -= h * 12; squash += h * 0.05; }
+    const fallen = m.died ? clamp((this.clock - m.died) / 900) : 0;
+    // Room for a weapon raised overhead or swung wide.
+    const side = 76, over = 84, doll = this.doll;
+    doll.width = cell + side * 2;
+    doll.height = cell + over + 20;
+    const c = doll.getContext("2d")!;
+    c.imageSmoothingEnabled = false;
+    const part = (col: number, [px, py]: [number, number], j: { turn: number; x: number; y: number }) => {
+      c.save();
+      c.translate(side + px + j.x, over + py + j.y);
+      c.rotate((j.turn * Math.PI) / 180);
+      c.drawImage(sheet, col * cell, rig.row * cell, cell, cell, -px, -py, cell, cell);
+      c.restore();
+    };
+    // The cape ripples column by column and trails behind a lunge.
+    const drift = calm ? 0 : Math.min(9, Math.abs(p.x) * 0.14 + stride * 6);
+    for (let x = 0; x < 80; x += 2) {
+      const free = 1 - x / 80, lift = calm ? 0 : Math.round((Math.sin(s * 4.2 + x * 0.075) * (2.4 + drift * 0.35) - drift * 0.8) * free ** 1.3);
+      c.drawImage(sheet, cell + x, rig.row * cell, 2, cell, side + x, over + lift, 2, cell);
+    }
+    const idleArm = { a: { ...p.a, turn: p.a.turn + idle * 1.6, y: p.a.y - idle * 0.8 }, b: { ...p.b, turn: p.b.turn - idle, y: p.b.y + idle * 0.6 } };
+    if (this.job === "Ranger") {
+      c.drawImage(sheet, 0, rig.row * cell, cell, cell, side, over, cell, cell);
+      this.bow(c, side, over, p, part);
+    } else {
+      if (rig.under === "a" && !rig.limb) part(2, rig.a, idleArm.a);
+      if (this.job === "Battlemage" && p.a.turn < -40) part(2, rig.a, idleArm.a);
+      c.drawImage(sheet, 0, rig.row * cell, cell, cell, side, over, cell, cell);
+      // An arm joins the shoulder to a hand that has left its resting place.
+      if (rig.limb) {
+        const { from, to, width, colors } = rig.limb, r = (idleArm.a.turn * Math.PI) / 180, vx = to[0] - rig.a[0], vy = to[1] - rig.a[1];
+        const hx = rig.a[0] + idleArm.a.x + vx * Math.cos(r) - vy * Math.sin(r), hy = rig.a[1] + idleArm.a.y + vx * Math.sin(r) + vy * Math.cos(r);
+        const steps = Math.max(1, Math.ceil(Math.hypot(hx - from[0], hy - from[1]) / 1.5));
+        for (const [grow, color, up] of [[2, colors[0], 0], [0, colors[1], 0], [-width * 0.55, colors[2], -width * 0.18]] as [number, string, number][])
+          for (let i = 0; i <= steps; i++) {
+            const k = (width + grow) / 2, x = side + from[0] + ((hx - from[0]) * i) / steps, y = over + from[1] + ((hy - from[1]) * i) / steps + up;
+            c.fillStyle = color;
+            c.fillRect(Math.round(x - k), Math.round(y - k * 0.72), Math.round(k * 2), Math.round(k * 1.44));
+            c.fillRect(Math.round(x - k * 0.72), Math.round(y - k), Math.round(k * 1.44), Math.round(k * 2));
+          }
+        if (rig.under === "a") part(2, rig.a, idleArm.a);
+      }
+      if (rig.under !== "a" && !(this.job === "Battlemage" && p.a.turn < -40)) part(2, rig.a, idleArm.a);
+      if (this.job !== "Sorcerer" && this.job !== "Battlemage") part(3, rig.b, idleArm.b);
+    }
+    const pad = this.pad, foot = over + tall, height = foot * (1 - squash);
+    pad.width = doll.width + 60;
+    pad.height = Math.ceil(foot * 1.12);
+    const d = pad.getContext("2d")!;
+    d.imageSmoothingEnabled = false;
+    for (let row = 0; row < height; row++) {
+      const up = clamp((height - row) / tall, 0, 1.5);
+      d.drawImage(doll, 0, Math.floor(row / (1 - squash)), doll.width, 1, 30 + Math.round(lean * up ** 1.5), pad.height - Math.floor(height) + row, doll.width, 1);
+    }
+    const wash = (color: string, amount: number) => { d.globalCompositeOperation = "source-atop"; d.globalAlpha = amount; d.fillStyle = color; d.fillRect(0, 0, pad.width, pad.height); d.globalAlpha = 1; d.globalCompositeOperation = "source-over"; };
+    if (m.burn) wash("#ff7a2a", 0.12);
+    if (hurt < 70) wash("#ff5a48", 0.4);
+    if (fallen) wash("#1a1420", fallen * 0.65);
+    const scale = (m.size * W * 1.02) / cell, x = m.x * W + dx * scale + fallen * W * 0.16, y = m.y * H;
+    const wide = cell * scale * 0.42, shade = ctx.createRadialGradient(0, 0, 0, 0, 0, wide);
+    shade.addColorStop(0, `rgba(5,3,8,${0.75 * (1 - fallen)})`);
+    shade.addColorStop(1, "rgba(5,3,8,0)");
+    ctx.save();
+    ctx.translate(x, y - 2);
+    ctx.scale(1, 0.2);
+    ctx.fillStyle = shade;
+    ctx.fillRect(-wide, -wide, wide * 2, wide * 2);
+    ctx.restore();
+    // Shadow step leaves copies of the champion along the dash.
+    if (now.ghost && since < length * 0.5 && !calm && (!this.trail.length || Math.abs(this.trail.at(-1)!.x - x) > 12)) {
+      const art = document.createElement("canvas");
+      art.width = pad.width;
+      art.height = pad.height;
+      const g = art.getContext("2d")!;
+      g.drawImage(pad, 0, 0);
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = "#6f4bd8cc";
+      g.fillRect(0, 0, art.width, art.height);
+      this.trail.push({ x, y: y + dy * scale, art, born: this.clock, scale, turn });
+    }
+    ctx.imageSmoothingEnabled = false;
+    this.trail = this.trail.filter((t) => this.clock - t.born < 240);
+    const paint = (image: HTMLCanvasElement, at: number, base: number, k: number, angle: number) => {
+      ctx.save();
+      ctx.translate(at, base);
+      ctx.rotate((angle * Math.PI) / 180 + (fallen ? -1.35 * ease(fallen * 1.25) : 0));
+      ctx.drawImage(image, (-image.width / 2) * k, -image.height * k, image.width * k, image.height * k);
+      ctx.restore();
+    };
+    for (const t of this.trail) {
+      ctx.globalAlpha = 0.5 * (1 - (this.clock - t.born) / 240);
+      paint(t.art, t.x, t.y, t.scale, t.turn);
+    }
+    ctx.globalAlpha = 1;
+    if (m.burn) { ctx.shadowColor = "#ff6a1c"; ctx.shadowBlur = 16 + 5 * Math.sin(s * 9); }
+    paint(pad, x, y + dy * scale, scale, turn);
+    ctx.shadowBlur = 0;
+    // A crystal answers its caster.
+    if (this.job === "Sorcerer" && !m.died) {
+      const r = (p.a.turn * Math.PI) / 180, vx = 6, vy = -62, glow = 0.25 + 0.6 * Math.max(m.ready, since < 300 ? 1 - since / 300 : 0);
+      const gx = x + (rig.a[0] - cell / 2 + p.a.x + vx * Math.cos(r) - vy * Math.sin(r) + lean * 1.2) * scale, gy = y - (tall - rig.a[1] - p.a.y - (vx * Math.sin(r) + vy * Math.cos(r))) * scale;
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 46 * scale);
+      g.addColorStop(0, `rgba(170,232,255,${glow})`);
+      g.addColorStop(1, "rgba(60,140,255,0)");
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g;
+      ctx.fillRect(gx - 60, gy - 60, 120, 120);
+      ctx.restore();
+    }
+    this.ward(x, y - 82 * scale, cell * scale * 0.55);
+  }
+  /** The string follows the hand. `draw` runs from loosed (-1) through half drawn (0) to full (1). */
+  private bow(c: CanvasRenderingContext2D, ox: number, oy: number, p: Puppet, part: (col: number, at: [number, number], j: { turn: number; x: number; y: number }) => void) {
+    const loosed = p.draw < -0.25, pull = p.draw * 5;
+    const nock = loosed ? [134 + Math.sin(this.clock * 0.12) * 3 * (1 + p.draw), 62] : [99 - pull, 58];
+    c.strokeStyle = "#8d7348";
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(ox + 130, oy + 7);
+    c.lineTo(ox + nock[0], oy + nock[1]);
+    c.lineTo(ox + 138, oy + 118);
+    c.stroke();
+    if (!loosed) part(3, [101, 58], { turn: 0, x: -pull, y: 0 });
+    part(2, [62, 58], { turn: p.a.turn, x: p.a.x - (loosed ? 0 : pull), y: p.a.y });
   }
   private ward(x: number, y: number, r: number) {
     const t = (this.clock - this.wardAt) / 380;

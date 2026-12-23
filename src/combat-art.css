@@ -66,3 +66,5 @@
   
 }
 @media (prefers-reduced-motion:reduce) { .entrance,.banner-line { animation:none } }
+
+.puppets { background-image:url("./images/combat/rigs.webp") }
