@@ -1,6 +1,6 @@
-import {clearedStops, depths, nextDepth} from "./campaign.ts";
+import {depths, nextDepth} from "./campaign.ts";
 import { stamp, earned } from "./journal.ts";
-import { pages, landscapes, bosses, inscriptions } from "./pages.ts";
+import { pages, bosses, inscriptions } from "./pages.ts";
 import {
   badge,
   journalView,
@@ -9,6 +9,7 @@ import {
   flavor,
 } from "./journalView.ts";
 import { Stage } from "./stage.ts";
+import { atlas, places } from "./atlas.ts";
 import { ailments, beat, forecast, wardRecharge } from "./combat.ts";
 import {
   regions,
@@ -49,6 +50,7 @@ import { purchase, dismantle, temper, processStash, bulkEligible } from "./run.t
 import { kinds, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import "./combat-art.css";
+import "./workshop.css";
 import {
   startRun,
   starterHero,
@@ -390,21 +392,6 @@ const area = () =>
   regions[zones[w.zone].region].name +
   " · " +
   (depths.indexOf(zones[w.zone].index)+1) + " / 6";
-function road() {
-  return `<h2>Road to the Crownless</h2><p>${clearedStops(w.zone)} of 36 cleared · ${w.hero!.name}</p>` +
-  regions.map((region,i)=>{
-    const count = Math.min(6,Math.max(0,clearedStops(w.zone)-6*i));
-    const stops = depths.map((index,k)=>{
-      const depth=i*10+index;
-      const z=activeZone({zone:depth,draft:w.draft,tier:w.tier});
-      return `<div class="${depth===w.zone?"here":""}">${depth<w.zone?"✓":depth===w.zone?"▶":k+1} ${z.name}
-        <small>${z.elite ? "Elite · " : z.boss ? "Boss · " : z.count+" × "}${z.enemy} · Lv ${depth+1}</small>
-        ${z.boss ? "<small>"+z.hint+"</small>" : ""}${z.trait ? "<small>"+traits[z.trait].text+"</small>" : ""}</div>`;
-    }).join("");
-    return `<details class="route" ${Math.floor(w.zone/10)===i?"open":""}><summary>${count===6?"✓ ":""}${region.name} · ${count}/6</summary>
-    ${w.zone>=i*10?`<p class="aside">${landscapes[i]}</p>`:""}<small>${materials[i].name} · ${region.boss}</small>${stops}</details>`;
-  }).join("");
-}
 const eliteReward = "Guaranteed rare item and an advanced glyph";
 function protection(v: Profile) {
   const { toxin, burns } = ailments(w.hero!);
@@ -435,7 +422,7 @@ function protection(v: Profile) {
  </details>`;
 }
 function storage() {
-  return `<p class="tip">Stash · ${w.stash.length} / ${capacity(w)} · Clears after this run</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
+  return `<p class="tip">${w.stash.length} / ${capacity(w)} stored · Clears after this run</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
 }
 const nature = (base: (typeof starters)[number]) => {
   const { innate } = foundation({ base });
@@ -486,21 +473,71 @@ function browseSlot(slot: Slot) {
  ${shelf.map((i) => btn("purchase " + i, "Buy " + itemName({ base: starters[i] }) + " · " + cost(price) + nature(starters[i]), "", full || w.gold < price)).join("")}
  <small>${full ? "Stash full" : "Purchases go to your stash."}</small>`);
 }
+const icons: Record<string, string> = {
+  Gear: "M12 2 20 5v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5zM12 6v12M8 10h8",
+  Stash: "M3 10V8c0-2 2-4 4-4h10c2 0 4 2 4 4v2M3 10h18v10H3zM10 9h4v5h-4z",
+  Glyphs: "M12 2 21 12 12 22 3 12zM12 7v10M8.5 12 12 9l3.500 3",
+  Shop: "M4 9h16l-1.500 12h-13zM8 11V7a4 4 0 0 1 8 0v4",
+  Research: "M12 2l2.600 6.600L21 9.300l-4.900 4.300L17.700 21 12 17.200 6.300 21l1.600-7.400L3 9.300l6.400-.7z",
+};
+// Tabs and departure stay under the thumb on every page of the workshop.
+function dock(v: Profile) {
+  const z = activeZone(w);
+  const affordable = nodes.some((n) => !owns(w, n[0]) && (!n[4] || owns(w, n[4])) && n[3] <= w.gold);
+  const go = z
+    ? btn("depart", v.armed ? "Deploy" : "Weapon missing", "primary", !v.armed)
+    : btn("graduate", "Retire", "primary");
+  const next = z
+    ? `<small>${area()}</small><b>${z.name}</b><small>${z.trait ? traits[z.trait].name : z.boss ? "Boss" : z.elite ? "Elite" : z.count + " × " + z.enemy}</small>`
+    : "<small>All six regions clear</small><b>The Crownless has fallen</b>";
+  const spot = places[Math.min(5, Math.floor(w.zone / 10))].at;
+  return `<div class="dock"><div class="ahead">${`<button data-act="road" class="next-stop" aria-label="Open the map" style="--px:${(100 * spot[0]) / 480}%;--py:${(100 * (spot[1] + 80)) / 900}%"><i></i><span>${next}</span></button>`}${go}</div>
+ <nav aria-label="Workshop">${["Gear", "Stash", "Glyphs", "Shop", "Research"].map((s) => btn(s === "Research" ? "branch 3" : "tab " + s, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[s]}"/></svg>${s}${s === "Stash" && w.stash.length ? `<i>${w.stash.length}</i>` : s === "Research" && affordable ? '<i class="spark" aria-label="Upgrade affordable"></i>' : ""}`, s === tab ? "active" : "")).join("")}</nav></div>`;
+}
 function workshop() {
   const h = w.hero!,
     v = profile(h)!,
     z = activeZone(w);
   const list = [...w.stash].reverse();
-  return `<section class="portrait">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></section>${stats(v)}${protection(v)}${treeButton()}
- <section class="destination">${z ? `${pill(area())}<h2>${z.name}</h2>${z.elite ? "<p class=elite-note>Elite · "+eliteReward+"</p>" : ""}<p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${traitNote(z)}${z.boss ? `<p class="aside">${bosses[z.region]}</p>` : ""}${lesson(h, v)}${btn("depart", v.armed ? "Deploy · "+z.enemy+" ›" : "Equip your full weapon set", "primary", !v.armed)}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>" + btn("graduate", "Record victory and recruit again…", "primary")}</section>
- ${btn("road", "Campaign · " + clearedStops(w.zone) + " / 36 cleared  ›", "log-button")}
- ${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}
- <nav>${["Gear", "Stash", "Glyphs", "Shop"].map((s) => btn("tab " + s, s + (s === "Stash" ? " " + w.stash.length : ""), s === tab ? "active" : "")).join("")}</nav>
- ${tab === "Shop" ? trader() : tab === "Glyphs" ? supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("") : `${tab === "Stash" ? storage() : sheet(h)}<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div>${tab === "Gear" ? "" : stashList(list)}`}`;
+  const filter = `<div class="pair">${btn("rules", "Loot filter · " + (w.filters ? w.rules.filter((r) => r.enabled).length : "Off"))}${w.rules.length ? btn("rules-preview", "Preview") : ""}</div>`;
+  const held = orbs.map((o, i) => (w.stock[i] ? `<span>${orbIcon(o.id)}${w.stock[i]}</span>` : "")).join("");
+  const page =
+    tab === "Shop"
+      ? trader()
+      : tab === "Glyphs"
+        ? `<h2 class="page-title">Glyphs and materials</h2>` + supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("")
+        : tab === "Stash"
+          ? `<h2 class="page-title">Stash</h2>` + storage() + filter + stashList(list)
+          : `<section class="bench"><div class="bench-hero">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></div>
+ ${btn("tab Glyphs", held || "<small>No glyphs yet. Buy some or recover them on the road.</small>", "tray")}</section>${stats(v)}
+ ${z ? lesson(h, v) : ""}${sheet(h)}
+ <section class="destination">${z ? `${pill("Next stop")}<h2>${z.name}</h2>${z.elite ? "<p class=elite-note>Elite · "+eliteReward+"</p>" : ""}<p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${traitNote(z)}${z.boss ? `<p class="aside">${bosses[z.region]}</p>` : ""}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>"}</section>
+ ${protection(v)}${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}${filter}`;
+  return `<div class="page">${page}</div>${dock(v)}`;
+}
+// Gold runs up or down to its new total whenever a screen is drawn.
+let purse = w.gold,
+  counting = 0,
+  shownView = "";
+function countGold() {
+  const coin = main.querySelector<HTMLElement>("header .coin");
+  const from = purse, to = w.gold;
+  purse = to;
+  cancelAnimationFrame(counting);
+  if (!coin || from === to || calm()) return;
+  coin.classList.add(to > from ? "earned" : "spent");
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, Math.max(0, (now - start) / 600));
+    coin.textContent = "◈ " + Math.round(from + (to - from) * (1 - (1 - t) ** 3));
+    if (t < 1 && coin.isConnected) counting = requestAnimationFrame(step);
+  };
+  step(start);
 }
 function screen() {
   if (tab !== "Stash" || w.fight || w.report || !w.hero) marked.clear();
   else for (const id of marked) if (!w.stash.some(it=>it.id===id)) marked.delete(id);
+  if (dialog.open) shutAt = performance.now();
   dialog.close();
   last = 0;
   main.innerHTML =
@@ -512,17 +549,29 @@ function screen() {
           btn(
             "continue",
             w.report.dead ? "Meet the next recruits" : "Return to workshop",
-            "primary",
+            "primary onward",
           )
         : w.hero
           ? workshop()
           : offers());
+  const view = w.fight ? "fight" : w.report ? "report" : w.hero ? tab : "offers";
+  if (view !== shownView) {
+    main.classList.remove("enter");
+    void main.offsetWidth;
+    main.classList.add("enter");
+    main.dataset.view = view;
+    shownView = view;
+  }
+  countGold();
   if (w.fight) {
     raise();
     update();
   }
 }
+// A dialog that is only being redrawn should not fade in again.
+let shutAt = -1000;
 function modal(text: string, closeLabel = "Close") {
+  if (!dialog.open) dialog.classList.toggle("steady", performance.now() - shutAt < 120);
   dialog.innerHTML = text + btn("close", closeLabel, "subtle");
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -547,7 +596,7 @@ function forge(it: Piece) {
   return `<h3>Forge</h3><div class="glyphs">${ready.map((u) => u.html).join("")}</div>
  <p class="tip">${ready.length ? "Tap a material to apply it." : "Nothing you own can change this item."}</p>${later.length ? `<details class="forge-help"><summary>Also works with · ${later.length}</summary><p>${later.map((u) => u.name).join(" · ")}</p></details>` : ""}`;
 }
-function inspect(id: number, message = "") {
+function inspect(id: number, message = "", forged?: string[]) {
   const h = w.hero!,
     it = [...w.stash, ...w.overflow, ...h.gear].find((it) => it.id === id)!;
   if (w.overflow.includes(it))
@@ -608,12 +657,21 @@ function inspect(id: number, message = "") {
     : swaps
       ? `<div class="equip-bar">${swaps}</div>`
       : `<p>${role(h)} equipment · ${classes[role(h)].weapons} and ${classArmor[role(h)]} armor.</p>`;
-  modal(`<div class="anvil">${gearArt(it)}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
- <div class="aside">${flavor(it)}</div>${properties(it)}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3>${it.unique && uniqueText(it.unique) ? `<p class="Unique">${uniqueText(it.unique)}</p>` : ""}<p>${it.mods.map((m) => (it.unique ? "" : families[m.stat].side + " · ") + bonus(m) + " · T" + m.tier + (inert(it, m) ? `<small class="inert">No effect for ${role(h)}s</small>` : "")).join("<br>") || "No modifiers"}</p>
- <small>${fit ? "Usable" : "Unusable by " + role(h)}${it.starter ? " · Starter · No resale" : ""}</small>
- ${message ? '<p class="result">' + message + "</p>" : ""}
- <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
+  // Whatever the hammer added lights up in turn.
+  let fresh = 0;
+  const line = (m: Piece["mods"][number]) => {
+    const isNew = forged && !forged.includes(JSON.stringify(m));
+    return `<span class="mod ${isNew ? "fresh" : ""}" ${isNew ? `style="--n:${fresh++}"` : ""}>${it.unique ? "" : `<em>${families[m.stat].side}</em> `}${bonus(m)}<em> · T${m.tier}</em>${inert(it, m) ? `<small class="inert">No effect for ${role(h)}s</small>` : ""}</span>`;
+  };
+  const sparks = forged ? `<div class="strike-fx" aria-hidden="true"><i class="hammer"></i><i class="flash"></i>${Array.from({ length: 18 }, (_, i) => {
+    const a = Math.PI * (1.08 + 0.84 * Math.random()), far = 45 + Math.random() * 105;
+    return `<b style="--x:${(Math.cos(a) * far).toFixed(0)}px;--y:${(Math.sin(a) * far * 0.72).toFixed(0)}px;--s:${(2 + Math.random() * 3).toFixed(1)}px;--l:${(0.45 + Math.random() * 0.5).toFixed(2)}s" ${i % 3 ? "" : 'class="hot"'}></b>`;
+  }).join("")}</div>` : "";
+  modal(`<div class="anvil ${forged ? "struck" : ""}"><span class="work">${gearArt(it)}</span>${sparks}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
+ ${message ? '<p class="result">' + message + "</p>" : ""}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3>${it.unique && uniqueText(it.unique) ? `<p class="Unique">${uniqueText(it.unique)}</p>` : ""}<div class="mods">${it.mods.map(line).join("") || "No modifiers"}</div>
  ${forge(it)}${actions}
+ ${properties(it)}<div class="aside">${flavor(it)}</div><small>${fit ? "Usable" : "Unusable by " + role(h)}${it.starter ? " · Starter · No resale" : ""}</small>
+ <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
  ${!wearing && it.starter && profile(h)?.armed ? btn("discard " + id, "Discard spare starter…") : ""}
  ${!wearing && value(it) ? `<div class="pair">${btn("sell " + id, "Sell for " + cost(value(it)))}${btn("break " + id, "Dismantle")}</div>` : ""}`);
 }
@@ -843,9 +901,16 @@ function tick(now: number) {
     if (Math.floor(t / 10) !== Math.floor(f.elapsed / 10)) save();
   }
 }
+const modsOf = (id: number) =>
+  ([...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === id)?.mods ?? []).map((m) => JSON.stringify(m));
+// The ring lands with the hammer.
+function strikeSound(cue: "craft" | "rare" | "refuse") {
+  if (cue === "refuse" || calm()) return play(cue);
+  setTimeout(() => play(cue), 190);
+}
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M22 · The fight stage</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M23 · The workshop reforged</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -868,6 +933,7 @@ document.addEventListener("click", (e) => {
   // The report is due. Leave the final blow on screen until it arrives.
   if (ending && act !== "close") return;
   wake();
+  if (!/^(cast|temper|deploy)/.test(act)) play("tap");
   const [a, b, c] = act.split(" "),
     n = Number(b),
     m = Number(c);
@@ -914,7 +980,7 @@ document.addEventListener("click", (e) => {
   if (a === "guide") {
     tab = b;
     screen();
-    document.querySelector("nav")?.scrollIntoView({ block: "center" });
+    window.scrollTo(0, 0);
     return;
   }
   if (a === "plan" && w.hero) {
@@ -953,7 +1019,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (a === "tier" && !selectDifficulty(w, n)) return;
-  if (a === "road") return modal(road());
+  if (a === "road") return modal(atlas(w, b === undefined ? undefined : n, c === undefined ? undefined : m));
   if (a === "graduate")
     return modal(
       "<h2>Record victory?</h2><p>" +
@@ -1003,7 +1069,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M22.json";
+    a.download = "Last-Artificer-M23.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1087,9 +1153,10 @@ document.addEventListener("click", (e) => {
   if (a === "confirmDiscard") discardStarter(w, n);
   if (a === "temper") {
     const before = w.materials[m];
+    const old = modsOf(n);
     const ok = temper(w, n, m);
     if (ok) marked.delete(n);
-    play(ok ? "craft" : "refuse");
+    strikeSound(ok ? "craft" : "refuse");
     save();
     screen();
     return inspect(
@@ -1098,6 +1165,7 @@ document.addEventListener("click", (e) => {
         ? materials[m].name +
             (before === w.materials[m] ? " preserved" : " consumed")
         : "No material used",
+      ok ? old : undefined,
     );
   }
   if (a === "break" || a === "sell") {
@@ -1139,10 +1207,11 @@ document.addEventListener("click", (e) => {
 
   if (a === "cast") {
     const before = w.stock[m];
+    const old = modsOf(n);
     const ok = craft(w, n, m);
     if (ok) marked.delete(n);
     const made = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === n);
-    play(!ok ? "refuse" : made?.rare ? "rare" : "craft");
+    strikeSound(!ok ? "refuse" : made?.rare ? "rare" : "craft");
 
     save();
     screen();
@@ -1153,6 +1222,7 @@ document.addEventListener("click", (e) => {
             orbs[m].name +
             (before === w.stock[m] ? " · Glyph preserved" : "")
         : "No glyph used",
+      ok ? old : undefined,
     );
   }
   if (a === "buy") buy(w, n);
@@ -1197,7 +1267,7 @@ document.addEventListener("click", (e) => {
   save();
   screen();
   if (["tab", "equip", "remove"].includes(a))
-    document.querySelector("nav")?.scrollIntoView({ block: "start" });
+    window.scrollTo(0, 0);
   if (["confirmGraduate", "deploy", "continue", "recruit", "erase"].includes(a))
     window.scrollTo(0, 0);
   if (a === "deploy" && w.fight) announce();

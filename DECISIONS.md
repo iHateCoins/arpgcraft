@@ -168,3 +168,12 @@ Fights are autonomous because the player is the Artificer. Every enemy trait mus
 ## M22 · Fight stage
 
 A canvas stage replaces the flat battle box. It reads the simulation after each tick and never writes to it, so results and balance are unchanged. The square battlefield paintings show without squashing. Fighters bend from their single still image at the art's own resolution. Rapid blows share one number and flashes are at least 230ms apart. With reduced motion on, fighters stand still and the shake, sparks and slow-motion are off.
+
+## M23 · The workshop reforged
+
+- Champions are jointed: `tools/rigs.py` cuts each still into body, cape and two parts, writing `src/images/combat/rigs.webp`. `src/moves.ts` holds two poses per move and one to three moves per skill. The simulation is untouched.
+- Tabs, the next stop and Deploy live in a dock at the bottom of the screen. The departure review stays.
+- `src/atlas.ts` places the 36 stops on the painted realm. Coordinates treat the painting as 800 by 1000.
+- A successful craft plays a hammer strike and lights the modifiers that changed. Buttons stay live throughout, so nothing waits on the animation.
+- Titles use Grenze Gotisch (OFL, licence in `src/fonts`). Body text stays Georgia.
+- All motion respects the reduced motion setting.

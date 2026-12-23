@@ -30,6 +30,7 @@
 | M20 · Forks in the road | Six regions, 36 stops, 24 seeded forks. Normal campaign checked against both balance targets. |
 | M20.2 · Fixed campaign | Replaces branching with a third-stop Elite and two stronger packs before each boss. |
 | M20.4 · Stash | Sell or dismantle checked items with one confirmation and preserve crafting bases. |
+| M23 · Workshop reforged | Jointed champions with distinct moves for 14 skills, painted map, bottom dock, forge strike, title type and screen transitions. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 

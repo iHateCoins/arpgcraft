@@ -68,3 +68,10 @@
 @media (prefers-reduced-motion:reduce) { .entrance,.banner-line { animation:none } }
 
 .puppets { background-image:url("./images/combat/rigs.webp") }
+
+/* Tinting replaces the filter that removes the picture's backdrop, so put it back. */
+.gear:not(.salvage).hue-Resolve { filter:url(#cut) hue-rotate(80deg) saturate(1.5) brightness(1.05) drop-shadow(0 3px 4px #000a) !important }
+.gear:not(.salvage).hue-Haste { filter:url(#cut) hue-rotate(165deg) saturate(1.6) brightness(1.1) drop-shadow(0 3px 4px #000a) !important }
+.gear:not(.salvage):is(.hue-FireRes,.hue-Ember) { filter:url(#cut) hue-rotate(-28deg) saturate(2.6) brightness(1.05) drop-shadow(0 3px 4px #000a) !important }
+.gear:not(.salvage).g11.hue-Life { filter:url(#cut) grayscale(.75) brightness(1.15) drop-shadow(0 3px 4px #000a) !important }
+.gear:not(.salvage).g12.hue-Precision { filter:url(#cut) grayscale(.2) brightness(1.55) drop-shadow(0 3px 4px #000a) !important }

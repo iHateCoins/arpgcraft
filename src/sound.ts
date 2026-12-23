@@ -1,5 +1,6 @@
 // Short synthesized effects. No audio files, and nothing plays before the first tap.
 export type Cue =
+  | "tap"
   | "craft"
   | "rare"
   | "refuse"
@@ -25,6 +26,12 @@ export const cues: Record<
   Cue,
   { voices?: Voice[]; noise?: Burst[]; gap: number }
 > = {
+  // A fingertip on wood.
+  tap: {
+    voices: [{ from: 330, to: 190, length: 0.045, gain: 0.045 }],
+    noise: [{ length: 0.018, gain: 0.03, tone: 1200 }],
+    gap: 50,
+  },
   // Hammer on an anvil, brighter for rare results.
   craft: {
     voices: [

@@ -88,7 +88,7 @@ export const triumph: Record<ClassName, Pose> = {
   Sorcerer: pose({ squash: -0.03, a: [0, 0, -22] }),
   Ranger: pose({ lean: -3, turn: -5, a: [14, 6, 12], draw: -1 }),
   Rogue: pose({ lean: -6, a: [-96, 0, -8], b: [40] }),
-  Battlemage: pose({ lean: -5, squash: -0.03, a: [-46, -4, -30] }),
+  Battlemage: pose({ lean: -4, squash: -0.03, a: [-24, 2, -9] }),
   Monk: pose({ lean: -3, squash: 0.02, a: [-32, -24, -2], b: [-83, 12, -14] }),
 };
 

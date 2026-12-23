@@ -432,9 +432,12 @@ export class Stage {
     const fallen = m.died ? clamp((this.clock - m.died) / 900) : 0;
     // Room for a weapon raised overhead or swung wide.
     const side = 76, over = 84, doll = this.doll;
-    doll.width = cell + side * 2;
-    doll.height = cell + over + 20;
+    if (doll.width !== cell + side * 2) {
+      doll.width = cell + side * 2;
+      doll.height = cell + over + 20;
+    }
     const c = doll.getContext("2d")!;
+    c.clearRect(0, 0, doll.width, doll.height);
     c.imageSmoothingEnabled = false;
     const part = (col: number, [px, py]: [number, number], j: { turn: number; x: number; y: number }) => {
       c.save();
@@ -479,9 +482,15 @@ export class Stage {
     pad.height = Math.ceil(foot * 1.12);
     const d = pad.getContext("2d")!;
     d.imageSmoothingEnabled = false;
-    for (let row = 0; row < height; row++) {
-      const up = clamp((height - row) / tall, 0, 1.5);
-      d.drawImage(doll, 0, Math.floor(row / (1 - squash)), doll.width, 1, 30 + Math.round(lean * up ** 1.5), pad.height - Math.floor(height) + row, doll.width, 1);
+    // Rows that lean by the same whole pixel are drawn as one strip.
+    const lead = (row: number) => Math.round(lean * clamp((height - row) / tall, 0, 1.5) ** 1.5), base = pad.height - Math.floor(height);
+    for (let row = 0; row < height; ) {
+      const slide = lead(row);
+      let end = row + 1;
+      while (end < height && lead(end) === slide) end++;
+      const from = row / (1 - squash), deep = Math.min(foot - from, (end - row) / (1 - squash));
+      d.drawImage(doll, 0, from, doll.width, deep, 30 + slide, base + row, doll.width, end - row);
+      row = end;
     }
     const wash = (color: string, amount: number) => { d.globalCompositeOperation = "source-atop"; d.globalAlpha = amount; d.fillStyle = color; d.fillRect(0, 0, pad.width, pad.height); d.globalAlpha = 1; d.globalCompositeOperation = "source-over"; };
     if (m.burn) wash("#ff7a2a", 0.12);
