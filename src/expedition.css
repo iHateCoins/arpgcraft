@@ -395,60 +395,21 @@ dialog::backdrop {
   border-block: 1px solid #956a42;
   background: #201e20;
 }
-canvas {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 184%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-.fighter,
-.beast {
-  position: absolute;
-  bottom: 15%;
-  width: 22%;
-  left: 22%;
-  animation: breathe 1s ease-in-out infinite alternate;
-}
-.fighter .sprite,
 .wolf {
   display: block;
   width: 100%;
-}
-.beast {
-  left: 53%;
-  width: 26%;
-  animation-duration: 0.64s;
 }
 .boss {
   width: 43%;
   left: 50%;
   filter: drop-shadow(0 0 8px #ef471588);
 }
-#hit,
-#hurt {
-  position: absolute;
-  left: 60%;
-  top: 35%;
-  opacity: 0;
-  font: bold 23px Georgia;
-  text-shadow: 0 2px 5px black;
-}
-#hurt {
-  left: 26%;
-  color: #ff8068;
-}
 #detail h3:first-child {
   text-transform: none;
   letter-spacing: 0;
   font-size: 18px;
 }
-@keyframes breathe {
-  to {
-    transform: translateY(-3px);
-  }
-}
+
 @media (max-width: 365px) {
   .candidate {
     gap: 6px;
@@ -469,23 +430,8 @@ canvas {
     gap: 8px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fighter,
-  .beast {
-    animation: none;
-  }
-}
 .strike {
   transform-origin: 75% 60%;
-}
-.bolt {
-  position: absolute;
-  top: 68%;
-  width: 19px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 10px 2px currentColor;
 }
 .build {
   padding: 5px 0;
@@ -579,42 +525,8 @@ canvas {
 .destination {
   margin-top: 2px;
 }
-.fighter {
-  left: 8%;
-}
-.beast {
-  width: 20%;
-  transition: left 0.1s linear;
-  bottom: calc(15% + var(--rank) * 3%);
-  z-index: calc(3 - var(--rank));
-}
-.beast small {
-  font: bold 12px Georgia;
-  color: white;
-  text-shadow: 0 1px 4px black;
-  background: #220d0cbb;
-  border-radius: 4px;
-  width: max-content;
-  margin: auto;
-  padding: 1px 4px;
-}
-.beast.boss {
-  width: 43%;
-}
-.beast.burning small,
 .event {
   color: #ffbe82;
-}
-.bolt,
-#hit,
-#hurt {
-  z-index: 5;
-}
-.bolt {
-  transition: left 0.1s linear;
-}
-#hurt {
-  left: 12%;
 }
 .region1 canvas {
   filter: hue-rotate(-22deg) saturate(1.35);
@@ -627,12 +539,6 @@ canvas {
 }
 .region3 .wolf {
   filter: drop-shadow(0 0 6px #ff8617);
-}
-@media (prefers-reduced-motion: reduce) {
-  .beast,
-  .bolt {
-    transition: none;
-  }
 }
 .pair,
 .preview {
@@ -1160,86 +1066,6 @@ button.lesson,
   margin: auto;
   filter: drop-shadow(0 4px 5px #140809);
 }
-.projectiles[data-skill="Flame volley"] .bolt,
-.projectiles[data-skill="Piercing shot"] .bolt {
-  width: 28px;
-  height: 9px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  filter: drop-shadow(0 0 3px currentColor);
-}
-.projectiles[data-skill="Flame volley"] {
-  color: #ff6a19 !important;
-}
-.projectiles[data-skill="Piercing shot"] .bolt:before,
-.projectiles[data-skill="Flame volley"] .bolt:before,
-.projectiles[data-skill="Flame volley"] .bolt b {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    currentColor 35%,
-    #fff7b8 88%
-  );
-  clip-path: polygon(
-    0 0,
-    28% 33%,
-    70% 33%,
-    65% 0,
-    100% 50%,
-    65% 100%,
-    70% 67%,
-    28% 67%,
-    0 100%,
-    12% 50%
-  );
-}
-.projectiles .high {
-  transform: translate(-4px, calc(-1 * var(--spread))) rotate(-14deg);
-}
-.projectiles .low {
-  transform: translate(-4px, var(--spread)) rotate(14deg);
-}
-.projectiles[data-skill="Coal storm"] .bolt {
-  background: #ffe69b;
-  box-shadow: 0 0 8px 3px #ff5428;
-  width: 12px;
-  height: 12px;
-}
-.projectiles[data-skill="Spirit call"] .bolt {
-  width: 17px;
-  height: 14px;
-  background: #dcfffa;
-  box-shadow: -10px 1px 6px 2px #46ceea;
-}
-.beast.burning .wolf {
-  filter: drop-shadow(0 -5px 5px #ff692a);
-}
-.beast.toxic.burning .wolf {
-  filter: drop-shadow(0 -5px 5px #8fe035);
-}
-.beast.pulse small {
-  background: #932609;
-  color: white;
-}
-.beast.toxic.pulse small {
-  background: #426c1c;
-}
-.beast.impact .wolf {
-  filter: brightness(1.65) drop-shadow(0 0 5px #fff5c2);
-}
-.beast.winding {
-  filter: drop-shadow(0 0 10px #ff5535);
-}
-#hit.critical {
-  font-size: 24px;
-  color: #ffdf66;
-  left: 47%;
-  white-space: nowrap;
-}
 .windup {
   display: flex;
   align-items: center;
@@ -1265,9 +1091,6 @@ button.lesson,
   .battle * {
     animation: none !important;
     transition: none !important;
-  }
-  .beast.impact .wolf {
-    filter: none;
   }
 }
 
@@ -1483,19 +1306,11 @@ header .notebook {
 
 .ability-guide { display:grid; gap:10px; min-width:0; line-height:1.38; }
 .ability-guide article,.other-links { border:1px solid #866646; border-radius:6px; padding:12px; background:linear-gradient(150deg,#30261d,#181517 60%); }
-.ability-guide .skill-card { border-color:#699791; background:linear-gradient(155deg,#19312f,#12191c 55%); }
 .ability-guide h3 { display:flex; align-items:center; margin:0; gap:5px; color:#ffda9d; font: bold 20px Georgia,serif; text-transform:none; letter-spacing:0; }
-.ability-guide .skill-card h3 { color:#ade6da; }
 .ability-guide h3 small { margin-left:auto; color:#c9bcaa; text-transform:uppercase; letter-spacing:1px; font:11px system-ui; }
 .ability-guide p { margin:7px 0; }
 .link-tags { font: 12px/1.45 system-ui; color:#d8c8b6; margin:4px 0 8px; }
-.skill-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; padding:1px; background:#324343; margin:10px 0; }
-.skill-metrics div { text-align:center; background:#101719; padding:6px 1px; }
-.skill-metrics small { display:block; font:11px/1.35 system-ui; color:#cad9d5; margin:0; }
-.skill-metrics b { font:600 16px/1.45 system-ui; color:#fff0d2; font-variant-numeric:tabular-nums; }
-.ability-guide .skill-rule { color:#bfc7ff; }
-.skill-kit,.link-diff { border-top:1px solid #ffffff25; padding-top:8px; margin-top:10px; }
-.ability-guide .skill-kit p { margin:3px 0; }
+.link-diff { border-top:1px solid #ffffff25; padding-top:8px; margin-top:10px; }
 .ability-guide summary { color:var(--gold); padding:11px 0 4px; font-size:14px; cursor:pointer; }
 .ability-guide .other-links summary { padding:3px 0; }
 .ability-guide details p { font-size:14px; }
@@ -1562,3 +1377,14 @@ dialog:has(.equip-bar) { scroll-padding-bottom:var(--equip,90px); }
   @keyframes unveil { from { opacity:0; transform:scale(.9) } }
   @keyframes sheen { from { transform:translateX(-100%) } to { transform:translateX(100%) } }
 }
+
+/* The fight fills the width and shows its square painting without squashing it. */
+.fight { margin-top:0 }
+.battle { aspect-ratio:1/1.04; max-height:62vh; width:calc(100% + 28px); border-top:0 }
+.battle canvas { position:absolute; inset:0; width:100%; height:100%; display:block }
+.stage-title { position:absolute; inset:0 0 auto; padding:12px 12px 22px; text-align:center; pointer-events:none; background:linear-gradient(#0b080dd9,#0b080d00); text-shadow:0 2px 5px #000 }
+.stage-title h1 { font-size:27px; margin:2px 0 }
+.fight #meters { margin:12px 0 6px }
+.bar { height:12px; border-radius:3px; overflow:hidden; box-shadow:inset 0 2px 4px #000 }
+.bar div { background:linear-gradient(#a6d6a0,#5d9a62 55%,#43774a) }
+#meters > div + div .bar div { background:linear-gradient(#ef8a62,#c9452b 55%,#8f2c1b) }

@@ -8,7 +8,7 @@ import {
   dossier,
   flavor,
 } from "./journalView.ts";
-import { renderShots } from "./projectiles.ts";
+import { Stage } from "./stage.ts";
 import { ailments, beat, forecast, wardRecharge } from "./combat.ts";
 import {
   regions,
@@ -75,7 +75,7 @@ import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
 import { equipmentIcon, orbIcon } from "./art.ts";
-import { creature, sprite, battlefield, enemyLeft } from "./side.ts";
+import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
 import { play, soundOn, toggleSound, wake } from "./sound.ts";
@@ -518,7 +518,7 @@ function screen() {
           ? workshop()
           : offers());
   if (w.fight) {
-
+    raise();
     update();
   }
 }
@@ -722,7 +722,7 @@ function summary(r: NonNullable<Workshop["report"]>) {
    .join("")}</div>`;
 }
 const fightScreen = () =>
-  `<div class="fight">${pill(area())}<h1>${zones[w.zone].name}</h1><div id="meters"></div>${battlefield(w)}${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Death clears all gear, gold and supplies.</p></div>`;
+  `<div class="fight">${battlefield(w, pill(area()) + "<h1>" + zones[w.zone].name + "</h1>")}<div id="meters"></div>${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Death clears all gear, gold and supplies.</p></div>`;
 function update() {
   const f = w.fight!,
     z = activeZone(w),
@@ -735,40 +735,7 @@ function update() {
   const rhythm = duel(z)
     ? `<div class="rhythm">${moves.map((move, i) => `<span class="${next === i ? "next" : ""}">${move}</span>`).join("")}</div><small class="counter">${phase}Riposte · ${a.charge * riposteScale} charged · ${a.log.riposte} dealt</small>`
     : "";
-  const units = document.querySelectorAll<HTMLElement>(".beast");
-  units.forEach((el, i) => {
-    const enemy = a.enemies[i];
-    el.hidden = !enemy;
-    if (!enemy) return;
-    el.style.left = enemyLeft(z.pack, i, enemy.x) + "%";
-    el.querySelector("small")!.textContent =
-      (enemy.stun
-        ? "Stun "
-        : enemy.ailment
-          ? role(h) === "Rogue"
-            ? "☠ "
-            : "✧ "
-          : "") + enemy.hp;
-    el.classList.toggle("burning", !!enemy.ailment);
-    el.classList.toggle("toxic", ailments(h).toxin);
-    el.classList.toggle(
-      "impact",
-      enemy.impact !== undefined && f.elapsed - enemy.impact < 2,
-    );
-    el.classList.toggle(
-      "pulse",
-      enemy.pulse !== undefined && f.elapsed - enemy.pulse < 3,
-    );
-    el.classList.toggle("winding", z.boss && turn % 20 >= 15);
-    el.classList.toggle("chilled", !!enemy.chill);
-    el.classList.toggle("bleeding", !!enemy.bleeding);
-    el.classList.toggle("ablaze", z.trait === "mane" && enemy.hp * 2 <= z.hp);
-    el.dataset.plates = enemy.plates ? "◆".repeat(Math.min(plates, enemy.plates)) : "";
-  });
-  const hero = document.querySelector<HTMLElement>(".fighter")!;
-  hero.classList.toggle("scorched", !!a.wounded.fire);
-  hero.classList.toggle("bleeding", !!a.wounded.physical);
-  renderShots(document.querySelector<HTMLElement>(".projectiles")!, a.shots);
+  stage?.sync(w);
   const meter = (label: string, hp: number, total: number) =>
     `<div>${label} · ${hp}<div class="bar"><div style="width:${(100 * hp) / total}%"></div></div></div>`;
   document.querySelector("#meters")!.innerHTML =
@@ -784,54 +751,11 @@ function update() {
   document.querySelector("#detail")!.innerHTML =
     `${rhythm}${telegraph}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.wounded.fire ? "Burning · " : ""}${a.wounded.physical ? "Bleeding · " : ""}${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map((it) => `<span class="carried ${rarity(it)}">${equipmentIcon(it)}</span>`).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
 }
-// Replay a short class animation each time the champion's gear does its work.
-function flare(where: string, name: string) {
-  const el = document.querySelector<HTMLElement>(where);
-  if (!el) return;
-  el.classList.remove(name);
-  void el.offsetWidth;
-  el.classList.add(name);
-}
-function pop(id: string, n: number) {
-  if (!n) return;
-  const el = document.getElementById(id)!;
-  const critical =
-    id === "hit" &&
-    w.fight!.arena.criticalAt > 0 &&
-    w.fight!.elapsed - w.fight!.arena.criticalAt < 2;
-  el.classList.toggle("critical", critical);
-  el.textContent = (critical ? "Crit! " : "−") + n;
-  play(id === "hurt" ? "hurt" : critical ? "crit" : "hit");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (id === "hit") {
-    document.querySelector(".fighter .strike")!.animate(
-      [{ rotate: "0deg" }, { rotate: "-4deg", offset: .28 },
-       { rotate: "5deg", offset: .5 }, { rotate: "0deg" }], 260);
-    document
-      .querySelector(".beast")!
-      .animate(
-        [{ filter: "brightness(2.8)" }, { filter: "brightness(1)" }],
-        250,
-      );
-  }
-  el.animate(
-    [
-      { opacity: 1, transform: "translateY(0)" },
-      { opacity: 0, transform: "translateY(-32px)" },
-    ],
-    600,
-  );
-  if (id === "hit" && ["Ranger", "Sorcerer"].includes(role(w.hero!))) return;
-  document
-    .querySelector(id === "hit" ? ".fighter" : ".beast")!
-    .animate(
-      [
-        { translate: "0" },
-        { translate: id === "hit" ? "24px" : "-20px" },
-        { translate: "0" },
-      ],
-      250,
-    );
+let stage: Stage | undefined;
+// Raise the curtain whenever the fight screen is drawn.
+function raise() {
+  const canvas = document.querySelector<HTMLCanvasElement>(".battle canvas");
+  stage = canvas && w.fight ? new Stage(canvas, w) : undefined;
 }
 // Boss moments are spectacle only. The simulation waits, so nothing is missed or changed.
 let entrance = 0,
@@ -863,19 +787,16 @@ function conclude() {
     screen();
     window.scrollTo(0, 0);
   };
-  if (!field || document.hidden || dialog.open || !(big || r.dead)) return finish();
-  const foes = field.querySelectorAll<HTMLElement>(".beast:not([hidden])");
+  if (!field || document.hidden || dialog.open) return finish();
+  stage?.finish(!r.dead);
   const spent = document.querySelector<HTMLElement>(`#meters > div:${r.dead ? "first" : "last"}-child`)!;
   spent.firstChild!.textContent = (r.dead ? r.name : zones[r.zone].enemy) + " · 0";
   spent.querySelector<HTMLElement>(".bar div")!.style.width = "0%";
-  if (r.dead) field.classList.add("lost");
-  else {
-    field.classList.add("won");
-    foes[0]?.querySelector("small")?.replaceChildren("0");
+  if (!r.dead && big) {
     banner(zones[r.zone].enemy + " falls");
     play("fell");
   }
-  ending = window.setTimeout(finish, calm() ? 500 : r.dead ? 1000 : 1700);
+  ending = window.setTimeout(finish, calm() ? 500 : r.dead ? 1300 : big ? 1700 : 650);
 }
 function tick(now: number) {
   const f = w.fight;
@@ -895,10 +816,8 @@ function tick(now: number) {
   const t = f.elapsed,
     d = f.dealt,
     h = f.taken,
-    soaked = f.arena.log.absorbed,
     parry = f.arena.log.riposte,
-    armor = f.arena.enemies[0]?.plates ?? 0,
-    lead = f.arena.enemies[0]?.id,
+    struck = f.arena.criticalAt,
     whole = f.foe * 2 > activeZone(w).hp,
     found = f.items.length + f.glyphs.length;
   advanceRun(w, Math.min(now - last, 250));
@@ -912,24 +831,21 @@ function tick(now: number) {
     update();
     if (f.items.length + f.glyphs.length > found) play("drop");
     const a = f.arena;
-    if (a.log.absorbed > soaked) flare(".fighter", "warded");
-    if (armor && a.enemies[0]?.id === lead && !a.enemies[0].plates) flare(".beast", "cracked");
     if (a.log.riposte > parry) {
-      flare(".battle", "riposted");
       banner("Riposte · " + (a.log.riposte - parry));
     }
     if (activeZone(w).trait === "mane" && whole && f.foe * 2 <= activeZone(w).hp) {
       banner("The mane ignites");
       play("ignite");
     }
-    pop("hit", f.dealt - d);
-    pop("hurt", f.taken - h);
+    if (f.dealt > d) play(a.criticalAt > struck ? "crit" : "hit");
+    if (f.taken > h) play("hurt");
     if (Math.floor(t / 10) !== Math.floor(f.elapsed / 10)) save();
   }
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M21 · The Borderlands</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M22 preview · New fight stage</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +

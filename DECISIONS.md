@@ -164,3 +164,7 @@ Fights are autonomous because the player is the Artificer. Every enemy trait mus
 - Belts, rings and amulets come in four varieties with one small fixed bonus. The slot is rolled before the variety, so weapon and armor drops keep their share.
 - Packbreaker and Cairnbreaker can drop from the Fang Alpha and Gorath.
 - Light classes start with extra life that fades out by level 21.
+
+## M22 preview · Fight stage
+
+A canvas stage replaces the flat battle box. It reads the simulation after each tick and never writes to it, so results and balance are unchanged. The square battlefield paintings show without squashing. Fighters bend from their single still image at the art's own resolution. Rapid blows share one number and flashes are at least 230ms apart. With reduced motion on, fighters stand still and the shake, sparks and slow-motion are off.
