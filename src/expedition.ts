@@ -76,7 +76,7 @@ import { classes, classArmor, runCompatible, useful } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
-import { equipmentIcon, orbIcon } from "./art.ts";
+import { equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
 import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
@@ -120,7 +120,7 @@ const head = () =>
   `<header>${btn("menu", "☰", "menu")}<span>The Last Artificer</span>${btn("journal", badge(w.journal), "notebook")}${cost(w.gold)}</header>`;
 const pill = (s: string) => `<div class="eyebrow">${s}</div>`;
 const link = (c: Workshop["offers"][number]) =>
-  `<span class="socket active-skill"></span>${c.skill}${c.links.map((s) => ` <span class="chain">─</span> <span class="socket support"></span>${s}`).join("")}`;
+  `<span class="chip main">${skillIcon(c.skill)}${c.skill}</span>${c.links.map((s) => ` <span class="chip">${supportIcon(s)}${s}</span>`).join("")}`;
 const treeButton = () =>
   btn(
     "branch 3",
@@ -437,7 +437,7 @@ function trader() {
   return `<div class="merchant"><h2>Town merchant</h2></div><p class="tip">Normal Worn equipment · Delivered to stash</p>${starters.map((base, i) => ({ base, i })).sort((a, b) => shelves.indexOf(catalogue[a.base].slot) - shelves.indexOf(catalogue[b.base].slot)).map(({ base, i }) => !runCompatible(role(w.hero!), base) ? "" : btn("purchase " + i, equipmentIcon({ base }) + "<span>" + itemName({ base }) + nature(base) + "</span>" + cost(price), "item", w.gold < price)).join("")}`;
 }
 function supplies() {
-  return `<p class="tip">All supplies expire when this run ends.</p>${btn("branch 5", "Provisioning · Improve future kits")}<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply"><b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
+  return `<p class="tip">All supplies expire when this run ends.</p>${btn("branch 5", "Provisioning · Improve future kits")}<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply ${w.materials[i] ? "" : "none"}">${materialIcon(i)}<b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
 }
 function sheet(h: Hero) {
   const slots = equipmentSlots(h);
@@ -587,7 +587,7 @@ function forge(it: Piece) {
     ),
     ...materials.flatMap((m, i) =>
       eligible(it, i)
-        ? [{ own: w.materials[i], name: m.name, html: btn("temper " + it.id + " " + i, m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small>") }]
+        ? [{ own: w.materials[i], name: m.name, html: btn("temper " + it.id + " " + i, materialIcon(i) + "<span>" + m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small></span>", "item") }]
         : [],
     ),
   ];
@@ -703,12 +703,13 @@ function breakdown(l: RecordStats) {
  ${l.events.map((e) => "<small>" + e + "</small>").join("")}</details>`;
 }
 function materialList(ids: number[]) {
-  return materials
+  const found = materials
     .map((m, i) => {
       const count = ids.filter((id) => id === i).length;
-      return count ? " · " + m.name + " × " + count : "";
+      return count ? `<span>${materialIcon(i)} ${m.name} × ${count}</span>` : "";
     })
     .join("");
+  return found && `<div class="haul-materials">${found}</div>`;
 }
 function memory(s: Keepsake) {
   return `<details class="report"><summary>Final equipment · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${equipmentIcon(it)} ${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
@@ -910,7 +911,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M23 · The workshop reforged</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M24 · Icons and finer gear</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -1069,7 +1070,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M23.json";
+    a.download = "Last-Artificer-M24.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

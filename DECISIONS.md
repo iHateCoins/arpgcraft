@@ -177,3 +177,8 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - A successful craft plays a hammer strike and lights the modifiers that changed. Buttons stay live throughout, so nothing waits on the animation.
 - Titles use Grenze Gotisch (OFL, licence in `src/fonts`). Body text stays Georgia.
 - All motion respects the reduced motion setting.
+
+## M24 · Icons and finer gear
+
+- Every skill, support and regional material has a painted icon. Finds look veteran from grade III (level 22) and royal from grade V (level 42). Worn gear, early grades, uniques and finds from before grades keep their pictures.
+- `art-source/` holds the seven sheets made in ChatGPT. `tools/sheets.py` cuts them into transparent atlases. It recolors belts, rings and amulets for each variety, and gloves and boots for chain and cloth, so the originals never need extra cells.

@@ -1,6 +1,7 @@
 import { activeZone, clearedStops, depths, regions, traits, zones, difficultyName } from "./campaign.ts";
 import { materials } from "./loot.ts";
 import { creature, sprite } from "./side.ts";
+import { materialIcon } from "./art.ts";
 import { landscapes } from "./pages.ts";
 import { role, type Workshop } from "./run.ts";
 
@@ -60,5 +61,5 @@ export function atlas(w: Workshop, region?: number, pick?: number) {
   <div class="legs">${open ? `<button data-act="road ${open - 1}" aria-label="Previous region">‹</button>` : "<span></span>"}<button data-act="road -1">Whole realm</button>${open < 5 ? `<button data-act="road ${open + 1}" aria-label="Next region">›</button>` : "<span></span>"}</div>
   <section class="waypoint"><small>${z.boss ? "Boss" : z.elite ? "Elite" : "Stop " + (chosen + 1)} · Level ${open * 10 + depths[chosen] + 1}${chosen < n ? " · Cleared" : ""}</small><h3>${z.name}</h3>
   <p>${z.boss || z.elite ? z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${z.trait ? `<p class="trait"><b>${traits[z.trait].name}</b> ${traits[z.trait].text}</p>` : ""}
-  ${open <= here ? `<p class="aside">${landscapes[open]}</p>` : ""}<small>Found here · ${materials[open].name}</small></section></div>`;
+  ${open <= here ? `<p class="aside">${landscapes[open]}</p>` : ""}<p class="found">${materialIcon(open)} Found here · ${materials[open].name}</p></section></div>`;
 }

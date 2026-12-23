@@ -1,5 +1,6 @@
 import { classes, classArmor, skills, skillNames, skillScale } from "./characters.ts";
 import { ailments, pierceRatio, projectile, pulseDamage, reach, splashRules } from "./combat.ts";
+import { skillIcon, supportIcon } from "./art.ts";
 import { description, supportChanges } from "./links.ts";
 import { profile, techniques, type Hero } from "./run.ts";
 
@@ -28,7 +29,6 @@ const purpose: Record<Link,string> = {
 const percent = (x:number) => Math.round(x * 100) + "%";
 const metric = (key:string, value:string|number) =>
   `<div><small>${key}</small><b>${value}</b></div>`;
-const mark = (kind:string) => `<span class="socket ${kind}" aria-hidden="true"></span>`;
 
 export function details(h:Hero, starting = false) {
   const skill = h.skill, v = profile(h)!, info = description(skill,h.links[0]);
@@ -56,7 +56,7 @@ export function details(h:Hero, starting = false) {
     const cap = link === "Keen" && v.critRaw > .8 ? "Critical chance capped at 80%." :
       link === "Surety" && v.accuracyRaw >= 1.05 ? "Gear already provides 100% accuracy." : "";
     return `<article class="link-card">
-      <h3>${mark("support")}${link} <small>Support</small></h3>
+      <h3>${supportIcon(link)}${link} <small>Support</small></h3>
       <div class="link-tags">${purpose[link]} · ${skill}</div>
       <p>${description(skill, link).effect}</p>
       ${v.armed ? `<div class="link-diff"><small>Without → with ${link}</small>
@@ -70,7 +70,7 @@ export function details(h:Hero, starting = false) {
   const other = skills[skill].options.filter(s=>!h.links.includes(s));
   return `<section class="guide ability-guide">
     <article class="skill-card">
-      <h3>${mark("active-skill")}${skill} <small>Skill</small></h3>
+      <h3>${skillIcon(skill)}${skill} <small>Skill</small></h3>
       <div class="link-tags">${tags.join(" · ")}</div>
       <p>${techniques[skill].text}</p>
       ${v.armed ? `<div class="skill-metrics">
@@ -96,7 +96,7 @@ export function details(h:Hero, starting = false) {
     ${h.links.map(supportCard).join("")}
     <details class="other-links"><summary>Other compatible supports · ${other.length}</summary>
       <small>Links are fixed at recruitment. These can appear on future recruits.</small>
-      ${other.map(s=>`<p><b>${s}</b> · ${description(skill,s).effect}</p>`).join("")}
+      ${other.map(s=>`<p class="other">${supportIcon(s)}<b>${s}</b> · ${description(skill,s).effect}</p>`).join("")}
     </details>
   </section>`;
 }
