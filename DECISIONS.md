@@ -199,3 +199,11 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - Arcane Research is a page, not a dialog. Each branch is a constellation in `charts` (src/treeView.ts), drawn on a chart 360 wide. Every rank of an upgrade shares one star. Prices, order and effects are unchanged.
 - Reading a star and learning it are two separate taps, as before. The dock hides the next stop here to give the sky more room.
 - The top bar sits outside the scrolling area. `tools/chart.py` paints the sky and cuts the dragon coin from the first gear sheet.
+
+## M27 · Homecomings
+
+- `src/rooms.css` holds the report, fight panel, recruit cards, market stall and chest.
+- The report leads with the outcome, then what came home or what went wrong. Trait and riposte results stay visible. Full numbers sit in Combat breakdown.
+- The fight panel is built once and updated in place, so bars glide and drops can land. The pouch redraws only when something drops.
+- The stash opens as a chest. The list with every modifier is one tap away, and the choice is remembered in `artificer-stash`.
+- The shop marks goods that fill an empty slot. Prices, stock and rules are unchanged.

@@ -221,12 +221,17 @@ const histories = [
     "Keep me supplied with glass and I can earn a living anywhere.",
   ],
 ];
-export function dossier(name: string, skill: string, draft: number) {
+/** Who a recruit was before the crossing. The same name, skill and draft always agree. */
+export function exile(name: string, skill: string, draft: number) {
   let seed = draft;
   for (const letter of name + skill)
     seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619) >>> 0;
   const [job, charge, truth, quote] = histories[seed % histories.length];
-  return `<div class="dossier"><small>Age ${23 + ((seed >>> 9) % 37)} · ${job} · ${charge}</small>${truth}<div class="aside">“${quote}”</div></div>`;
+  return { age: 23 + ((seed >>> 9) % 37), job, charge, truth, quote };
+}
+export function dossier(name: string, skill: string, draft: number) {
+  const { age, job, charge, truth, quote } = exile(name, skill, draft);
+  return `<div class="dossier"><small>Age ${age} · ${job} · ${charge}</small>${truth}<div class="aside">“${quote}”</div></div>`;
 }
 export function flavor(it: Piece) {
   if (it.unique && uniqueText(it.unique))

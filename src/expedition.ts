@@ -6,6 +6,7 @@ import {
   journalView,
   prologue,
   dossier,
+  exile,
   flavor,
 } from "./journalView.ts";
 import { Stage } from "./stage.ts";
@@ -51,6 +52,7 @@ import { kinds, type RecordStats } from "./combat.ts";
 import "./expedition.css";
 import "./combat-art.css";
 import "./workshop.css";
+import "./rooms.css";
 import {
   startRun,
   starterHero,
@@ -72,11 +74,11 @@ import {
   type Keepsake,
   type Workshop,
 } from "./run.ts";
-import { classes, classArmor, runCompatible, useful } from "./characters.ts";
+import { classes, classArmor, runCompatible, skills, useful } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
 import { rarity, orbs, accepts } from "./orbs.ts";
-import { coin as cost, equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
+import { coin as cost, coinIcon, equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
 import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
@@ -121,11 +123,6 @@ const head = () =>
 const pill = (s: string) => `<div class="eyebrow">${s}</div>`;
 const link = (c: Workshop["offers"][number]) =>
   `<span class="chip main">${skillIcon(c.skill)}${c.skill}</span>${c.links.map((s) => ` <span class="chip">${supportIcon(s)}${s}</span>`).join("")}`;
-const treeButton = () =>
-  btn(
-    "branch " + bestBranch(),
-    "Arcane Research · " + w.tree.owned.length + " / " + nodes.length + "  ›",
-  );
 function lesson(h: Hero, v: Profile) {
   if (w.zone > 9 || tab !== "Gear" || !v.armed) return "";
   const tip = (text: string, act: string, label: string) =>
@@ -235,25 +232,31 @@ function nextLesson() {
       )
     : "";
 }
+const kindName = { physical: "Physical", fire: "Fire", cold: "Cold", lightning: "Lightning" };
+// What killed them, and what might have helped.
 function loss(r: NonNullable<Workshop["report"]>) {
-  if (!r.dead || r.zone > 9 || w.report !== r) return "";
-  const fire = r.log?.damage.fire ?? 0,
-    physical = r.log?.damage.physical ?? 0;
-  const tip =
-    (r.zone === 4 || r.zone === 9) && r.log?.riposte !== undefined
+  if (!r.dead || !r.log) return "";
+  const { fire, physical } = r.log.damage;
+  const total = kinds.reduce((sum, k) => sum + r.log!.damage[k], 0);
+  const tip = r.zone > 9 ? "" :
+    (r.zone === 4 || r.zone === 9) && r.log.riposte !== undefined
       ? r.log.last === "fire"
         ? "The breath broke through. Try Fire Resistance or Ward to survive it and release your riposte."
         : "The bite got through. Guard, Ward or Dodge can prevent damage and charge a stronger riposte."
-      : r.log?.bled && r.log.bled * 4 > physical
+      : r.log.bled && r.log.bled * 4 > physical
         ? "Bleeding did much of the harm. It only follows bites that reach life, so Guard, Ward and Life Recovery all help."
-      : r.zone === 6 && r.log?.plated
+      : r.zone === 6 && r.log.plated
         ? "Their plates halve three hits each. Faster attacks, burn, poison and bleeding get through sooner."
       : fire > physical
         ? "Fire bypassed Guard. Cinder Salt can roll Fire Resistance on magic gear."
         : r.zone === 9 && r.remaining !== undefined && r.remaining > 50
           ? "Try increasing hit damage and speed to shorten the fight."
           : "Look for Maximum Life and a defense suited to your class.";
-  return `<aside class="debrief">${r.remaining !== undefined ? `<b>Gorath had ${r.remaining}% life left</b>` : ""}<small>Life lost · ${physical} physical · ${fire} fire</small><p>${tip}</p><small>Kept · ${w.tree.owned.length} upgrades</small></aside>`;
+  const split = kinds.filter((k) => r.log!.damage[k]);
+  return `<section class="cause"><h3>What went wrong</h3>
+ ${r.remaining !== undefined ? `<p><b>${zones[r.zone].enemy} had ${r.remaining}% life left.</b></p>` : ""}
+ ${total ? `<div class="split" aria-hidden="true">${split.map((k) => `<i class="${k}" style="flex:${r.log!.damage[k]}"></i>`).join("")}</div><p class="split-key">${split.map((k) => `<span class="${k}">${kindName[k]} ${r.log!.damage[k]}</span>`).join("")}</p>` : ""}
+ ${r.log.largest ? `<small>Largest hit · ${r.log.largest} life lost to ${r.log.largestKind}</small>` : ""}${tip ? `<p class="advice">${tip}</p>` : ""}</section>`;
 }
 
 function chooseTier() {
@@ -278,10 +281,25 @@ function victoryRecords() {
         .join("")}${old.length ? "<p>" + old.join(" · ") + "</p>" : ""}`
     : "";
 }
-const offers =
-  () => `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Your research endures.</p></section>
-${chooseTier()}${nextLesson()}${treeButton()}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0) + " glyphs ›", "log-button")}<section class="cards">${w.offers.map((c, i) => btn("pick " + i, `${sprite(role(c))}<span><b>${c.name}</b> <em>${role(c)}</em><small>${classes[role(c)].weapons} · ${classArmor[role(c)]}</small><span class="links">${link(c)}</span></span><strong>›</strong>`, "candidate")).join("")}</section>
-<p class="note">Links last for life. Tap a recruit to inspect each effect.</p>${w.hall.length + w.graduates.length + w.victories.length ? btn("hall", "Hall of Remembrance · " + (w.hall.length + w.graduates.length + w.victories.length)) : ""}`;
+// Each calling is shown somewhere it belongs.
+const haunts: Record<ReturnType<typeof role>, number> = { Knight: 3, Sorcerer: 5, Ranger: 2, Rogue: 1, Battlemage: 4, Monk: 0 };
+const vista = (region: number) => `<i class="vista" style="--place:var(--bg${region})"></i>`;
+function offers() {
+  const sheets = w.offers.map((c) => profile(starterHero(c, { serial: 0, tree: w.tree }))!);
+  const gauge = (label: string, value: (v: Profile) => number, i: number, show: (n: number) => string) => {
+    const all = sheets.map(value);
+    return `<span class="gauge">${label}<i><i style="width:${Math.round((100 * all[i]) / Math.max(...all))}%"></i></i><b>${show(all[i])}</b></span>`;
+  };
+  const whole = (n: number) => String(Math.round(n));
+  const remembered = w.hall.length + w.graduates.length + w.victories.length;
+  return `<section class="banner">${pill("The Borderlands")}<h1>Choose a champion</h1><p>One life. Skill and supports are linked for good.</p></section>
+${chooseTier()}<section class="cards">${w.offers.map((c, i) => {
+    const past = exile(c.name, c.skill, w.draft);
+    return btn("pick " + i, `${vista(haunts[role(c)])}${sprite(role(c))}<span class="who"><b>${c.name}</b><em>${role(c)} · ${past.job}</em><q>${past.truth}</q>
+<span class="gauges">${gauge("Life", (v) => v.hp, i, whole)}${gauge("Hit", (v) => v.attack, i, whole)}${gauge("Speed", (v) => 10 / v.interval, i, (n) => n.toFixed(1) + "/s")}</span></span><span class="links">${link(c)}</span>`, "recruit");
+  }).join("")}</section>
+${nextLesson()}<div class="pair">${btn("branch " + bestBranch(), "Research · " + w.tree.owned.length + " / " + nodes.length)}${btn("branch 5", "Starting kit · " + w.stock.reduce((a, b) => a + b, 0))}</div>${remembered ? btn("hall", "Hall of Remembrance · " + remembered) : ""}`;
+}
 type Piece = Workshop["stash"][number];
 const stats = (v: NonNullable<ReturnType<typeof profile>>) =>
   `<div class="stats">${[
@@ -348,14 +366,31 @@ function selectionBar() {
     ${btn("batch sell","Sell selected"+(items.length ? " · "+cost(saleTotal(items)) : ""),"",!items.length)}
     ${btn("batch dismantle","Dismantle selected","",!items.length)}</div>`;
 }
+// The chest shows gear at a glance. The list spells out every modifier.
+let listed = false,
+  picking = false;
+try {
+  listed = localStorage.getItem("artificer-stash") === "list";
+} catch {
+  // Private windows can refuse storage. The chest is the default.
+}
 function stashList(items: Piece[]) {
-  const message = stashResult || (items.length
-    ? "Tap gear to inspect it. Check items to sell or dismantle together."
-    : "Your stash is empty. Clear a zone to recover loot.");
-  return `<div class="stash-list"><p class="tip" role="status">${message}</p>
-    <div id="stash-actions">${selectionBar()}</div>
-    ${items.map(it => !bulkEligible(it) ? row(it) :
-      `<div class="stash-row"><label><input type="checkbox" data-mark="${it.id}" aria-label="Select ${itemName(it)}, level ${it.level}" ${marked.has(it.id) ? "checked" : ""}></label>${row(it)}</div>`).join("")}</div>`;
+  const sellable = items.some(bulkEligible);
+  const tools = items.length ? `<div class="chest-tools">${btn("stashView", listed ? "Show as chest" : "Show as list")}${sellable && !listed ? btn("picking", picking ? "Done selecting" : "Select to sell", picking ? "active" : "") : ""}</div>` : "";
+  const message = stashResult || (!items.length ? "Your stash is empty. Clear a stop to recover loot." : listed ? "Check items to sell or dismantle together." : picking ? "Tap everything you want to part with." : "");
+  const bar = listed || picking ? `<div id="stash-actions">${selectionBar()}</div>` : "";
+  const lines = () => items.map(it => !bulkEligible(it) ? row(it) :
+      `<div class="stash-row"><label><input type="checkbox" data-mark="${it.id}" aria-label="Select ${itemName(it)}, level ${it.level}" ${marked.has(it.id) ? "checked" : ""}></label>${row(it)}</div>`).join("");
+  const cell = (it: Piece) => {
+    const inside = `${gearArt(it)}<small>Lv ${it.level}</small>`;
+    const kind = `cell ${rarity(it)} ${runCompatible(role(w.hero!), it.base) ? "" : "unfit"}`;
+    const label = `${rarity(it)} ${itemName(it)}, level ${it.level}${runCompatible(role(w.hero!), it.base) ? "" : `, unusable by ${role(w.hero!)}s`}`;
+    return !picking ? `<button class="${kind}" data-act="item ${it.id}" aria-label="${label}">${inside}</button>`
+      : bulkEligible(it) ? `<label class="${kind}"><input type="checkbox" data-mark="${it.id}" aria-label="Select ${label}" ${marked.has(it.id) ? "checked" : ""}>${inside}</label>`
+      : `<span class="${kind} kept">${inside}</span>`;
+  };
+  const chest = () => `<div class="chest">${items.map(cell).join("")}${'<span class="cell bare"></span>'.repeat(Math.max(0, 20 - items.length) || (4 - (items.length % 4)) % 4)}</div>`;
+  return `<div class="stash-list">${message ? `<p class="tip" role="status">${message}</p>` : ""}${tools}${bar}${listed ? lines() : chest()}</div>`;
 }
 function updateMarks() {
   const bar = main.querySelector("#stash-actions");
@@ -422,7 +457,8 @@ function protection(v: Profile) {
  </details>`;
 }
 function storage() {
-  return `<p class="tip">${w.stash.length} / ${capacity(w)} stored · Clears after this run</p>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
+  const full = w.stash.length / capacity(w);
+  return `<div class="coffer"><h2>Stash</h2><p>${w.stash.length} of ${capacity(w)} spaces · Clears after this run</p><i class="${full >= 0.9 ? "tight" : ""}"><i style="width:${Math.min(100, 100 * full)}%"></i></i></div>${w.overflow.length ? `<details class="defenses"><summary>Overflow · ${w.overflow.length}</summary><p>Items move into free spaces automatically. Tap to swap with ${itemName(w.stash[0])}, the oldest stored item.</p>${w.overflow.map((it) => btn("rotate " + it.id, title(it) + "<small>" + mods(it) + "</small>")).join("")}</details>` : ""}`;
 }
 const nature = (base: (typeof starters)[number]) => {
   const { innate } = foundation({ base });
@@ -434,7 +470,18 @@ function trader() {
   if (w.stash.length >= capacity(w))
     return '<p class="tip">Stash full. Make room or expand it in Prosperity.</p>';
 
-  return `<div class="merchant"><h2>Town merchant</h2></div><p class="tip">Normal Worn equipment · Delivered to stash</p>${starters.map((base, i) => ({ base, i })).sort((a, b) => shelves.indexOf(catalogue[a.base].slot) - shelves.indexOf(catalogue[b.base].slot)).map(({ base, i }) => !runCompatible(role(w.hero!), base) ? "" : btn("purchase " + i, equipmentIcon({ base }) + "<span>" + itemName({ base }) + nature(base) + "</span>" + cost(price), "item", w.gold < price)).join("")}`;
+  const open = new Set(equipmentSlots(w.hero!).flatMap((s) => (s.piece ? [] : [s.slot])));
+  const goods = starters.map((base, i) => ({ base, i, slot: catalogue[base].slot })).filter(({ base }) => runCompatible(role(w.hero!), base));
+  const trinkets: Slot[] = ["belt", "amulet", "ring"];
+  const shelf = (name: string, fits: (slot: Slot) => boolean) => {
+    const row = goods.filter((g) => fits(g.slot)).sort((a, b) => shelves.indexOf(a.slot) - shelves.indexOf(b.slot));
+    return row.length ? `<h3>${name}</h3><div class="shelf">${row.map(({ base, i, slot }) => {
+      const { innate } = foundation({ base });
+      return `<button data-act="purchase ${i}" class="ware" ${w.gold < price ? "disabled" : ""} aria-label="Buy ${itemName({ base })} for ${price} gold${open.has(slot) ? ". Fills an empty slot" : ""}">${open.has(slot) ? '<i class="need">Empty slot</i>' : ""}${equipmentIcon({ base })}<b>${itemName({ base }).replace(/^Worn /, "")}</b>${innate ? `<small>${bonus(innate).replace("increased Attack and Cast Speed", "speed").replace("Critical Strike Rating", "Crit Rating")}</small>` : ""}<span class="tag">${cost(price)}</span></button>`;
+    }).join("")}</div>` : "";
+  };
+  return `<div class="merchant"><h2>Town merchant</h2><p>Worn but honest. Everything ${cost(price)}, sent to your stash.</p></div>
+ ${shelf("Weapons and armor", (s) => !trinkets.includes(s))}${shelf("Belts, rings and amulets", (s) => trinkets.includes(s))}`;
 }
 function supplies() {
   return `<p class="tip">All supplies expire when this run ends.</p>${btn("branch 5", "Provisioning · Improve future kits")}<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply ${w.materials[i] ? "" : "none"}">${materialIcon(i)}<b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
@@ -512,7 +559,7 @@ function workshop() {
       : tab === "Glyphs"
         ? `<h2 class="page-title">Glyphs and materials</h2>` + supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("")
         : tab === "Stash"
-          ? `<h2 class="page-title">Stash</h2>` + storage() + filter + stashList(list)
+          ? storage() + stashList(list) + filter
           : `<section class="bench"><div class="bench-hero">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></div>
  ${btn("tab Glyphs", held || "<small>No glyphs yet. Buy some or recover them on the road.</small>", "tray")}</section>${stats(v)}
  ${z ? lesson(h, v) : ""}${sheet(h)}
@@ -551,7 +598,10 @@ function countGold() {
   step(start);
 }
 function screen() {
-  if (tab !== "Stash" || w.fight || w.report || !w.hero) marked.clear();
+  if (tab !== "Stash" || study >= 0 || w.fight || w.report || !w.hero) {
+    marked.clear();
+    picking = false;
+  }
   else for (const id of marked) if (!w.stash.some(it=>it.id===id)) marked.delete(id);
   if (dialog.open) shutAt = performance.now();
   dialog.close();
@@ -729,18 +779,22 @@ function breakdown(l: RecordStats) {
  <h3>Last events · newest first</h3>
  ${l.events.map((e) => "<small>" + e + "</small>").join("")}</details>`;
 }
-function materialList(ids: number[]) {
-  const found = materials
-    .map((m, i) => {
-      const count = ids.filter((id) => id === i).length;
-      return count ? `<span>${materialIcon(i)} ${m.name} × ${count}</span>` : "";
-    })
-    .join("");
-  return found && `<div class="haul-materials">${found}</div>`;
+// Coins, glyphs and materials as things you can count at a glance.
+const spoil = (art: string, count: number, name: string) =>
+  `<span class="spoil" title="${name}">${art}<b>${count}</b><small>${name}</small></span>`;
+function spoils(gold: number, glyphs: number[], stuff: number[]) {
+  const count = (list: number[], i: number) => list.filter((x) => x === i).length;
+  const tiles = [
+    gold ? spoil(coinIcon, gold, "Gold") : "",
+    ...orbs.map((o, i) => (count(glyphs, i) ? spoil(orbIcon(o.id), count(glyphs, i), o.name.replace(/ Glyph$/, "")) : "")),
+    ...materials.map((m, i) => (count(stuff, i) ? spoil(materialIcon(i), count(stuff, i), m.name) : "")),
+  ].join("");
+  return tiles && `<div class="spoils">${tiles}</div>`;
 }
 function memory(s: Keepsake) {
-  return `<details class="report"><summary>Final equipment · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${equipmentIcon(it)} ${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
- ${s.purchases ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ") || "None"}</p></details>` : ""}`;
+  return `<div class="relics">${s.gear.map((it) => `<span class="cell ${rarity(it)}" title="${itemName(it)}">${equipmentIcon(it)}</span>`).join("")}</div>
+ <details class="report"><summary>What they wore · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
+ ${s.purchases?.length ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ")}</p></details>` : ""}`;
 }
 // Upgrades lead the haul. The rest stays folded when there is a lot of it.
 function delivery(rows: Receipt[]) {
@@ -768,74 +822,115 @@ function traitReport(r: NonNullable<Workshop["report"]>) {
   return `<p class="trait"><b>${traits[trait].name}</b> ${result}</p>`;
 }
 // Rare and unique finds get their own moment above the rest of the haul.
+const isReveal = (it: { unique?: string; rare?: boolean }, row?: Receipt) => (it.unique || it.rare) && row?.action === "Keep";
 function reveal(r: NonNullable<Workshop["report"]>) {
   if (r.dead || r !== w.report || !w.recent || !r.receipts) return "";
-  const shown = w.recent.flatMap((it, i) => {
-    const row = r.receipts![i];
-    return (it.unique || it.rare) && row?.action === "Keep" ? [{ it, row }] : [];
-  });
+  const shown = w.recent.flatMap((it, i) => (isReveal(it, r.receipts![i]) ? [{ it, row: r.receipts![i] }] : []));
   return shown
-    .sort((a, b) => Number(!!b.it.unique) - Number(!!a.it.unique))
+    .sort((a, b) => Number(!!b.it.unique) - Number(!!a.it.unique) || (b.row.gain ?? 0) - (a.row.gain ?? 0))
     .map(({ it, row }, i) => `<section class="reveal ${rarity(it)}" style="--wait:${Math.min(i, 4) * 0.22}s">
-      <div class="reveal-art">${equipmentIcon(it)}</div><div><small>${rarity(it)} find · Lv ${it.level}</small><b>${itemName(it)}</b>
-      ${it.unique && uniqueText(it.unique) ? `<p>${uniqueText(it.unique)}</p>` : ""}<small>${it.mods.map(bonus).join(" · ")}</small>${row.gain ? `<b class="gain">▲ ${row.gain}%</b>` : ""}</div></section>`)
+      <div class="reveal-art">${equipmentIcon(it)}</div><div><small>${rarity(it)} · Lv ${it.level}</small><b>${itemName(it)}</b>
+      ${it.unique && uniqueText(it.unique) ? `<p>${uniqueText(it.unique)}</p>` : ""}<small>${it.mods.map(bonus).join(" · ")}</small></div>${row.gain ? `<b class="gain">▲ ${row.gain}%</b>` : ""}</section>`)
     .join("");
 }
-function summary(r: NonNullable<Workshop["report"]>) {
-  return `<div class="summary">${pill((r.tier ? difficultyName(r.tier) + " · " : "") + zones[r.zone].name + (zones[r.zone].elite ? " · Elite" : "") + " · " + (r.elapsed / 10).toFixed(1) + "s")}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2>
- <p>${r.dead ? "Killed by " + zones[r.zone].enemy + " · " + (r.log?.last ?? "physical") + " damage" : r.zone === 59 ? "Victory · The Crownless has fallen" : zones[r.zone].boss ? zones[r.zone].enemy + " defeated · " + regions[zones[r.zone].region + 1].name + " unlocked" : "Stop cleared · Level " + (nextDepth(r.zone) + 1)}</p>
- ${!r.dead && zones[r.zone].elite ? "<p class=elite-note>"+eliteReward+"</p>" : ""}
- ${reveal(r)}
- ${r.dead ? '<p class="aside">Every mark in the chest has faded. The gold lies where ' + r.name + " fell. My notes remain.</p>" : ""}
- ${r.dead && r.snapshot?.origin !== undefined && r.skill ? "<details><summary>Exile record</summary>" + dossier(r.name, r.skill, r.snapshot.origin) + "</details>" : ""}
- ${!r.dead && zones[r.zone].boss && w.journal.counts.road >= r.zone + 1 ? btn("leaf 0 " + pages.findIndex((p) => p.key === "road" && p.goal === r.zone + 1), "Read field notes ›") : ""}
- ${r.remaining !== undefined && !(r.zone === 9 && w.report === r) ? `<strong>${zones[r.zone].enemy} had ${r.remaining}% life left</strong>` : ""}
- ${r.dead && r.log?.largest ? `<p>Largest hit · ${r.log.largest} life lost to ${r.log.largestKind}</p>` : ""}
- ${traitReport(r)}
- ${r.snapshot ? memory(r.snapshot) : ""}
- ${r.log?.riposte ? `<strong class="counter">Riposte · ${r.log.riposte} damage returned</strong>` : ""}${loss(r)}<p>${r.kills} slain · ${r.dealt} dealt · ${r.taken} taken</p>
- ${r.log ? link({ name: r.name, skill: r.skill!, links: r.links ?? [r.support!] }) + breakdown(r.log) : ""}
- ${r.dead && r.lostStored !== undefined ? "<small>Gear, gold and supplies expire. Your next recruit gets a fresh kit.</small>" : ""}
- <h3>${r.dead ? "Lost with the adventurer" : "Delivered to your workshop"}</h3>
- ${r.lostStored ? `<p>Stash and overflow · ${r.lostStored} lost</p>` : ""}
- ${r.lostGold ? `<p>${cost(r.lostGold)} unspent gold lost</p>Carried loot · ` : ""}${cost(r.gold + (r.receipts ?? []).reduce((s, v) => s + v.coins, 0))} gold${materialList(r.materials ?? [])}
- ${r.receipts ? delivery(r.receipts) : `<p>${r.items.join(" · ") || "No equipment"}</p>`}
- ${orbs
-   .map((o, i) => {
-     const n = r.glyphs.filter((x) => x === i).length;
-     return n ? orbIcon(o.id) + o.name + " × " + n + "<br>" : "";
-   })
-   .join("")}</div>`;
+// Everything else that came home, as pictures with their fate beneath.
+function finds(r: NonNullable<Workshop["report"]>) {
+  if (!r.receipts) return r.items.length ? `<p>${r.items.join(" · ")}</p>` : "";
+  if (r !== w.report || w.recent?.length !== r.receipts.length) return delivery(r.receipts);
+  const rest = w.recent
+    .map((it, i) => ({ it, row: r.receipts![i] }))
+    .filter(({ it, row }) => !isReveal(it, row))
+    .sort((a, b) => (b.row.gain ?? 0) - (a.row.gain ?? 0));
+  const fate = (row: Receipt) =>
+    row.gain ? `<b class="gain">▲ ${row.gain}%</b>`
+    : row.action === "Keep" ? "Stashed"
+    : row.action === "Sell" ? "Sold " + cost(row.coins)
+    : row.glyph < 0 ? "Dismantled" : orbIcon(orbs[row.glyph].id) + (row.doubled ? "× 2" : "Recovered");
+  const better = r.receipts.some((row) => row.gain);
+  return `${rest.length ? `<div class="finds">${rest.map(({ it, row }) => `<span class="find ${rarity(it)} ${row.action === "Keep" ? "" : "gone"}">${equipmentIcon(it)}<b>${itemName(it)}</b><small>${fate(row)}</small></span>`).join("")}</div>` : ""}${better ? "<small>▲ Stronger than what you wear, counting damage and survival</small>" : ""}`;
 }
-const fightScreen = () =>
-  `<div class="fight">${battlefield(w, pill(area()) + "<h1>" + zones[w.zone].name + "</h1>")}<div id="meters"></div>${btn("build", link(w.hero!) + " ⓘ", "build")}<div id="detail"></div><p class="note">Gear locked until return. Death clears all gear, gold and supplies.</p></div>`;
+const tallies = (rows: [string, string | number][]) =>
+  `<div class="tallies">${rows.map(([k, n]) => `<span><b>${n}</b><small>${k}</small></span>`).join("")}</div>`;
+function summary(r: NonNullable<Workshop["report"]>) {
+  const z = zones[r.zone];
+  const headline = r.dead ? "Killed by " + z.enemy + " · " + (r.log?.last ?? "physical") + " damage"
+    : r.zone === 59 ? "Victory. The Crownless has fallen."
+    : z.boss ? z.enemy + " defeated. " + regions[z.region + 1].name + " unlocked."
+    : "Stop cleared. On to level " + (nextDepth(r.zone) + 1) + ".";
+  const gold = r.gold + (r.receipts ?? []).reduce((sum, v) => sum + v.coins, 0);
+  const notes = traitReport(r) + (r.log?.riposte ? `<p class="trait riposte"><b>Riposte</b> ${r.log.riposte} damage returned.</p>` : "");
+  const story = `${r.skill ? `<p class="links">${link({ name: r.name, skill: r.skill, links: r.links ?? [r.support!] })}</p>` : ""}${notes}${r.log ? breakdown(r.log) : ""}`;
+  return `<div class="after ${r.dead ? "lost" : "won"}"><div class="aftermath">${vista(z.region)}${r.skill ? sprite(skills[r.skill].role) : ""}${r.dead ? creature(z.region, z.index) : ""}
+ <div>${pill((r.tier ? difficultyName(r.tier) + " · " : "") + z.name + (z.elite ? " · Elite" : ""))}<h2>${r.name} ${r.dead ? "has fallen" : "returns"}</h2><p>${headline}</p></div></div>
+ ${tallies([["Slain", r.kills], ["Dealt", r.dealt], ["Taken", r.taken], ["Time", (r.elapsed / 10).toFixed(1) + "s"]])}
+ ${r.dead
+    ? `${loss(r)}${story}
+ <h3>Lost with ${r.name}</h3>${spoils(gold + (r.lostGold ?? 0), r.glyphs, r.materials ?? [])}
+ ${r.lostStored ? `<p>${r.lostStored} stored ${r.lostStored === 1 ? "item" : "items"} went inert.</p>` : ""}
+ ${r.snapshot ? memory(r.snapshot) : `<p>${r.items.join(" · ")}</p>`}
+ ${r.snapshot?.origin !== undefined && r.skill ? `<details class="report"><summary>Exile record</summary>${dossier(r.name, r.skill, r.snapshot.origin)}</details>` : ""}
+ <p class="endures"><b>Your research endures</b>${w.tree.owned.length} of ${nodes.length} upgrades and every journal page stay with you.</p>`
+    : `${reveal(r)}<h3>Brought home</h3>${spoils(gold, r.glyphs, r.materials ?? [])}${finds(r)}
+ ${z.boss && w.journal.counts.road >= r.zone + 1 ? btn("leaf 0 " + pages.findIndex((p) => p.key === "road" && p.goal === r.zone + 1), "Read field notes ›") : ""}
+ <h3>The fight</h3>${story}`}</div>`;
+}
+const fightScreen = () => {
+  const z = activeZone(w), boss = z.boss || z.elite;
+  const side = (cls: string, face: string, name: string) =>
+    `<div class="${cls}"><i class="face">${face}</i><div><b>${name}</b><div class="life"><i class="fill"></i><i class="ward"></i><span class="num"></span></div></div></div>`;
+  return `<div class="fight">${battlefield(w, pill(area()) + "<h1>" + z.name + "</h1>")}
+ <div id="meters">${side("ours", sprite(role(w.hero!)), w.hero!.name)}${side("theirs", creature(z.region, z.index), z.enemy)}</div>
+ <div class="course" ${z.count > 1 ? "" : "hidden"}><i><i></i></i><span></span></div>
+ ${boss ? '<div id="foe-turn"></div>' : ""}
+ <div class="tallies" id="live"><span><b></b><small>Dealt</small></span><span><b></b><small>Taken</small></span><span><b></b><small>Time</small></span></div>
+ <p id="event" class="event"></p>
+ <div class="pouch"><small>Carried</small><div id="pouch"></div></div>
+ ${btn("build", link(w.hero!), "build")}</div>`;
+};
+const setText = (el: Element | null | undefined, text: string) => {
+  if (el && el.textContent !== text) el.textContent = text;
+};
+function setLife(side: string, hp: number, total: number, ward = 0) {
+  const el = document.querySelector<HTMLElement>("#meters ." + side)!;
+  el.querySelector<HTMLElement>(".fill")!.style.width = (100 * hp) / total + "%";
+  el.querySelector<HTMLElement>(".ward")!.style.width = Math.min(100, (100 * ward) / total) + "%";
+  setText(el.querySelector(".num"), ward ? `${hp} + ${ward}` : String(hp));
+  el.classList.toggle("low", hp > 0 && hp * 4 < total);
+}
+let pouchKey = "";
 function update() {
   const f = w.fight!,
     z = activeZone(w),
     h = w.hero!;
   const a = f.arena;
-  // Chill slows the lead enemy, so its clock can run behind the fight.
-  const turn = beat(f.turn, a.enemies[0]);
-  const next = Math.floor(turn / 20) % 3;
-  const phase = z.boss && f.foe * 2 <= z.hp ? "Frenzy · " : "";
-  const rhythm = duel(z)
-    ? `<div class="rhythm">${moves.map((move, i) => `<span class="${next === i ? "next" : ""}">${move}</span>`).join("")}</div><small class="counter">${phase}Riposte · ${a.charge * riposteScale} charged · ${a.log.riposte} dealt</small>`
-    : "";
   stage?.sync(w);
-  const meter = (label: string, hp: number, total: number) =>
-    `<div>${label} · ${hp}<div class="bar"><div style="width:${(100 * hp) / total}%"></div></div></div>`;
-  document.querySelector("#meters")!.innerHTML =
-    meter(
-      h.name + (a.ward ? " + " + a.ward + " Ward" : ""),
-      f.hp,
-      profile(h)!.hp,
-    ) + meter(z.enemy, f.foe, z.hp);
-  const move = attack(z, f.foe / z.hp, Math.floor(turn / 20) + 1);
-  const telegraph = z.boss || z.elite
-    ? `<div class="windup ${turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : z.elite ? (move.power > 1 ? "Heavy strike" : "Strike") : regions[z.region].power} · ${move.kind}${move.ember ? " + fire" : ""} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(turn % 20) * 5}%"></i></div>`
-    : "";
-  document.querySelector("#detail")!.innerHTML =
-    `${rhythm}${telegraph}${pill(f.kills + " / " + z.count + " slain · " + Math.floor(f.elapsed / 10) + "s")}<p>${f.dealt} damage dealt · ${f.taken} taken</p><small class="event">${a.wounded.fire ? "Burning · " : ""}${a.wounded.physical ? "Bleeding · " : ""}${a.log.events[0] ?? "Closing distance…"}</small><h3>Carried loot</h3>${cost(f.gold)} gold${materialList(f.materials)}<br> ${f.items.map((it) => `<span class="carried ${rarity(it)}">${equipmentIcon(it)}</span>`).join("")}${f.glyphs.map((i) => orbIcon(orbs[i].id)).join("")}`;
+  setLife("ours", f.hp, profile(h)!.hp, a.ward);
+  setLife("theirs", f.foe, z.hp);
+  document.querySelector<HTMLElement>(".course i i")!.style.width = (100 * f.kills) / z.count + "%";
+  setText(document.querySelector(".course span"), `${f.kills} of ${z.count} slain`);
+  const turnBox = document.querySelector("#foe-turn");
+  if (turnBox) {
+    // Chill slows the lead enemy, so its clock can run behind the fight.
+    const turn = beat(f.turn, a.enemies[0]), next = Math.floor(turn / 20) % 3;
+    const move = attack(z, f.foe / z.hp, Math.floor(turn / 20) + 1);
+    turnBox.innerHTML = `${duel(z) ? `<div class="rhythm">${moves.map((name, i) => `<span class="${next === i ? "next" : ""}">${name}</span>`).join("")}</div>` : ""}
+ <div class="windup ${turn % 20 >= 15 ? "imminent" : ""}"><span>${duel(z) ? moves[next] : z.elite ? (move.power > 1 ? "Heavy strike" : "Strike") : regions[z.region].power} · ${move.kind}${move.ember ? " + fire" : ""} ${move.power !== 1 ? "×" + +move.power.toFixed(2) : ""}${move.pierce ? " · " + 100 * move.pierce + "% pierce" : ""}</span><b>${((20 - (turn % 20)) / 10).toFixed(1)}s</b><i style="width:${(turn % 20) * 5}%"></i></div>
+ ${duel(z) ? `<small class="counter">${z.boss && f.foe * 2 <= z.hp ? "Frenzy · " : ""}Riposte · ${a.charge * riposteScale} charged · ${a.log.riposte} dealt</small>` : ""}`;
+  }
+  const live = document.querySelectorAll("#live b");
+  [f.dealt, f.taken, Math.floor(f.elapsed / 10) + "s"].forEach((n, i) => setText(live[i], String(n)));
+  setText(document.querySelector("#event"), (a.wounded.fire ? "Burning · " : "") + (a.wounded.physical ? "Bleeding · " : "") + (a.log.events[0] ?? "Closing distance…"));
+  // Redraw the pouch only when something drops, so the newest find can land.
+  const key = [f.gold, f.items.length, f.glyphs.length, f.materials.length].join();
+  const pouch = document.querySelector("#pouch")!;
+  if (key !== pouchKey || !pouch.childElementCount) {
+    pouchKey = key;
+    pouch.innerHTML = cost(f.gold) + [
+      ...[...f.items].reverse().map((it) => `<span class="carried ${rarity(it)}">${equipmentIcon(it)}</span>`),
+      ...[...f.glyphs].reverse().map((i) => orbIcon(orbs[i].id)),
+      ...[...f.materials].reverse().map(materialIcon),
+    ].join("");
+  }
 }
 let stage: Stage | undefined;
 // Raise the curtain whenever the fight screen is drawn.
@@ -878,9 +973,7 @@ function conclude() {
   };
   if (!field || document.hidden || dialog.open) return finish();
   stage?.finish(!r.dead);
-  const spent = document.querySelector<HTMLElement>(`#meters > div:${r.dead ? "first" : "last"}-child`)!;
-  spent.firstChild!.textContent = (r.dead ? r.name : zones[r.zone].enemy) + " · 0";
-  spent.querySelector<HTMLElement>(".bar div")!.style.width = "0%";
+  setLife(r.dead ? "ours" : "theirs", 0, 1);
   if (!r.dead && big) {
     banner(zones[r.zone].enemy + " falls");
     play("fell");
@@ -942,7 +1035,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M26 · The star chart</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M27 · Homecomings</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -986,12 +1079,27 @@ document.addEventListener("click", (e) => {
       stashResult = b === "sell" ? "Sold "+count+" for "+cost(result.gold)+" gold."
         : "Dismantled "+count+". "+(recovered.join(" · ") || "No glyphs recovered.");
       marked.clear();
+      picking = false;
       save();
       screen();
       stashResult = "";
       main.querySelector(".stash-list")?.scrollIntoView({block:"start"});
       return;
     }
+  }
+  if (a === "stashView" || a === "picking") {
+    if (a === "picking") picking = !picking;
+    else {
+      listed = !listed;
+      picking = false;
+      try {
+        localStorage.setItem("artificer-stash", listed ? "list" : "chest");
+      } catch {
+        // Keep the choice for this visit only.
+      }
+    }
+    marked.clear();
+    return screen();
   }
   if (a === "intro") return modal(prologue(n), n === 3 ? "Close" : "Skip");
   if (a === "journal") return modal(journalView(w.journal));
@@ -1127,7 +1235,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M26.json";
+    a.download = "Last-Artificer-M27.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1149,9 +1257,7 @@ document.addEventListener("click", (e) => {
     const h = w.offers[n];
     selection = n;
     return modal(
-      "<h2>" +
-        h.name +
-        "</h2>" +
+      `<div class="meeting">${vista(haunts[role(h)])}${sprite(role(h))}<div><h2>${h.name}</h2><em>${role(h)}</em></div></div>` +
         dossier(h.name, h.skill, w.draft) +
         details(starterHero(h, { serial: 0, tree: w.tree }), true) +
         "<small>Skills and links are fixed for life. Death severs Attunement. All gear, even in storage, and all supplies go inert. Carried loot and gold are lost. Research and journal entries stay.</small>" +

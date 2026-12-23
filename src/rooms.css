@@ -1,0 +1,116 @@
+/* Backdrops shared by banners outside the fight. */
+:root { --bg0:url("./images/combat/bg0.webp"); --bg1:url("./images/combat/bg1.webp"); --bg2:url("./images/combat/bg2.webp"); --bg3:url("./images/combat/bg3.webp"); --bg4:url("./images/combat/bg4.webp"); --bg5:url("./images/combat/bg5.webp") }
+.aftermath .vista, .recruit .vista, .meeting .vista { z-index:0; background:var(--place) center 78%/cover }
+.coin { vertical-align:middle }
+
+/* Tallies, spoils and finds */
+.tallies { display:flex; margin:0 -14px; background:#0f0c0ed9; border-block:1px solid #a9783f66 }
+.tallies span { flex:1; padding:8px 2px 7px; border-right:1px solid #59412a88 } .tallies span:last-child { border:0 }
+.tallies b { display:block; font:600 23px/1 "Grenze Gotisch",Georgia,serif; color:#ffe4b3; font-variant-numeric:tabular-nums }
+.tallies small { font:bold 11px/1.3 Georgia,serif; letter-spacing:.12em; text-transform:uppercase; color:#d3aa70 }
+.spoils { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:6px; margin:6px 0 }
+.spoil { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 3px 6px; border:1px solid #6b4c2c; border-radius:8px; background:radial-gradient(circle at 50% 28%,#4a3422,#171214 74%) }
+.spoil > :first-child { width:42px; height:42px; margin:0 }
+.spoil b { position:absolute; top:4px; right:5px; min-width:20px; padding:0 5px; border-radius:9px; background:#100c0de0; color:#ffe2ad; font:bold 13px/18px Georgia,serif }
+.spoil small { font-size:12px; line-height:1.15; color:#d9c8ae }
+.finds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:6px 0 }
+.find { display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 4px 7px; border:1px solid #5a4331; border-radius:8px; background:radial-gradient(circle at 50% 30%,#33271f,#151113 76%); color:#eadbc4 }
+.find .gear { width:50px; height:50px; margin:0 } .find b { font:13px/1.15 Georgia,serif } .find small { display:flex; align-items:center; gap:3px; font-size:12px; margin-top:auto; color:#c5b299 }
+.find .gem { width:18px; margin:0 } .find .gain { font-size:14px; color:#a9dfa0; font-weight:bold }
+.find.Magic, .cell.Magic { border-color:#5679a1; background:radial-gradient(circle at 50% 30%,#2a4461,#12131c 76%) } .find.Rare, .cell.Rare { border-color:#c49741; background:radial-gradient(circle at 50% 30%,#5d4522,#1a1412 76%) } .find.Unique, .cell.Unique { border-color:#e07a3e; background:radial-gradient(circle at 50% 30%,#6d2f14,#1a1111 76%) }
+.find.gone .gear { opacity:.5 }
+
+/* After the battle */
+.after { padding-bottom:10px }
+.aftermath { position:relative; overflow:hidden; height:262px; margin:0 -14px; display:flex; align-items:flex-end; justify-content:center; isolation:isolate }
+.aftermath::after { content:""; position:absolute; inset:0; z-index:2; background:linear-gradient(#0b080dcc,#0b080d22 30%,#0b080d00 48%,#0d0a0df5 97%) }
+.aftermath > .sprite { position:absolute; z-index:1; bottom:88px; left:50%; width:158px; transform:translateX(-50%); filter:drop-shadow(0 6px 6px #000a) }
+.aftermath > div { position:relative; z-index:3; padding:0 14px 10px; text-shadow:0 2px 6px #000 }
+.aftermath h2 { font-size:36px; line-height:1; margin:3px 0; color:#fff0cf } .aftermath p { margin:2px 0; color:#ecdabf }
+.won .aftermath { box-shadow:inset 0 0 90px #ffb14a55 }
+.lost .aftermath > .sprite { left:27%; bottom:72px; width:140px; transform:translateX(-50%) rotate(-82deg); transform-origin:50% 72%; filter:grayscale(.75) brightness(.62) }
+.lost .aftermath > .wolf { position:absolute; z-index:1; right:2%; bottom:88px; width:172px; height:140px; aspect-ratio:auto; filter:drop-shadow(0 6px 6px #000a) brightness(.86) }
+.lost .aftermath h2 { color:#f3cfc0 } .lost .vista { filter:saturate(.45) brightness(.7) }
+.after h3 { margin:18px 0 6px }
+.reveal { margin:9px 0; padding:11px 12px } .reveal .reveal-art .gear { width:72px; height:72px } .reveal > div:nth-child(2) { flex:1; min-width:0 }
+.reveal b { font:600 22px/1.08 "Grenze Gotisch",Georgia,serif } .reveal > .gain { flex:none; font:bold 16px Georgia,serif; color:#b4eda9 }
+.cause { margin:14px 0 6px; padding:2px 13px 11px; border:1px solid #8d4a33; border-radius:8px; background:linear-gradient(150deg,#34190f,#170f11) }
+.cause h3 { color:#ffb08a; margin:10px 0 7px } .cause p { margin:6px 0 } .cause small { color:#d8b9a4 }
+.cause .advice { padding-top:8px; border-top:1px solid #8d4a3366; font-size:15px; color:#ffe0bf }
+.split { display:flex; gap:2px; height:13px; border-radius:7px; overflow:hidden; box-shadow:0 0 0 1px #0008 }
+.split .physical { background:#c8b9a6 } .split .fire { background:#ee6d33 } .split .cold { background:#6fc1ec } .split .lightning { background:#e8d44d }
+.split-key { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; font-size:14px } .split-key .physical { color:#dccfbe } .split-key .fire { color:#ff9a6b } .split-key .cold { color:#9ad6f7 } .split-key .lightning { color:#f0e07a }
+.trait.riposte { border-color:#74bda8; background:#122421 } .trait.riposte b { color:#9dddc7 }
+.lost .spoil { filter:grayscale(.6) brightness(.78) }
+.relics { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:9px 0 }
+.relics .cell { width:52px; height:52px } .relics .gear { width:38px; height:38px; margin:0 }
+.endures { margin:14px 0 4px; padding:11px; border:1px solid #4a7f9d; border-radius:8px; background:#0e1622 url("./images/chart.webp") center/cover; color:#cfe0ea; font-size:15px } .endures b { display:block; color:#9ed4f3; font:600 21px/1.1 "Grenze Gotisch",Georgia,serif }
+.after .report { max-width:none }
+
+/* The fight */
+.battle { max-height:min(62vh,430px) }
+.fight #meters { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px -4px 7px }
+#meters > div { display:flex; align-items:center; gap:7px; text-align:left } #meters > div > div { flex:1; min-width:0 }
+#meters .theirs { flex-direction:row-reverse; text-align:right }
+#meters b { display:block; font:600 19px/1.05 "Grenze Gotisch",Georgia,serif; color:#fbe3b6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.face { flex:none; position:relative; overflow:hidden; width:44px; height:44px; border-radius:50%; border:2px solid #b98a4d; background:radial-gradient(circle at 50% 35%,#5a4232,#171113 80%); box-shadow:0 3px 7px #000a }
+.face > * { position:absolute; width:98px; height:98px; aspect-ratio:auto; left:-29px; top:-4px; background-position:center top !important; filter:none }
+.theirs .face { border-color:#b5482f } .theirs .face > * { width:104px; left:-4px; top:-2px; background-position:left top !important; background-size:auto 68% !important }
+.life { position:relative; height:20px; margin-top:3px; border-radius:5px; overflow:hidden; background:#140f11; border:1px solid #9f7649; box-shadow:inset 0 2px 5px #000 }
+.life > i { position:absolute; inset:0 auto 0 0 } .theirs .life > i { inset:0 0 0 auto }
+.life .fill { background:linear-gradient(#a6d6a0,#5d9a62 55%,#3d6f45); transition:width .16s } .theirs .life .fill { background:linear-gradient(#ef8a62,#c9452b 55%,#8a2917) }
+.life .ward { height:6px; background:linear-gradient(#d8f1ff,#6cb7ec); box-shadow:0 0 6px #7cc6f7; transition:width .16s }
+.life .num { position:absolute; inset:0; display:grid; place-items:center; font:bold 13px Georgia,serif; color:#fff; text-shadow:0 1px 2px #000,0 0 4px #000; font-variant-numeric:tabular-nums }
+.low .life { border-color:#ff8a5c }
+.course { display:flex; align-items:center; gap:10px; margin:7px 0; font-size:13px; color:#d9c4a2 } .course[hidden] { display:none } .course > i { flex:1; height:6px; border-radius:3px; background:#0e0b0d; box-shadow:0 0 0 1px #6b4c2c; overflow:hidden } .course i i { display:block; height:100%; background:linear-gradient(90deg,#a4632a,#ffcd74); transition:width .3s }
+.fight .rhythm { margin:7px 0 0 } .fight .windup { margin:5px 0; border-radius:5px; overflow:hidden } .fight .tallies { margin-top:8px }
+.fight .event { min-height:21px; margin:6px 0; font-size:14px }
+.pouch { padding:6px 10px 9px; border:1px solid #6b4c2c; border-radius:9px; background:radial-gradient(ellipse at 50% 0,#3a281a,#151012 78%) }
+.pouch > small { letter-spacing:.12em; text-transform:uppercase; font:bold 11px Georgia,serif; color:#d3aa70 }
+#pouch { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; min-height:38px; max-height:84px; overflow:hidden } #pouch > .coin { margin-right:7px; font-size:18px }
+#pouch .gear { width:34px; height:34px; margin:0; display:block } #pouch .gem { width:30px; margin:0 } #pouch .rune { width:32px }
+.fight > .build { width:100%; text-align:center; margin:2px 0 -14px; padding:0; border:0; min-height:40px }
+@media (max-height:640px) { .battle { max-height:46vh } }
+
+/* Choosing a champion */
+.banner { padding:42px 0 9px; margin-bottom:9px } .banner p { margin:3px 0 }
+.recruit { position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:36% 1fr; column-gap:8px; align-items:end; text-align:left; min-height:184px; padding:9px 11px 8px 4px; margin:0 0 9px; border:1px solid #b28048; border-radius:9px; box-shadow:0 4px 12px #000a }
+.recruit::before { content:""; position:absolute; inset:0; z-index:0; background:linear-gradient(90deg,#0d0a0d1f,#0d0a0dcc 40%,#0d0a0de6),linear-gradient(transparent 60%,#0d0a0df2 88%) }
+.recruit > * { position:relative; z-index:1 } .recruit > .vista { position:absolute; z-index:-1 }
+.recruit > .sprite { width:142px; margin:0 0 -2px -8px; align-self:end }
+.who > b { display:block; font:600 31px/1 "Grenze Gotisch",Georgia,serif; color:#fff0cf; text-shadow:0 2px 5px #000 } .who em { display:block; color:#f0c583; font-size:14px }
+.who q { display:block; quotes:none; margin:3px 0 6px; font:italic 14px/1.3 Georgia,serif; color:#d8c9b3 }
+.gauges { display:grid; gap:3px } .gauge { display:grid; grid-template-columns:44px 1fr 42px; align-items:center; gap:7px; font-size:13px; color:#d9c4a2 } .gauge b { font:bold 13px Georgia,serif; color:#ffe4b3; text-align:right }
+.gauge > i { height:7px; border-radius:4px; background:#0a0809; box-shadow:0 0 0 1px #7a5a3799; overflow:hidden } .gauge i i { display:block; height:100%; background:linear-gradient(90deg,#9c5a26,#ffcf7c) }
+.recruit .links { grid-column:1/-1; margin:7px 0 0; padding:6px 0 0 8px; border-top:1px solid #b2804855 }
+.meeting { position:relative; isolation:isolate; overflow:hidden; height:172px; margin:-14px -14px 0; display:flex; align-items:flex-end }
+.meeting::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(transparent 45%,#241914) } .meeting .sprite { position:relative; z-index:2; width:158px; margin-left:16px } .meeting > div { position:relative; z-index:2; padding:0 0 18px 10px; text-align:left } .meeting h2 { font-size:38px; margin:0 }
+
+/* Market stall */
+.merchant { margin:0 -14px; padding:96px 14px 12px; border-bottom:1px solid #b28048; background:linear-gradient(#100c0d22 30%,#120e10e8 92%),url("./images/merchants.webp") center top/100% 200% } .merchant h2 { font-size:34px; margin:0 } .merchant p { margin:2px 0; color:#e2cfb2; font-size:15px }
+.shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px 6px }
+.ware { position:relative; display:flex; flex-direction:column; align-items:center; margin:0; padding:13px 4px 0; border:1px solid #5a4331; border-bottom:5px solid #6b4526; border-radius:7px 7px 3px 3px; background:radial-gradient(circle at 50% 34%,#4b3623,#1a1413 74%); box-shadow:0 4px 7px #0009 }
+.ware .gear { width:62px; height:62px; margin:0 0 5px } .ware b { font:15px/1.12 Georgia,serif } .ware small { font-size:12px; line-height:1.2; color:#a8ccff; margin-top:2px }
+.tag { margin-top:auto; padding:5px 0 6px; font-size:16px } .need { position:absolute; top:4px; left:0; right:0; font:bold 11px Georgia,serif; color:#a9e0a2 }
+.ware:has(.need) { border-color:#6f9a63; padding-top:19px } .ware:disabled .tag .coin { color:#ff9d7e }
+
+/* Chest */
+.coffer { margin:0 -14px; padding:92px 14px 11px; border-bottom:1px solid #b28048; background:linear-gradient(#100c0d11 25%,#120e10ed 90%),url("./images/scenes.webp") center bottom/100% 200% } .coffer h2 { font-size:34px; margin:0 } .coffer p { margin:2px 0 7px; font-size:15px; color:#e2cfb2 }
+.coffer > i { display:block; height:7px; max-width:240px; margin:auto; border-radius:4px; overflow:hidden; background:#0c090a; box-shadow:0 0 0 1px #8a653b } .coffer i i { display:block; height:100%; background:linear-gradient(90deg,#9c5a26,#ffcf7c) } .coffer .tight i { background:#ec6b3f }
+.chest-tools { display:flex; gap:6px; margin:9px 0 7px } .chest-tools button { margin:0; font-size:14px; padding:6px }
+.chest { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:9px; margin:0 -6px; border:2px solid #7d5630; border-radius:9px; background:radial-gradient(ellipse at 50% 0,#5b1b1c,#2a0d10 75%); box-shadow:inset 0 0 26px #000c,0 0 0 3px #1b1110 }
+.cell { position:relative; display:grid; place-items:center; aspect-ratio:1; margin:0; padding:0; min-height:0; min-width:0; border:1px solid #6b4c3a; border-radius:7px; background:radial-gradient(circle at 50% 30%,#3a2a25,#161012 76%); box-shadow:0 2px 5px #0008 }
+.chest .gear { width:56px; height:56px; margin:0; max-width:86% } .cell > small { position:absolute; top:2px; right:4px; font:11px system-ui; color:#e9d9bd; text-shadow:0 1px 3px #000 }
+.cell .grade-art { width:100%; height:100% } .cell .grade-art i { left:3px; bottom:3px }
+.cell.bare { background:#1c090bb0; border:1px dashed #6b2f2f88; box-shadow:none }
+.cell.unfit .gear { opacity:.42 } .cell.unfit::after { content:""; position:absolute; width:9px; height:9px; bottom:5px; right:5px; border-radius:50%; background:#c4482e }
+.cell input { position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0 } .cell:has(:checked) { outline:3px solid #ffd277; outline-offset:-1px } .cell:has(:checked)::before { content:"✓"; position:absolute; z-index:2; top:3px; left:4px; width:20px; border-radius:50%; background:#ffd277; color:#2a1305; font:bold 14px/20px Georgia,serif; text-align:center }
+.cell.kept { opacity:.4 } .chest:has(input) .cell { cursor:pointer }
+
+@media (max-width:350px) { .meeting .sprite { width:124px; margin-left:8px } .meeting h2 { font-size:31px } .reveal > .gain { position:absolute; top:10px; right:12px } .recruit { grid-template-columns:33% 1fr } .recruit > .sprite { width:112px } .who > b { font-size:26px } .who q { font-size:13px } .ware .gear { width:54px; height:54px } .aftermath h2 { font-size:31px } .face { width:36px; height:36px } .life .num { font-size:12px } .chest .gear { width:46px; height:46px } }
+@media (prefers-reduced-motion:no-preference) {
+  .won .aftermath > .sprite { animation:stride .7s cubic-bezier(.2,.7,.3,1) backwards } @keyframes stride { from { opacity:0; transform:translateX(calc(-50% - 70px)) } }
+  .spoil, .find { animation:land .34s cubic-bezier(.2,.8,.3,1.2) backwards } @keyframes land { from { opacity:0; transform:translateY(-12px) scale(.86) } }
+  :is(.spoil,.find):nth-child(2) { animation-delay:.06s } :is(.spoil,.find):nth-child(3) { animation-delay:.12s } :is(.spoil,.find):nth-child(4) { animation-delay:.18s } :is(.spoil,.find):nth-child(n+5) { animation-delay:.24s }
+  #pouch > :nth-child(2) { animation:land .3s ease-out } .low .life { animation:peril .7s ease-in-out infinite alternate } @keyframes peril { to { box-shadow:0 0 12px #ff6a3c } }
+}
