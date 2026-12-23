@@ -514,7 +514,7 @@ function workshop() {
  ${z ? lesson(h, v) : ""}${sheet(h)}
  <section class="destination">${z ? `${pill("Next stop")}<h2>${z.name}</h2>${z.elite ? "<p class=elite-note>Elite · "+eliteReward+"</p>" : ""}<p>${z.boss ? "Boss · " + z.enemy : z.count + " × " + z.enemy} · ${z.hint}</p>${traitNote(z)}${z.boss ? `<p class="aside">${bosses[z.region]}</p>` : ""}` : "<h2>The Crownless has fallen</h2><p>All six regions are clear. Sell spare gear, spend gold and set exclusions before retiring.</p>"}</section>
  ${protection(v)}${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}${filter}`;
-  return `<div class="page">${page}</div>${dock(v)}`;
+  return `<div class="page">${page}</div>`;
 }
 // Bosses and Elites bring the horns. Below half life a boss brings everything.
 function mood(): Scene {
@@ -548,7 +548,11 @@ function screen() {
   if (dialog.open) shutAt = performance.now();
   dialog.close();
   last = 0;
+  const view = w.fight ? "fight" : w.report ? "report" : w.hero ? tab : "offers";
+  // Only this area scrolls. The page itself never does, so the dock cannot drift with it.
+  const held = view === shownView ? (main.querySelector(".scroll")?.scrollTop ?? 0) : 0;
   main.innerHTML =
+    `<div class="scroll">` +
     head() +
     (w.fight
       ? fightScreen()
@@ -561,8 +565,10 @@ function screen() {
           )
         : w.hero
           ? workshop()
-          : offers());
-  const view = w.fight ? "fight" : w.report ? "report" : w.hero ? tab : "offers";
+          : offers()) +
+    "</div>" +
+    (w.hero && !w.fight && !w.report ? dock(profile(w.hero)!) : "");
+  main.querySelector(".scroll")!.scrollTop = held;
   if (view !== shownView) {
     main.classList.remove("enter");
     void main.offsetWidth;
@@ -579,6 +585,7 @@ function screen() {
 }
 // A dialog that is only being redrawn should not fade in again.
 let shutAt = -1000;
+const toTop = () => main.querySelector(".scroll")?.scrollTo(0, 0);
 function modal(text: string, closeLabel = "Close") {
   if (!dialog.open) dialog.classList.toggle("steady", performance.now() - shutAt < 120);
   dialog.innerHTML = text + btn("close", closeLabel, "subtle");
@@ -856,7 +863,7 @@ function conclude() {
     else if (!r.dead) play("haul");
     if (!document.querySelector(".fight")) return;
     screen();
-    window.scrollTo(0, 0);
+    toTop();
   };
   if (!field || document.hidden || dialog.open) return finish();
   stage?.finish(!r.dead);
@@ -924,7 +931,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M25 · Passage East</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M25.1 · Passage East</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -995,7 +1002,7 @@ document.addEventListener("click", (e) => {
   if (a === "guide") {
     tab = b;
     screen();
-    window.scrollTo(0, 0);
+    toTop();
     return;
   }
   if (a === "plan" && w.hero) {
@@ -1029,7 +1036,7 @@ document.addEventListener("click", (e) => {
     if (configure(w, exclusionDraft(w, dialog))) {
       save();
       screen();
-      window.scrollTo(0, 0);
+      toTop();
     }
     return;
   }
@@ -1287,9 +1294,9 @@ document.addEventListener("click", (e) => {
   save();
   screen();
   if (["tab", "equip", "remove"].includes(a))
-    window.scrollTo(0, 0);
+    toTop();
   if (["confirmGraduate", "deploy", "continue", "recruit", "erase"].includes(a))
-    window.scrollTo(0, 0);
+    toTop();
   if (a === "deploy" && w.fight) announce();
 });
 file.onchange = async () => {

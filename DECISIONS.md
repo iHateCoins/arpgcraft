@@ -189,3 +189,7 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - Five loops share one key, tempo and 16-bar round. `src/music.ts` starts them on a common clock and only fades layers, so a scene change never restarts the music. Two short pieces mark a death and a boss kill.
 - Music has its own setting (Full, Soft, Off) and follows the Sound switch. Audio stops while the game is out of sight. Far-off layers are released to spare phone memory.
 - Acts 2 to 6 borrow this score until they get their own.
+
+### M25.1 · Steady dock
+
+- The page never scrolls. `.scroll` holds everything above the dock and is the only scrolling area, because a fixed bar drifted with the page in the iPhone web app. Use `toTop()` instead of `window.scrollTo`. Redrawing the same view keeps its place.

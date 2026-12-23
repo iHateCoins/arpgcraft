@@ -12,7 +12,15 @@ button:active:not(:disabled) { transform:translateY(2px) scale(.985); filter:bri
 .primary:active:not(:disabled) { box-shadow:inset 0 0 0 2px #2a120a, inset 0 0 26px #ffb35c88 }
 
 /* Bench */
-.page { padding-bottom:calc(158px + env(safe-area-inset-bottom)) }
+/* A fixed bar on a scrolling page drifts in iPhone web apps. So the page is one screen tall and
+   never scrolls. The middle does, and the dock is simply the row beneath it. */
+html, body { height:100%; overflow:hidden; overscroll-behavior:none }
+main { position:fixed; inset:0; display:flex; flex-direction:column }
+.scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; padding:0 14px calc(22px + env(safe-area-inset-bottom)) }
+.scroll:has(+ .dock) { padding-bottom:16px }
+main { padding-top:env(safe-area-inset-top) }
+#error:not(:empty) { position:fixed; z-index:9; inset:env(safe-area-inset-top) 0 auto; padding:8px 14px; background:#3a1512 }
+
 .page-title { margin:14px 0 6px }
 .bench { margin:0 -14px 8px; border-block:1px solid #b28048; background:linear-gradient(90deg,#120e10b8,#120e1040 45%,#120e10c9),linear-gradient(transparent 55%,#120d0ee6),url("./images/scenes.webp") center top/100% auto }
 .bench-hero { display:flex; align-items:center; gap:14px; padding:12px 14px 6px; text-align:left; text-shadow:0 2px 5px #000 }
@@ -24,7 +32,7 @@ button:active:not(:disabled) { transform:translateY(2px) scale(.985); filter:bri
 .tray .gem { width:26px; margin-right:4px }
 
 /* Dock */
-.dock { position:fixed; z-index:6; bottom:0; left:50%; transform:translateX(-50%); width:min(100%,520px); padding:7px 8px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(#1d1614f5,#0f0c0e); border-top:1px solid #a9783f; box-shadow:0 -10px 22px #0009 }
+.dock { position:relative; flex:none; z-index:6; padding:7px 8px calc(4px + env(safe-area-inset-bottom)); background:linear-gradient(#1d1614,#0f0c0e); border-top:1px solid #a9783f; box-shadow:0 -10px 22px #0009 }
 .dock .ahead { display:grid; grid-template-columns:minmax(0,1fr) minmax(104px,34%); gap:7px }
 .dock .ahead button { margin:0; min-height:62px }
 .next-stop { display:flex; align-items:center; gap:9px; text-align:left; padding:5px 8px 5px 6px }
@@ -40,7 +48,7 @@ button:active:not(:disabled) { transform:translateY(2px) scale(.985); filter:bri
 .dock nav .active svg { fill:#e2873a3d; filter:drop-shadow(0 0 5px #ff9a3caa) }
 .dock nav i { position:absolute; top:2px; left:calc(50% + 7px); min-width:18px; padding:0 4px; border-radius:9px; background:#8a3f20; color:#fff0d0; font:12px/18px Georgia,serif }
 .dock nav .spark { min-width:9px; width:9px; height:9px; padding:0; top:5px; background:#ffc766; box-shadow:0 0 7px #ffb03a }
-.onward { position:sticky; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:3; min-height:54px; box-shadow:inset 0 0 0 2px #2a120a, 0 0 0 6px #14100fd9, 0 -10px 20px 8px #14100fd9 }
+.onward { position:sticky; bottom:8px; z-index:3; min-height:54px; box-shadow:inset 0 0 0 2px #2a120a, 0 0 0 6px #14100fd9, 0 -10px 20px 8px #14100fd9 }
 @media (max-width:350px) { .bench .sprite { width:88px } .next-stop > i { display:none } }
 @media (max-height:600px) { .dock .ahead button { min-height:46px } .next-stop > i { width:34px; height:34px } .next-stop small:last-child { display:none } }
 
@@ -112,11 +120,11 @@ button:active:not(:disabled) { transform:translateY(2px) scale(.985); filter:bri
   .pin .sprite { animation:bob 1.700s ease-in-out infinite }
   @keyframes bob { 50% { transform:translateY(-3px) } }
   /* Screens arrive instead of blinking in. */
-  .enter > :not(header,.dock), .enter .page > * { animation:rise .32s cubic-bezier(.2,.7,.3,1) backwards }
+  .enter .scroll > :not(header), .enter .page > * { animation:rise .32s cubic-bezier(.2,.7,.3,1) backwards }
   .enter .page { animation:none !important }
   .enter .page > :nth-child(2) { animation-delay:.04s } .enter .page > :nth-child(n+3) { animation-delay:.08s }
   @keyframes rise { from { opacity:0; transform:translateY(10px) } }
-  .enter[data-view=fight] > .fight { animation:curtain .7s ease-out backwards }
+  .enter[data-view=fight] .fight { animation:curtain .7s ease-out backwards }
   @keyframes curtain { from { opacity:0; filter:brightness(2.200) sepia(.6) } }
   dialog[open]:not(.steady) { animation:open .2s cubic-bezier(.2,.8,.3,1) }
   @keyframes open { from { opacity:0; transform:translateY(16px) scale(.98) } }
