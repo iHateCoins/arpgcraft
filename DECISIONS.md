@@ -182,3 +182,10 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 
 - Every skill, support and regional material has a painted icon. Finds look veteran from grade III (level 22) and royal from grade V (level 42). Worn gear, early grades, uniques and finds from before grades keep their pictures.
 - `art-source/` holds the seven sheets made in ChatGPT. `tools/sheets.py` cuts them into transparent atlases. It recolors belts, rings and amulets for each variety, and gloves and boots for chain and cloth, so the originals never need extra cells.
+
+## M25 · Passage East
+
+- `tools/score.py` composes and performs the whole Act 1 score with no samples or outside recordings, so the game owns it outright. One hymn supplies every theme. The motif D E F A belongs to Attunement, and bosses play it turned over.
+- Five loops share one key, tempo and 16-bar round. `src/music.ts` starts them on a common clock and only fades layers, so a scene change never restarts the music. Two short pieces mark a death and a boss kill.
+- Music has its own setting (Full, Soft, Off) and follows the Sound switch. Audio stops while the game is out of sight. Far-off layers are released to spare phone memory.
+- Acts 2 to 6 borrow this score until they get their own.

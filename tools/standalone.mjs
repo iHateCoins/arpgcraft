@@ -14,6 +14,7 @@ const style = read(css[1]).replace(
 page = page
   .replace(css[0], () => "<style>" + style + "</style>")
   .replace(js[0], () => '<script type="module">' + read(js[1]) + "</script>");
+page = page.replace(/`([^`]*?)([\w-]+\.m4a)`/g, (_, path, name) => "`data:audio/mp4;base64," + readFileSync("dist/assets/" + name).toString("base64") + "`");
 page = page.replace(/\.\/([\w-]+\.woff2)/g, (_, name) => "data:font/woff2;base64," + readFileSync("dist/assets/" + name).toString("base64"));
 const badge = "data:image/png;base64," + readFileSync("dist/icon.png").toString("base64");
 page = page.replaceAll("./icon.png", badge);

@@ -80,7 +80,8 @@ import { equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./
 import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
 import { description } from "./links.ts";
-import { play, soundOn, toggleSound, wake } from "./sound.ts";
+import { play, rest, soundOn, toggleSound, wake } from "./sound.ts";
+import { cycleMusic, musicLevel, setScene, sting, tune, type Scene } from "./music.ts";
 const key = "artificer-run/20.2";
 const main = document.querySelector("main")!,
   dialog = document.querySelector("dialog")!,
@@ -515,6 +516,13 @@ function workshop() {
  ${protection(v)}${w.latest ? btn("latest", "Last battle · " + zones[w.latest.zone].name, "log-button") : ""}${filter}`;
   return `<div class="page">${page}</div>${dock(v)}`;
 }
+// Bosses and Elites bring the horns. Below half life a boss brings everything.
+function mood(): Scene {
+  const z = w.hero && !(w.report?.dead) ? activeZone(w) : undefined;
+  if (w.fight && z) return z.boss ? (w.fight.foe * 2 <= z.hp ? "frenzy" : "boss") : z.elite ? "elite" : "road";
+  if (w.report) return w.report.dead ? "grave" : "workshop";
+  return !w.hero ? "crossing" : z?.boss || z?.elite ? "approach" : "workshop";
+}
 // Gold runs up or down to its new total whenever a screen is drawn.
 let purse = w.gold,
   counting = 0,
@@ -563,6 +571,7 @@ function screen() {
     shownView = view;
   }
   countGold();
+  setScene(mood());
   if (w.fight) {
     raise();
     update();
@@ -838,6 +847,9 @@ function conclude() {
   const r = w.report!,
     field = document.querySelector<HTMLElement>(".battle");
   const big = zones[r.zone].boss || zones[r.zone].elite;
+  if (r.dead) sting("fallen");
+  else if (zones[r.zone].boss) sting("triumph");
+  setScene(mood());
   const finish = () => {
     ending = 0;
     if (!r.dead && r.receipts?.some((x) => x.action === "Keep" && (x.quality === "Unique" || x.quality === "Rare"))) play("reveal");
@@ -889,6 +901,7 @@ function tick(now: number) {
   if (t !== f.elapsed) {
     update();
     if (f.items.length + f.glyphs.length > found) play("drop");
+    setScene(mood());
     const a = f.arena;
     if (a.log.riposte > parry) {
       banner("Riposte · " + (a.log.riposte - parry));
@@ -911,14 +924,14 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M24 · Icons and finer gear</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M25 · Passage East</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
           (w.hall.length + w.graduates.length + w.victories.length),
       ) +
       btn("journal", "Artificer’s Journal") +
-      btn("sound", "Sound · " + (soundOn() ? "On" : "Off")) +
+      `<div class="pair">${btn("sound", "Sound · " + (soundOn() ? "On" : "Off"))}${btn("music", "Music · " + (soundOn() ? musicLevel() : "Off"), "", !soundOn())}</div>` +
       btn("export", "Export backup") +
       btn("import", "Import workshop backup") +
       btn("reload", "Reload saved game") +
@@ -934,6 +947,7 @@ document.addEventListener("click", (e) => {
   // The report is due. Leave the final blow on screen until it arrives.
   if (ending && act !== "close") return;
   wake();
+  tune();
   if (!/^(cast|temper|deploy)/.test(act)) play("tap");
   const [a, b, c] = act.split(" "),
     n = Number(b),
@@ -1042,6 +1056,11 @@ document.addEventListener("click", (e) => {
   if (a === "menu") return menu();
   if (a === "sound") {
     toggleSound();
+    tune();
+    return menu();
+  }
+  if (a === "music") {
+    cycleMusic();
     return menu();
   }
   if (a === "hall")
@@ -1070,7 +1089,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M24.json";
+    a.download = "Last-Artificer-M25.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1294,6 +1313,7 @@ file.onchange = async () => {
 };
 document.addEventListener("visibilitychange", () => {
   last = 0;
+  rest(document.hidden);
   if (document.hidden) save();
 });
 window.addEventListener("pagehide", () => {

@@ -173,6 +173,13 @@ try {
 }
 const last: Partial<Record<Cue, number>> = {};
 export const soundOn = () => enabled;
+export const audio = () => ctx;
+/** Fall silent while the game is out of sight. */
+export function rest(away: boolean) {
+  if (!ctx) return;
+  if (away) void ctx.suspend().catch(() => {});
+  else wake();
+}
 // Call from a tap. Phones only allow audio that begins with one.
 export function wake() {
   if (!enabled) return;
@@ -180,7 +187,7 @@ export function wake() {
     if (!ctx) {
       ctx = new AudioContext();
       out = ctx.createGain();
-      out.gain.value = 0.7;
+      out.gain.value = 0.85;
       out.connect(ctx.destination);
     }
     if (ctx.state !== "running") void ctx.resume().catch(() => {});

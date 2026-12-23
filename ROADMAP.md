@@ -32,6 +32,7 @@
 | M20.4 · Stash | Sell or dismantle checked items with one confirmation and preserve crafting bases. |
 | M23 · Workshop reforged | Jointed champions with distinct moves for 14 skills, painted map, bottom dock, forge strike, title type and screen transitions. |
 | M24 · Icons and finer gear | Painted icons for 14 skills, 12 supports and 6 materials. Veteran and royal looks for all gear. |
+| M25 · Passage East | Act 1 score: five layered loops, a death piece and a victory piece, with a music setting. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
