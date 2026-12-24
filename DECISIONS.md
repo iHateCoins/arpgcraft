@@ -213,9 +213,9 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - The Glyphs tab sorts glyphs into lanes by the gear they work on. `tests/lanes.mjs` checks the lanes against `accepts`, so a rules change cannot leave the screen wrong.
 - One panel explains the chosen supply and lists the gear that can take it. Tapping a piece opens it at the forge. Nothing is recommended, only shown.
 
-## M29 · Hammer and anvil
+## M29 · Side by side
 
-- Inspecting an item opens a page. Worn gear opens at the forge. A usable find opens as a comparison, best slot first.
-- A glyph is picked up, previewed, then struck. It stays in hand for repeated strikes and is put down when the item can no longer take it, so a tapping finger never spends a different glyph. Strikes closer than 220 ms count once.
-- `src/outlook.ts` works out each preview, including the odds of a prefix or suffix. `tests/outlook.mjs` checks every one against thousands of real strikes.
-- After a strike the result shows plainly before the next preview.
+- A stashed find the champion can use opens as a comparison page, best slot first. Worn gear and unusable finds open the item window.
+- A full-page forge was built and dropped: too much of a departure. Crafting stays in the familiar item window.
+- In that window a glyph is picked, previewed, then struck. It stays in hand for repeated strikes and is put down when the item can no longer take it, so a tapping finger never spends a different glyph. Strikes closer than 220 ms count once.
+- `src/outlook.ts` works out each preview, including the odds of a prefix or suffix. `tests/outlook.mjs` checks them against thousands of real strikes.

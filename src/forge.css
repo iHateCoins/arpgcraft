@@ -1,24 +1,7 @@
-/* The item page: forge and comparison */
+/* Comparing a find with worn gear, and the strike bar in the forge */
 .bench-bar { display:flex; align-items:center; justify-content:space-between; margin:0 -14px; padding:0 4px; height:46px; background:#17110fe6; border-bottom:1px solid #6b4c2c }
 .bench-bar span { font:600 22px/1 "Grenze Gotisch",Georgia,serif; color:#f3cf92 } .bench-bar button { width:88px; margin:0; padding:0 8px; min-height:44px; border:0; background:none; box-shadow:none; color:var(--gold); font-size:15px } .bench-bar button:first-child { text-align:left } .bench-bar button:last-child { text-align:right }
-.altar { position:relative; overflow:hidden; margin:0 -14px; padding:8px 14px 9px; min-height:236px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; background:linear-gradient(#0f0b0c00 42%,#120e10 98%),url("./images/scenes.webp") center top/auto 200% no-repeat; text-shadow:0 2px 6px #000 }
-.altar .work { position:relative; z-index:1; margin-bottom:1px } .altar .gear { width:158px; height:158px; margin:0 } .altar h2 { margin:0; font-size:28px; line-height:1.02; z-index:1 } .altar p { margin:4px 0 0; font-size:14px; color:#dcc9ab; z-index:1 }
-.altar .grade-art i { font-size:12px; left:4px; bottom:6px } .altar .hammer { width:142px; height:166px; margin:-158px 0 0 -152px } .altar .strike-fx { z-index:2 } .altar .strike-fx > * { top:46% }
-.slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:4px -5px 10px } .slots section { display:flex; flex-direction:column; gap:5px }
-.slots h3 { display:flex; justify-content:space-between; margin:0; padding:0 4px; font:bold 14px Georgia,serif; letter-spacing:0; text-transform:none; color:#f0a987 } .slots .Suffix h3 { color:#93c4ee } .slots h3 span { font-weight:normal }
-.slot { display:flex; flex-direction:column; justify-content:center; min-height:56px; padding:5px 9px; border:1px solid #7d4a38; border-radius:7px; background:#2a1712; text-align:left; transition:background .2s,border-color .2s } .Suffix .slot { border-color:#3f6384; background:#13202c }
-.slot b { font:15px/1.18 Georgia,serif; color:#fbeed6 } .slot small { margin-top:2px; font-size:13px; line-height:1.2; color:#c5b299 }
-.slots .empty { border:1px dashed #6b5748; background:#171213 } .empty b { color:#b9a68e } .empty small { color:#a59683 }
-.slots .new { border-color:#ffd277; background:#5a3a16 } .new b { color:#ffe7b0 } .new small { color:#ffd99a }
-.slots .may { border-color:#d9764a; background:#271411 } .may small { color:#e0a58b }
-.slots .replace { border:1px dashed #d9764a; background:#3b1a12 } .replace b { color:#d8b7a5 } .replace small { color:#ffa983 }
-.slots .risk { border-color:#a77fd0; background:#2a1c39 } .risk small { color:#d9bdf5 }
-.slots .reroll { border-color:#74bda8; background:#142a26 } .reroll small { color:#a9e2d2 }
-.slot.useless b { text-decoration:line-through; color:#a89887 } .slots .fresh { box-shadow:inset 3px 0 0 #ffb45c } .fresh:is(.replace,.risk,.reroll) { box-shadow:none }
-.legend { display:grid; gap:6px; margin:6px 0 12px } .legend p { margin:0; padding:10px 12px; border:1px solid #e07a3e; border-radius:8px; background:#3b1a0f; color:#ffc39a } .legend .slot { border-color:#8a5231; min-height:44px }
 .dock.forge-panel { padding:7px 10px calc(5px + env(safe-area-inset-bottom)); background:linear-gradient(#2a1e17,#150f0e) }
-.tools { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(78px,1fr); gap:3px; overflow-x:auto; scrollbar-width:none } .tools::-webkit-scrollbar { display:none } .tools .phial { min-height:86px; padding:5px 2px } .tools .phial .gem { width:50px } .tools .phial .rune { width:48px } .tools .phial b { font-size:13px } .tools .phial[aria-pressed=true] { background:#6b4522 }
-.deed { min-height:60px; padding:5px 4px 2px } .deed b { font:600 19px/1.1 "Grenze Gotisch",Georgia,serif; color:#fbe3b6 } .deed p { margin:2px 0 0; font-size:14.500px; line-height:1.28; color:#e0cfb4 }
 .forge-panel > .primary { min-height:52px; margin:2px 0; font-size:18px }
 .turns { display:flex; gap:6px; margin-top:5px } .turns button { margin:0; min-height:44px; padding:4px; font-size:15px } .turns .turn { flex:0 0 50px; font-size:22px }
 .versus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:9px -5px 4px }
@@ -27,8 +10,8 @@
 .contender ul { align-self:stretch; list-style:none; margin:8px 0 0; padding:8px 0 0; border-top:1px solid #5a4331; display:grid; gap:4px; font-size:14px; line-height:1.2; color:#ecdcc2 } .contender .useless { text-decoration:line-through; color:#a08d7c }
 .ledger { width:calc(100% + 10px); margin:0 -5px 10px; border:1px solid #5a4331; border-radius:8px; border-collapse:separate; border-spacing:0; overflow:clip; background:#1b1513; font-size:15px } .ledger :is(th,td) { padding:8px 9px; border-bottom:1px solid #4a372a; text-align:right; font-weight:normal; font-variant-numeric:tabular-nums } .ledger th:first-child { text-align:left } .ledger thead th { font-size:13px; color:#c5b299 } .ledger tbody tr:last-child :is(th,td) { border-bottom:0 } .ledger td:nth-child(2) { color:#c5b299 } .ledger td:last-child { font-weight:bold } .ledger td:last-child:not(.gain,.loss) { font-weight:normal; color:#a08d7c }
 .against { display:flex; gap:5px; margin:8px -5px 0 } .against button { margin:0; padding:5px 6px; font-size:13px; min-height:44px }
-@media (max-height:640px) { .altar { min-height:128px; background-size:auto,118% auto } .altar .gear { width:78px; height:78px } .altar h2 { font-size:23px } .deed { min-height:0 } .deed b { display:none } .tools .phial { min-height:70px } .tools .phial .gem { width:38px } .tools .phial .rune { width:38px } .bench-bar { height:44px } }
-@media (min-height:880px) { .altar { min-height:270px } .altar .gear { width:190px; height:190px } }
-.slots:not(:has(section > :nth-child(3))) .slot { min-height:78px; align-items:center; text-align:center } .slots:not(:has(section > :nth-child(3))) .slot b { font-size:16px }
 .power { margin:7px 0 0; padding:7px 6px; border-radius:6px; background:#4a2110; color:#ffc39a; font-size:14px; line-height:1.25 }
 .turns .coin { margin-left:4px }
+.glyphs .item[aria-pressed=true] { background:#6b4522; border-color:#ffd277 }
+.strike-bar p { margin:2px 0 4px; font-size:15px; line-height:1.3; text-align:center; color:#ecdcc2 } .strike-bar button { min-height:52px; font-size:18px }
+dialog:has(.strike-bar) { scroll-padding-bottom:130px }

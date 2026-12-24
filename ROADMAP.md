@@ -36,7 +36,7 @@
 | M26 · The star chart | Research redrawn as six constellations, a fixed top bar and a painted dragon coin. |
 | M27 · Homecomings | New battle report, fight panel, recruit cards, market stall and stash chest. |
 | M28 · The workbench | Glyphs sorted into lanes by the gear they change, with the pieces that can take them. |
-| M29 · Hammer and anvil | Item page with glyph previews, real odds, a strike button and side-by-side comparison. |
+| M29 · Side by side | Compare a find with worn gear on its own page. Glyphs preview before you strike. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
