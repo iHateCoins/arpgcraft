@@ -114,3 +114,26 @@
   :is(.spoil,.find):nth-child(2) { animation-delay:.06s } :is(.spoil,.find):nth-child(3) { animation-delay:.12s } :is(.spoil,.find):nth-child(4) { animation-delay:.18s } :is(.spoil,.find):nth-child(n+5) { animation-delay:.24s }
   #pouch > :nth-child(2) { animation:land .3s ease-out } .low .life { animation:peril .7s ease-in-out infinite alternate } @keyframes peril { to { box-shadow:0 0 12px #ff6a3c } }
 }
+
+/* Workbench */
+.workbench { margin:0 -14px 9px; padding:34px 14px 8px; border-bottom:1px solid #b28048; background:linear-gradient(#100c0d11 25%,#120e10ed 90%),url("./images/scenes.webp") center 12%/100% auto } .workbench h2 { font-size:30px; margin:0 } .workbench p { margin:2px 0; color:#e2cfb2; font-size:15px }
+.lanes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 -6px }
+.lane { --rim:#8d7a66; padding:7px 5px; border:1px solid color-mix(in srgb,var(--rim) 60%,transparent); border-radius:9px; background:linear-gradient(color-mix(in srgb,var(--rim) 22%,#141012),#120f11 55%) }
+.lane.Magic { --rim:#5f93d6 } .lane.Rare { --rim:#d9a63f } .lane.both { --rim:#a77fd0; margin:6px -6px 0; display:grid; grid-template-columns:1fr 1.35fr; align-items:center; gap:8px }
+.lane h3 { margin:1px 0 6px; font-size:11px; letter-spacing:.06em; color:color-mix(in srgb,var(--rim) 70%,#fff) } .lane.both h3 { margin:0 }
+.phial { position:relative; display:flex; flex-direction:column; align-items:center; margin:0; padding:5px 2px 5px; min-height:96px; border:1px solid transparent; border-radius:8px; background:none; box-shadow:none }
+.phial .gem { width:54px; margin:0 0 4px } .phial .rune { width:52px; margin-bottom:4px }
+.phial b { font:14px/1.12 Georgia,serif } .phial small { font-size:12px; line-height:1.2 } .phial small.Magic { color:#a8ccff; background:none } .phial small.Rare { color:#ffdc75 }
+.phial > i { position:absolute; top:5px; left:calc(50% + 14px); min-width:21px; padding:0 5px; border-radius:10px; border:1px solid #c79752; background:#17100e; color:#ffe2ad; font:bold 13px/18px Georgia,serif }
+.phial.none :is(.gem,.rune) { filter:grayscale(.85) brightness(.55) } .phial.none > i { border-color:#5c4c40; color:#a59683 } .phial.none b { color:#b8aa97 }
+.phial[aria-pressed=true] { border-color:#ffe0a0; background:radial-gradient(circle at 50% 35%,#ffbf6a40,transparent 75%) }
+.lane.both .phial { min-height:0; display:grid; grid-template-columns:62px 1fr; text-align:left } .lane.both .phial > i { left:44px } .lane.both .phial .gem { margin:0 }
+.ores .phial { min-height:98px; border-color:#5a4331; background:radial-gradient(circle at 50% 32%,#3c2b1f,#161113 75%) } .ores .phial[aria-pressed=true] { border-color:#ffe0a0; background:radial-gradient(circle at 50% 32%,#74502c,#1c1413 78%) }
+.bench-plate { --hue:#e0a95c; margin:0 -14px; background:linear-gradient(#2a1e17f8,#150f0e) } .page:has(.bench-plate) { padding-bottom:0 } .scroll:has(.bench-plate) { padding-bottom:0 }
+.bench-plate .aside { font-size:14px; margin:3px 0 0 }
+.bench-plate { bottom:0 } .takers { grid-column:1/-1; margin:2px 0 } .takers small { color:#cdb894 }
+.takers > div { display:flex; gap:6px; overflow-x:auto; padding:4px 1px 5px; scrollbar-width:none } .takers > div::-webkit-scrollbar { display:none }
+.takers .cell { flex:none; width:52px; height:52px } .takers .gear { width:38px; height:38px; margin:0 } .takers em { position:absolute; right:2px; top:1px; font:normal 10px system-ui; color:#cfe8c4; text-shadow:0 1px 2px #000 }
+@media (max-width:350px) { .phial b { font-size:13px } .phial .gem { width:46px } .lane h3 { font-size:10px; letter-spacing:.02em } }
+@media (max-height:640px) { .bench-plate .aside { display:none } }
+@media (max-width:350px) { .lane.both .phial { grid-template-columns:54px 1fr } .lane.both .phial > i { left:32px } }

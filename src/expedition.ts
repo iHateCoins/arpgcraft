@@ -77,7 +77,7 @@ import {
 import { classes, classArmor, runCompatible, skills, useful } from "./characters.ts";
 import { catalogue, foundation, itemName } from "./items.ts";
 import { bonus } from "./affixes.ts";
-import { rarity, orbs, accepts } from "./orbs.ts";
+import { rarity, orbs, accepts, type Orb } from "./orbs.ts";
 import { coin as cost, coinIcon, equipmentIcon, materialIcon, orbIcon, skillIcon, supportIcon } from "./art.ts";
 import { creature, sprite, battlefield } from "./side.ts";
 import { details } from "./skillView.ts";
@@ -483,8 +483,39 @@ function trader() {
   return `<div class="merchant"><h2>Town merchant</h2><p>Worn but honest. Everything ${cost(price)}, sent to your stash.</p></div>
  ${shelf("Weapons and armor", (s) => !trinkets.includes(s))}${shelf("Belts, rings and amulets", (s) => trinkets.includes(s))}`;
 }
+// Glyphs sit in lanes by the gear they work on, so the path from plain to rare reads left to right.
+const lanes: { name: string; kind: string; ids: Orb["id"][] }[] = [
+  { name: "Normal gear", kind: "Normal", ids: ["awaken", "ignite"] },
+  { name: "Magic gear", kind: "Magic", ids: ["add", "reroll", "elevate"] },
+  { name: "Rare gear", kind: "Rare", ids: ["extend", "reforge", "remove"] },
+];
+const becomes: Partial<Record<Orb["id"], string>> = { awaken: "Magic", ignite: "Rare", elevate: "Rare" };
+const shortName = (name: string) => name.replace(/ Glyph$/, "");
+// The supply being read: o and a glyph number, or m and a material number.
+let supply = "o0";
 function supplies() {
-  return `<p class="tip">All supplies expire when this run ends.</p>${btn("branch 5", "Provisioning · Improve future kits")}<h3>Regional materials</h3>${materials.map((m, i) => `<section class="supply ${w.materials[i] ? "" : "none"}">${materialIcon(i)}<b>${m.name} × ${w.materials[i]}</b><small>${m.region} · ${m.effect}</small></section>`).join("")}<p class="tip">Use at the forge to reroll magic items.</p><h3>Glyph exchange</h3>`;
+  const tile = (key: string, art: string, name: string, count: number, extra = "") =>
+    `<button data-act="supply ${key}" class="phial ${count ? "" : "none"}" aria-pressed="${supply === key}" aria-label="${name}, ${count} held">${art}<i>${count}</i><b>${shortName(name)}</b>${extra}</button>`;
+  const glyph = (id: Orb["id"]) => {
+    const i = orbs.findIndex((o) => o.id === id), to = becomes[id];
+    return tile("o" + i, orbIcon(id), orbs[i].name, w.stock[i], to ? `<small class="${to}">Becomes ${to.toLowerCase()}</small>` : "");
+  };
+  const n = Number(supply.slice(1)), isGlyph = supply[0] === "o", o = orbs[n], m = materials[n];
+  const kit = [...w.hero!.gear, ...w.stash].filter((it) => (isGlyph ? accepts(it, o) : eligible(it, n)));
+  const held = isGlyph ? w.stock[n] : w.materials[n];
+  const fits = kit.length
+    ? `<div class="takers"><small>${held ? "Tap a piece to use it there" : "Would work on"}</small><div>${kit.map((it) => `<button class="cell ${rarity(it)}" data-act="item ${it.id}" aria-label="${w.hero!.gear.includes(it) ? "Equipped" : "Stashed"} ${itemName(it)}">${gearArt(it)}${w.hero!.gear.includes(it) ? "<em>Worn</em>" : ""}</button>`).join("")}</div></div>`
+    : `<p class="takers"><small>None of your gear can take this right now.</small></p>`;
+  const panel = isGlyph
+    ? `<div class="plate-art">${orbIcon(o.id)}</div><div><h3>${o.name}</h3><p>${o.effect}</p>${kit.length ? "" : `<p class="aside">${inscriptions[n]}</p>`}</div>${fits}
+ ${n < 3 ? btn("buy " + n, `Buy one ${cost(o.cost)}`, "primary", w.gold < o.cost) : '<p class="blocked"><span>Not for sale. Found on the road or by dismantling gear.</span></p>'}`
+    : `<div class="plate-art">${materialIcon(n)}</div><div><h3>${m.name}</h3><p>Rerolls every modifier on a magic item. ${m.effect}</p><p class="aside">Found in the ${m.region}</p></div>${fits}`;
+  return `<div class="workbench"><h2>Glyphs and materials</h2><p>All supplies expire when this run ends</p></div>
+ <div class="lanes">${lanes.map((lane) => `<section class="lane ${lane.kind}"><h3>${lane.name}</h3>${lane.ids.map(glyph).join("")}</section>`).join("")}</div>
+ <section class="lane both"><h3>Magic or rare gear</h3>${glyph("polish")}</section>
+ <h3>Regional materials</h3><div class="shelf ores">${materials.map((x, i) => tile("m" + i, materialIcon(i), x.name, w.materials[i])).join("")}</div>
+ ${btn("branch 5", "Better starting kits · Provisioning ›", "log-button")}
+ <section class="plate bench-plate" aria-live="polite">${panel}</section>`;
 }
 function sheet(h: Hero) {
   const slots = equipmentSlots(h);
@@ -557,7 +588,7 @@ function workshop() {
     tab === "Shop"
       ? trader()
       : tab === "Glyphs"
-        ? `<h2 class="page-title">Glyphs and materials</h2>` + supplies() + orbs.map((o, i) => btn("buy " + i, orbIcon(o.id) + "<span>" + o.name + " × " + w.stock[i] + "<small>" + o.effect + "</small><small class=aside>" + inscriptions[i] + "</small></span>" + (i < 3 ? cost(o.cost) : "<small>Loot</small>"), "item", i >= 3 || w.gold < o.cost)).join("")
+        ? supplies()
         : tab === "Stash"
           ? storage() + stashList(list) + filter
           : `<section class="bench"><div class="bench-hero">${sprite(role(h))}<div>${pill("Level " + h.level + " · " + role(h))}<h1>${h.name}</h1>${btn("build", link(h) + " ⓘ", "build")}</div></div>
@@ -646,6 +677,13 @@ function screen() {
 }
 // A dialog that is only being redrawn should not fade in again.
 let shutAt = -1000;
+// Bring the chosen thing clear of the panel that describes it.
+function clear(chosen: string, glide: boolean) {
+  const it = main.querySelector(chosen), plate = main.querySelector(".plate");
+  if (!it || !plate) return;
+  const low = it.getBoundingClientRect().bottom - plate.getBoundingClientRect().top + 14;
+  if (low > 0) main.querySelector(".scroll")!.scrollBy({ top: low, behavior: calm() || !glide ? "auto" : "smooth" });
+}
 const toTop = () => main.querySelector(".scroll")?.scrollTo(0, 0);
 function modal(text: string, closeLabel = "Close") {
   if (!dialog.open) dialog.classList.toggle("steady", performance.now() - shutAt < 120);
@@ -1035,7 +1073,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M27 · Homecomings</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M28 · The workbench</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -1086,6 +1124,11 @@ document.addEventListener("click", (e) => {
       main.querySelector(".stash-list")?.scrollIntoView({block:"start"});
       return;
     }
+  }
+  if (a === "supply") {
+    supply = b;
+    screen();
+    return clear('.phial[aria-pressed="true"]', true);
   }
   if (a === "stashView" || a === "picking") {
     if (a === "picking") picking = !picking;
@@ -1144,12 +1187,7 @@ document.addEventListener("click", (e) => {
     picked = a === "node" ? (b as NodeId) : undefined;
     screen();
     if (from !== study) toTop();
-    // Bring the chosen star clear of the panel that describes it.
-    const view = main.querySelector(".scroll")!, star = main.querySelector(".star.picked"), plate = main.querySelector(".plate");
-    if (star && plate) {
-      const low = star.getBoundingClientRect().bottom - plate.getBoundingClientRect().top + 14;
-      if (low > 0) view.scrollBy({ top: low, behavior: calm() || from !== study ? "auto" : "smooth" });
-    }
+    clear(".star.picked", from === study);
     return;
   }
   if (a === "shelve") study = -1;
@@ -1235,7 +1273,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M27.json";
+    a.download = "Last-Artificer-M28.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;

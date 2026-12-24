@@ -207,3 +207,8 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - The fight panel is built once and updated in place, so bars glide and drops can land. The pouch redraws only when something drops.
 - The stash opens as a chest. The list with every modifier is one tap away, and the choice is remembered in `artificer-stash`.
 - The shop marks goods that fill an empty slot. Prices, stock and rules are unchanged.
+
+## M28 · The workbench
+
+- The Glyphs tab sorts glyphs into lanes by the gear they work on. `tests/lanes.mjs` checks the lanes against `accepts`, so a rules change cannot leave the screen wrong.
+- One panel explains the chosen supply and lists the gear that can take it. Tapping a piece opens it at the forge. Nothing is recommended, only shown.

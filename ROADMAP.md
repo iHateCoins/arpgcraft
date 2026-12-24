@@ -35,6 +35,7 @@
 | M25 · Passage East | Act 1 score: five layered loops, a death piece and a victory piece, with a music setting. |
 | M26 · The star chart | Research redrawn as six constellations, a fixed top bar and a painted dragon coin. |
 | M27 · Homecomings | New battle report, fight panel, recruit cards, market stall and stash chest. |
+| M28 · The workbench | Glyphs sorted into lanes by the gear they change, with the pieces that can take them. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 
