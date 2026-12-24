@@ -55,6 +55,8 @@ import "./combat-art.css";
 import "./workshop.css";
 import "./rooms.css";
 import "./forge.css";
+import "./hall.css";
+import { hallPage, memorialPage, remembered } from "./hallView.ts";
 import {
   startRun,
   starterHero,
@@ -267,21 +269,6 @@ function chooseTier() {
   if (!top) return "";
   return `<section class="difficulty"><h3>Campaign difficulty</h3><div>${Array.from({ length: top + 1 }, (_, i) => btn("tier " + i, difficultyName(i), i === t ? "primary" : "")).join("")}</div>
  <small>${t ? `+${6 * t}% enemy life · +${4 * t}% damage · +${10 * t}% battle gold<br>Every fourth attack uses the region’s element. The Borderlands begin with ${activeZone(w).hazard}.${t >= 2 ? " Bosses empower every fifth strike." : ""}${t >= 3 ? " Wounded enemies gain damage." : ""}` : "Original campaign · No regional hazards"}</small></section>`;
-}
-function victoryRecords() {
-  const old = w.victories.slice(
-    0,
-    w.victories.length - (w.legends?.length ?? 0),
-  );
-  return w.victories.length
-    ? `<h3>Vanquishers of the Crownless</h3>${[...(w.legends ?? [])]
-        .reverse()
-        .map(
-          (l) =>
-            `<section class="summary">${pill(difficultyName(l.tier))}<h2>${l.name} · ${role(l)}</h2><p>${link(l)}</p>${l.snapshot.origin !== undefined ? dossier(l.name, l.skill, l.snapshot.origin) : ""}${memory(l.snapshot)}</section>`,
-        )
-        .join("")}${old.length ? "<p>" + old.join(" · ") + "</p>" : ""}`
-    : "";
 }
 // Each calling is shown somewhere it belongs.
 const haunts: Record<ReturnType<typeof role>, number> = { Knight: 3, Sorcerer: 5, Ranger: 2, Rogue: 1, Battlemage: 4, Monk: 0 };
@@ -609,6 +596,10 @@ function mood(): Scene {
 }
 // Gold runs up or down to its new total whenever a screen is drawn.
 // The open branch of research, or -1. `picked` is the star being read and `lit` one just bought.
+// The open memorial, -1 for the whole wall, or nothing. A battle waits while the Hall is open.
+let hall: number | undefined,
+  cameFrom = 0,
+  wallAt = 0;
 let study = -1,
   picked: NodeId | undefined,
   lit: NodeId | undefined;
@@ -640,10 +631,11 @@ function screen() {
   dialog.close();
   last = 0;
   if (w.fight || w.report) study = -1;
-  const item = w.fight || w.report || study >= 0 ? undefined : comparing();
-  if (!item) bench = undefined;
-  const spread = item && comparePage(item);
-  const view = item ? "item" + item.id : w.fight ? "fight" : w.report ? "report" : study >= 0 ? "Research" + study : w.hero ? tab : "offers";
+  if (hall !== undefined && hall >= remembered(w).length) hall = -1;
+  const item = hall !== undefined || w.fight || w.report || study >= 0 ? undefined : comparing();
+  if (!item && hall === undefined) bench = undefined;
+  const spread = hall === -1 ? { page: hallPage(w), panel: "" } : hall !== undefined ? memorialPage(w, hall) : item && comparePage(item);
+  const view = hall !== undefined ? "hall" + hall : item ? "item" + item.id : w.fight ? "fight" : w.report ? "report" : study >= 0 ? "Research" + study : w.hero ? tab : "offers";
   // Only this area scrolls. The page itself never does, so the dock cannot drift with it.
   const held = view === shownView ? (main.querySelector(".scroll")?.scrollTop ?? 0) : 0;
   main.innerHTML =
@@ -677,7 +669,7 @@ function screen() {
   }
   countGold();
   setScene(mood());
-  if (w.fight) {
+  if (w.fight && hall === undefined) {
     raise();
     update();
   }
@@ -889,9 +881,9 @@ function spoils(gold: number, glyphs: number[], stuff: number[]) {
   ].join("");
   return tiles && `<div class="spoils">${tiles}</div>`;
 }
-function memory(s: Keepsake) {
+function memory(s: Keepsake, open = false) {
   return `<div class="relics">${s.gear.map((it) => `<span class="cell ${rarity(it)}" title="${itemName(it)}">${equipmentIcon(it)}</span>`).join("")}</div>
- <details class="report"><summary>What they wore · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
+ <details class="report" ${open ? "open" : ""}><summary>What they wore · ${s.gear.length} pieces</summary>${s.gear.map((it) => `<p class="${rarity(it)}">${itemName(it)} · Lv ${it.level}<small>${it.mods.map((m) => bonus(m)).join(" · ") || "Normal"}</small></p>`).join("")}</details>
  ${s.purchases?.length ? `<details class="report"><summary>Upgrades this run · ${s.purchases.length}</summary><p>${s.purchases.map((id) => nodes.find((n) => n[0] === id)![2]).join(" · ")}</p></details>` : ""}`;
 }
 // Upgrades lead the haul. The rest stays folded when there is a lot of it.
@@ -1084,7 +1076,7 @@ function tick(now: number) {
     last = 0;
     return;
   }
-  if (!f || document.hidden || dialog.open) {
+  if (!f || document.hidden || dialog.open || hall !== undefined) {
     last = 0;
     return;
   }
@@ -1134,7 +1126,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M29 · Side by side</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M30 · The Hall</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -1308,17 +1300,29 @@ document.addEventListener("click", (e) => {
     cycleMusic();
     return menu();
   }
-  if (a === "hall")
-    return modal(
-      "<h2>Hall of Remembrance</h2>" +
-        victoryRecords() +
-        (w.graduates.length
-          ? "<h3>Returned from the Foundry</h3><p>" +
-            w.graduates.join(" · ") +
-            "</p>"
-          : "") +
-        (w.hall.map(summary).join("") || "<p>No fallen champions.</p>"),
-    );
+  if (a === "hall") {
+    if (hall === undefined) cameFrom = main.querySelector(".scroll")?.scrollTop ?? 0;
+    hall = -1;
+    screen();
+    return toTop();
+  }
+  if (a === "rest") {
+    if (hall === -1) wallAt = main.querySelector(".scroll")!.scrollTop;
+    hall = n;
+    screen();
+    return toTop();
+  }
+  if (a === "hallWall" || a === "leaveHall") {
+    hall = a === "hallWall" ? -1 : undefined;
+    screen();
+    main.querySelector(".scroll")!.scrollTop = hall === -1 ? wallAt : cameFrom;
+    return;
+  }
+  if (a === "lastFight") return modal(summary(remembered(w)[n].report!));
+  if (a === "worn") {
+    const r = remembered(w)[n];
+    return modal(`<h2>${r.name}</h2>${r.skill ? `<p>${link({ name: r.name, skill: r.skill, links: r.report?.links ?? w.legends?.find((l) => l.snapshot === r.snapshot)?.links ?? [] })}</p>` : ""}${memory(r.snapshot!, true)}`);
+  }
   if (a === "reset")
     return modal(
       "<h2>Erase this workshop?</h2><p>This erases your journal, heroes, inventory and research. Earlier versions keep their separate saves.</p>" +
@@ -1334,7 +1338,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M29.json";
+    a.download = "Last-Artificer-M30.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1347,6 +1351,7 @@ document.addEventListener("click", (e) => {
   if (a === "erase") {
     blocked = false;
     w = fresh();
+    hall = undefined;
     w.journal.intro = true;
     tab = "Gear";
   }
@@ -1555,6 +1560,7 @@ file.onchange = async () => {
     )
       return;
     w = incoming;
+    hall = undefined;
     blocked = false;
     tab = "Gear";
     save();

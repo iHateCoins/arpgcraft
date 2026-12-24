@@ -37,6 +37,7 @@
 | M27 · Homecomings | New battle report, fight panel, recruit cards, market stall and stash chest. |
 | M28 · The workbench | Glyphs sorted into lanes by the gear they change, with the pieces that can take them. |
 | M29 · Side by side | Compare a find with worn gear on its own page. Glyphs preview before you strike. |
+| M30 · The Hall | A candlelit memorial wall and a page for each champion. |
 | Upcoming · Presentation | Complete HD-2D side-scrolling combat, item appearance, workshop polish, animation and iPhone performance checks. |
 | M21 · Balance | Measure run duration, gold, glyphs, failure recovery and long-save integrity within the current build across difficulties. |
 

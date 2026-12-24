@@ -219,3 +219,10 @@ A canvas stage replaces the flat battle box. It reads the simulation after each 
 - A full-page forge was built and dropped: too much of a departure. Crafting stays in the familiar item window.
 - In that window a glyph is picked, previewed, then struck. It stays in hand for repeated strikes and is put down when the item can no longer take it, so a tapping finger never spends a different glyph. Strikes closer than 220 ms count once.
 - `src/outlook.ts` works out each preview, including the odds of a prefix or suffix. `tests/outlook.mjs` checks them against thousands of real strikes.
+
+## M30 · The Hall
+
+- The Hall of Remembrance is a page, not a list in a window: a wall of niches, victors in gold above the fallen, newest first. A battle waits while it is open.
+- Each champion has a memorial. The epitaph is the line they gave when hired, which the game already derives from name, skill and draft. Nothing new is saved.
+- Older records draw with what they have. Missing lines are left out, never invented.
+- One bare niche always waits.
