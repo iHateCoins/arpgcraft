@@ -11,6 +11,7 @@ import {
 } from "./journalView.ts";
 import { Stage } from "./stage.ts";
 import { atlas, places } from "./atlas.ts";
+import { outlook, sides, type Slot as OutlookSlot } from "./outlook.ts";
 import { ailments, beat, forecast, wardRecharge } from "./combat.ts";
 import {
   regions,
@@ -53,6 +54,7 @@ import "./expedition.css";
 import "./combat-art.css";
 import "./workshop.css";
 import "./rooms.css";
+import "./forge.css";
 import {
   startRun,
   starterHero,
@@ -638,13 +640,19 @@ function screen() {
   dialog.close();
   last = 0;
   if (w.fight || w.report) study = -1;
-  const view = w.fight ? "fight" : w.report ? "report" : study >= 0 ? "Research" + study : w.hero ? tab : "offers";
+  const item = w.fight || w.report || study >= 0 ? undefined : onBench();
+  if (!item) bench = undefined;
+  else if (facing === "compare" && !rivals().length) facing = "forge";
+  const spread = item && (facing === "compare" ? comparePage(item) : forgePage(item));
+  const view = item ? "item" + item.id + facing : w.fight ? "fight" : w.report ? "report" : study >= 0 ? "Research" + study : w.hero ? tab : "offers";
   // Only this area scrolls. The page itself never does, so the dock cannot drift with it.
   const held = view === shownView ? (main.querySelector(".scroll")?.scrollTop ?? 0) : 0;
   main.innerHTML =
     head() +
     `<div class="scroll">` +
-    (w.fight
+    (spread
+      ? spread.page
+      : w.fight
       ? fightScreen()
       : w.report
         ? summary(w.report) +
@@ -659,7 +667,8 @@ function screen() {
           ? workshop()
           : offers()) +
     "</div>" +
-    (w.hero && !w.fight && !w.report ? dock(profile(w.hero)!) : "");
+    (spread?.panel ?? (w.hero && !w.fight && !w.report ? dock(profile(w.hero)!) : ""));
+  struck = undefined;
   main.querySelector(".scroll")!.scrollTop = held;
   if (view !== shownView) {
     main.classList.remove("enter");
@@ -691,104 +700,149 @@ function modal(text: string, closeLabel = "Close") {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
-// Lead with what can be used now. Fold away everything still to be found.
-function forge(it: Piece) {
-  if (it.unique) return '<p class="tip">Unique · Fixed modifiers</p>';
-  const uses = [
-    ...orbs.flatMap((o, i) =>
-      accepts(it, o)
-        ? [{ own: w.stock[i], name: o.name, html: btn("cast " + it.id + " " + i, orbIcon(o.id) + `<span>${o.name} ${"× "+w.stock[i]}<small>${o.effect}</small></span>`, "item") }]
-        : [],
-    ),
-    ...materials.flatMap((m, i) =>
-      eligible(it, i)
-        ? [{ own: w.materials[i], name: m.name, html: btn("temper " + it.id + " " + i, materialIcon(i) + "<span>" + m.name + " × " + w.materials[i] + "<small>Reroll all modifiers. " + m.effect + "</small></span>", "item") }]
-        : [],
-    ),
-  ];
-  const ready = uses.filter((u) => u.own),
-    later = uses.filter((u) => !u.own);
-  return `<h3>Forge</h3><div class="glyphs">${ready.map((u) => u.html).join("")}</div>
- <p class="tip">${ready.length ? "Tap a material to apply it." : "Nothing you own can change this item."}</p>${later.length ? `<details class="forge-help"><summary>Also works with · ${later.length}</summary><p>${later.map((u) => u.name).join(" · ")}</p></details>` : ""}`;
+// The item on the anvil. `bench` is its id, `facing` the page shown and `rival` the worn piece it is held against.
+let bench: number | undefined,
+  facing: "forge" | "compare" = "forge",
+  rival: number | undefined,
+  // The glyph or material in hand, as o or m and a number. It stays in hand for repeated strikes.
+  tool = "",
+  struck: { old: string[]; note: string } | undefined,
+  returnTo = 0;
+const onBench = () => (bench === undefined || !w.hero ? undefined : [...w.hero.gear, ...w.stash].find((it) => it.id === bench));
+function openBench(id: number) {
+  if (w.overflow.some((it) => it.id === id)) return modal("Check overflow for this item.");
+  if (bench === undefined) returnTo = main.querySelector(".scroll")?.scrollTop ?? 0;
+  bench = id;
+  rival = undefined;
+  struck = undefined;
+  facing = rivals().length ? "compare" : "forge";
+  screen();
 }
-function inspect(id: number, message = "", forged?: string[]) {
-  const h = w.hero!,
-    it = [...w.stash, ...w.overflow, ...h.gear].find((it) => it.id === id)!;
-  if (w.overflow.includes(it))
-    return modal("Check overflow for this item.");
-  const wearing = h.gear.includes(it),
-    slot = catalogue[it.base].slot;
-  const fit = runCompatible(role(h), it.base);
-  const choices = [
-    undefined,
-    ...h.gear.filter((g) => catalogue[g.base].slot === slot),
+function leaveBench() {
+  bench = undefined;
+  struck = undefined;
+  screen();
+  main.querySelector(".scroll")!.scrollTop = returnTo;
+}
+/** Places this stashed item could go: a worn piece's id, or 0 for an empty slot. Best result first. */
+function rivals() {
+  const it = onBench();
+  if (!it || w.hero!.gear.includes(it)) return [];
+  const slot = catalogue[it.base].slot;
+  return [0, ...w.hero!.gear.filter((g) => catalogue[g.base].slot === slot).map((g) => g.id)]
+    .flatMap((id) => {
+      const v = preview(w, it.id, id || undefined);
+      return v ? [{ id, v }] : [];
+    })
+    .sort((a, b) => b.v.score - a.v.score);
+}
+/** Neighbours for Previous and Next: worn gear with worn gear, stash with stash. */
+function neighbours(it: Piece) {
+  return w.hero!.gear.includes(it) ? equipmentSlots(w.hero!).flatMap((s) => s.piece ?? []) : [...w.stash].reverse();
+}
+const sheetName = (it: Piece) => `${rarity(it)} ${slotNames[catalogue[it.base].slot].toLowerCase()} · Level ${it.level}`;
+const benchBar = (heading: string) =>
+  `<div class="bench-bar">${btn("leave", "‹ Back")}<span>${heading}</span>${btn("itemDetails", "Details")}</div>`;
+const turnButtons = (it: Piece) => {
+  const alone = neighbours(it).length < 2;
+  return [btn("turn -1", "‹", "turn", alone).replace("<button", '<button aria-label="Previous item"'), btn("turn 1", "›", "turn", alone).replace("<button", '<button aria-label="Next item"')];
+};
+const parting = (it: Piece) => [
+  value(it) ? btn("sell " + it.id, "Sell " + cost(value(it))) : "",
+  value(it) ? btn("break " + it.id, "Dismantle") : it.starter && profile(w.hero!)?.armed ? btn("discard " + it.id, "Discard") : "",
+];
+function forgePage(it: Piece) {
+  const h = w.hero!, worn = h.gear.includes(it), fit = runCompatible(role(h), it.base);
+  const uses = [
+    ...orbs.flatMap((o, i) => (accepts(it, o) ? [{ key: "o" + i, own: w.stock[i], name: o.name, art: orbIcon(o.id), act: "cast " + it.id + " " + i, tag: becomes[o.id] && becomes[o.id] !== rarity(it) ? "Make " + becomes[o.id]!.toLowerCase() : deeds[o.id] }] : [])),
+    ...materials.flatMap((m, i) => (eligible(it, i) && w.materials[i] ? [{ key: "m" + i, own: w.materials[i], name: m.name, art: materialIcon(i), act: "temper " + it.id + " " + i, tag: m.name }] : [])),
   ];
-  const before = profile(h)!;
-  if (message && !before.armed)
-    message += " · Check required weapons and storage.";
-  const swaps = wearing
-    ? ""
-    : choices
-        .map((g) => {
-          const v = preview(w, id, g?.id);
-          if (!v) return "";
-          const change = (n: number, key: string) =>
-            `<span class="${n > 0 ? "gain" : n < 0 ? "loss" : ""}">${n > 0 ? "+" : ""}${+n.toFixed(2)} ${key}</span>`;
-          const extra = Object.entries({
-            ...(w.zone<10 && duel(activeZone(w))
-              ? {
-                  "Riposte per cycle":
-                    forecast(activeZone(w), v).counter -
-                    forecast(activeZone(w), before).counter,
-                }
-              : {}),
-            "hit DPS": v.dps - before.dps,
-            "attacks/s": 10 / v.interval - 10 / before.interval,
-            "accuracy %": 100 * (v.accuracy - before.accuracy),
-            "quantity %": v.quantity - before.quantity,
-            "magic find %": v.find - before.find,
-            Ward: v.ward - before.ward,
-            "Fire %": v.resist.fire - before.resist.fire,
-            "Cold %": v.resist.cold - before.resist.cold,
-            "Lightning %": v.resist.lightning - before.resist.lightning,
-            "Guard %": Math.round(100 * (before.reduction - v.reduction)),
-            "Dodge %": Math.round(100 * (v.dodge - before.dodge)),
-            "Crit %": Math.round(100 * (v.crit - before.crit)),
-            Recovery: v.regen - before.regen,
-          })
-            .filter(([, n]) => n)
-            .map(([k, n]) => change(n, k))
-            .join(" · ");
-          return btn(
-            "equip " + id + " " + (g?.id ?? 0),
-            (g ? "Replace " + itemName(g) + " #" + g.id : "Equip") +
-              `<small>${change(v.hp - before.hp, "life")} · ${change(v.attack - before.attack, "hit")} · ${change(v.score - before.score, "score")}</small><small>${extra}</small>`,
-            "primary",
-          );
-        })
-        .join("");
-  const actions = wearing
-    ? btn("remove " + id, "Move to stash")
-    : swaps
-      ? `<div class="equip-bar">${swaps}</div>`
-      : `<p>${role(h)} equipment · ${classes[role(h)].weapons} and ${classArmor[role(h)]} armor.</p>`;
-  // Whatever the hammer added lights up in turn.
+  const held = uses.find((u) => u.key === tool);
+  // Straight after a strike the result stands plainly. The next preview waits for a tap.
+  const seen = outlook(it, held && !struck ? (held.key[0] === "m" ? Number(held.key.slice(1)) : orbs[Number(held.key.slice(1))].id) : undefined);
+  // Whatever the hammer added lights up in turn, until the next glyph is picked up.
   let fresh = 0;
-  const line = (m: Piece["mods"][number]) => {
-    const isNew = forged && !forged.includes(JSON.stringify(m));
-    return `<span class="mod ${isNew ? "fresh" : ""}" ${isNew ? `style="--n:${fresh++}"` : ""}>${it.unique ? "" : `<em>${families[m.stat].side}</em> `}${bonus(m)}<em> · T${m.tier}</em>${inert(it, m) ? `<small class="inert">No effect for ${role(h)}s</small>` : ""}</span>`;
+  const percent = (n: number) => (n > 0.995 ? "Certain" : n < 0.01 ? "Under 1%" : Math.round(n * 100) + "% chance");
+  const cell = (side: string, slot: OutlookSlot) => {
+    const { mod, fate, chance } = slot;
+    if (!mod) {
+      const words = { new: [`New ${side.toLowerCase()}`, percent(chance ?? 0)], may: [side, "May be rolled"], open: ["Open " + side.toLowerCase(), "Room for one more"] }[fate as "new" | "may" | "open"];
+      return `<div class="slot empty ${fate}"><b>${words[0]}</b><small>${words[1]}</small></div>`;
+    }
+    const isNew = struck && !struck.old.includes(JSON.stringify(mod));
+    const useless = inert(it, mod);
+    const note = { stay: "Tier " + mod.tier, replace: "Will be replaced", risk: `1 in ${it.mods.length} to be erased`, reroll: `Tier ${mod.tier} · new value` }[fate as "stay" | "replace" | "risk" | "reroll"];
+    return `<div class="slot ${isNew && fate === "stay" ? "" : fate} ${isNew ? "fresh" : ""} ${useless ? "useless" : ""}" ${isNew ? `style="--n:${fresh++}"` : ""}><b>${bonus(mod)}</b><small>${useless ? `No effect for ${role(h)}s` : note}</small></div>`;
   };
-  const sparks = forged ? `<div class="strike-fx" aria-hidden="true"><i class="hammer"></i><i class="flash"></i>${Array.from({ length: 18 }, (_, i) => {
-    const a = Math.PI * (1.08 + 0.84 * Math.random()), far = 45 + Math.random() * 105;
+  const lanes = it.unique
+    ? `<div class="legend">${uniqueText(it.unique) ? `<p>${uniqueText(it.unique)}</p>` : ""}${it.mods.map((m) => `<div class="slot"><b>${bonus(m)}</b></div>`).join("")}<small>Unique items keep their modifiers. No glyph can change them.</small></div>`
+    : `<div class="slots">${sides.map((side) => {
+        const full = seen[side].filter((x) => x.mod).length;
+        return `<section class="${side}"><h3>${seen[side].length > 1 ? side + "es" : side}<span>${full} of ${seen[side].length}</span></h3>${seen[side].map((x) => cell(side, x)).join("")}</section>`;
+      }).join("")}</div>`;
+  const sparks = struck ? `<div class="strike-fx" aria-hidden="true"><i class="hammer"></i><i class="flash"></i>${Array.from({ length: 18 }, (_, i) => {
+    const a = Math.PI * (1.08 + 0.84 * Math.random()), far = 55 + Math.random() * 125;
     return `<b style="--x:${(Math.cos(a) * far).toFixed(0)}px;--y:${(Math.sin(a) * far * 0.72).toFixed(0)}px;--s:${(2 + Math.random() * 3).toFixed(1)}px;--l:${(0.45 + Math.random() * 0.5).toFixed(2)}s" ${i % 3 ? "" : 'class="hot"'}></b>`;
   }).join("")}</div>` : "";
-  modal(`<div class="anvil ${forged ? "struck" : ""}"><span class="work">${gearArt(it)}</span>${sparks}</div>${pill((wearing ? "Equipped" : "Stash") + " · " + rarity(it) + " · Level " + it.level)}<h2>${title(it)}</h2>
- ${message ? '<p class="result">' + message + "</p>" : ""}<h3>${it.unique ? "Unique bonuses" : "Explicit modifiers"}</h3>${it.unique && uniqueText(it.unique) ? `<p class="Unique">${uniqueText(it.unique)}</p>` : ""}<div class="mods">${it.mods.map(line).join("") || "No modifiers"}</div>
- ${forge(it)}${actions}
- ${properties(it)}<div class="aside">${flavor(it)}</div><small>${fit ? "Usable" : "Unusable by " + role(h)}${it.starter ? " · Starter · No resale" : ""}</small>
- <details class="forge-help"><summary>${link(h)} · Details</summary>${details(h)}</details>
- ${!wearing && it.starter && profile(h)?.armed ? btn("discard " + id, "Discard spare starter…") : ""}
- ${!wearing && value(it) ? `<div class="pair">${btn("sell " + id, "Sell for " + cost(value(it)))}${btn("break " + id, "Dismantle")}</div>` : ""}`);
+  const page = `${benchBar("The Forge")}<div class="altar ${struck ? "struck" : ""}"><span class="work">${gearArt(it)}</span>${sparks}<h2 class="${rarity(it)}">${itemName(it)}</h2><p>${sheetName(it)}${worn ? " · Equipped" : fit ? "" : ` · Unusable by ${role(h)}s`}</p></div>${lanes}`;
+  const [back, on] = turnButtons(it);
+  const buyable = held && held.key[0] === "o" && Number(held.key.slice(1)) < 3 && !held.own;
+  const price = buyable ? orbs[Number(held.key.slice(1))].cost : 0;
+  const act = !held ? btn("tool", uses.some((u) => u.own) ? "Pick a glyph" : "Nothing to use", "primary", true)
+    : buyable ? btn("buy " + held.key.slice(1), `Buy one ${cost(price)}`, "primary", w.gold < price)
+    : btn(held.act, held.own ? "Strike" : "None left", "primary strike", !held.own);
+  const words = struck ? struck.note + (held ? "Strike again, or tap a glyph to preview it." : "Tap a glyph to see what comes next.") : (held ? seen.text : uses.length ? "Tap one to preview it. Nothing is spent until you strike." : "");
+  const tools = it.unique ? "" : `<div class="tools">${uses.sort((a, b) => Number(!!b.own) - Number(!!a.own)).map((u) => `<button data-act="tool ${u.key}" class="phial ${u.own ? "" : "none"}" aria-pressed="${u === held}" aria-label="${u.name}, ${u.own} held">${u.art}<i>${u.own}</i><b>${u.tag}</b></button>`).join("")}</div>
+ <div class="deed" aria-live="polite"><b>${held?.name ?? "The forge is hot"}</b><p>${words}</p></div>${act}`;
+  const [sell, scrap] = worn ? [btn("remove " + it.id, "Unequip"), ""] : rivals().length ? [btn("view compare", "Compare"), parting(it)[0]] : parting(it);
+  return { page, panel: `<div class="dock forge-panel">${tools}<div class="turns">${back}${sell}${scrap}${on}</div></div>` };
+}
+const deeds: Record<Orb["id"], string> = {
+  awaken: "Make magic", ignite: "Make rare", add: "Fill slot", reroll: "Reroll", elevate: "Make rare", extend: "Add one", reforge: "Replace all", remove: "Erase one", polish: "Reroll values",
+};
+function comparePage(it: Piece) {
+  const h = w.hero!, options = rivals();
+  const chosen = options.find((o) => o.id === rival) ?? options[0], old = h.gear.find((g) => g.id === chosen.id);
+  const a = profile(h)!, b = chosen.v, z = activeZone(w);
+  const card = (label: string, piece: Piece | undefined, cls: string) =>
+    `<section class="contender ${cls}"><small>${label}</small>${piece ? `${gearArt(piece)}<h3 class="${rarity(piece)}">${itemName(piece)}</h3><small>${rarity(piece)} · Level ${piece.level}</small>${piece.unique && uniqueText(piece.unique) ? `<p class="power">${uniqueText(piece.unique)}</p>` : ""}<ul>${piece.mods.map((m) => `<li class="${inert(piece, m) ? "useless" : ""}">${bonus(m)}</li>`).join("") || "<li>No modifiers</li>"}</ul>` : `${equipmentIcon({ base: it.base })}<h3>Empty slot</h3>`}</section>`;
+  const whole = (n: number) => Math.round(n).toLocaleString("en"), pc = (n: number) => +(n).toFixed(0) + "%";
+  type Line = [string, number, number, (n: number) => string, boolean?];
+  // Compare the numbers as shown, so the change always adds up on screen.
+  const shown = (text: string) => Number(text.replace(/[,%]/g, ""));
+  const lines: Line[] = [
+    ["Damage / s", a.armed ? a.dps : 0, b.armed ? b.dps : 0, whole, true],
+    ["Hit", a.attack, b.attack, whole, true],
+    ["Life", a.hp, b.hp, whole, true],
+    ["Attacks / s", 10 / a.interval, 10 / b.interval, (n) => n.toFixed(2)],
+    ["Crit chance", 100 * a.crit, 100 * b.crit, pc],
+    ["Accuracy", 100 * a.accuracy, 100 * b.accuracy, pc],
+    ["Guard", 100 * (1 - a.reduction), 100 * (1 - b.reduction), pc],
+    ["Dodge", 100 * a.dodge, 100 * b.dodge, pc],
+    ["Ward", a.ward, b.ward, whole],
+    ["Recovery / 2s", a.regen, b.regen, whole],
+    ["Fire Resistance", a.resist.fire, b.resist.fire, pc],
+    ["Cold Resistance", a.resist.cold, b.resist.cold, pc],
+    ["Lightning Resistance", a.resist.lightning, b.resist.lightning, pc],
+    ["Item quantity", a.quantity, b.quantity, pc],
+    ["Magic find", a.find, b.find, pc],
+  ];
+  if (z && w.zone < 10 && duel(z)) lines.push(["Riposte", forecast(z, a).counter, forecast(z, b).counter, whole]);
+  const rows = lines.filter(([, x, y, show, always]) => always || show(x) !== show(y)).map(([name, x, y, show]) => {
+    const same = show(x) === show(y), gap = shown(show(y)) - shown(show(x)), up = gap > 0;
+    return `<tr><th scope="row">${name}</th><td>${show(x)}</td><td>${show(y)}</td><td class="${same ? "" : up ? "gain" : "loss"}">${same ? "Same" : (up ? "▲ " : "▼ ") + show(Math.abs(gap))}</td></tr>`;
+  }).join("");
+  const pick = options.length > 1 ? `<div class="against" role="group" aria-label="Compare with">${[...options].sort((x, y) => x.id - y.id).map((o) => btn("rival " + o.id, o.id ? itemName(h.gear.find((g) => g.id === o.id)!) : "Empty slot", o === chosen ? "active" : "")).join("")}</div>` : "";
+  const [back, on] = turnButtons(it), [sell, scrap] = parting(it);
+  return {
+    page: `${benchBar("Compare")}${pick}<div class="versus">${card(old ? "Wearing" : "Now", old, "")}${card("This find", it, "find-side")}</div>
+ <h3>What changes for ${h.name}</h3><table class="ledger"><thead><tr><th scope="col">Stat</th><th scope="col">Now</th><th scope="col">With it</th><th scope="col">Change</th></tr></thead><tbody>${rows}</tbody></table>${b.armed ? "" : '<p class="loss">Your champion cannot fight with this set. Check both hands.</p>'}`,
+    panel: `<div class="dock forge-panel">${btn("equip " + it.id + " " + chosen.id, "Equip this one", "primary")}<div class="turns">${back}${btn("view forge", "Forge it")}${sell}${scrap}${on}</div></div>`,
+  };
+}
+function itemDetails(it: Piece) {
+  const h = w.hero!;
+  return modal(`<h2>${title(it)}</h2>${properties(it)}<div class="aside">${flavor(it)}</div>${it.starter ? "<small>Starter gear has no resale value.</small>" : ""}${details(h)}`);
 }
 function breakdown(l: RecordStats) {
   const main = kinds.reduce((a, b) => (l.damage[b] > l.damage[a] ? b : a));
@@ -1064,6 +1118,7 @@ function tick(now: number) {
     if (Math.floor(t / 10) !== Math.floor(f.elapsed / 10)) save();
   }
 }
+let lastStrike = -1000;
 const modsOf = (id: number) =>
   ([...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === id)?.mods ?? []).map((m) => JSON.stringify(m));
 // The ring lands with the hammer.
@@ -1073,7 +1128,7 @@ function strikeSound(cue: "craft" | "rare" | "refuse") {
 }
 function menu() {
   modal(
-    "<h2>Workshop records</h2><small>M28 · The workbench</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
+    "<h2>Workshop records</h2><small>M29 · Hammer and anvil</small><p>Progress saves on this device. Battles pause while this menu is open.</p>" +
       btn(
         "hall",
         "Hall of Remembrance · " +
@@ -1273,7 +1328,7 @@ document.addEventListener("click", (e) => {
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(w)], { type: "application/json" }),
     );
-    a.download = "Last-Artificer-M28.json";
+    a.download = "Last-Artificer-M29.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return;
@@ -1308,7 +1363,27 @@ document.addEventListener("click", (e) => {
     study = -1;
   }
   if (a === "slot") return browseSlot(b as Slot);
-  if (a === "item") return inspect(n);
+  if (a === "item") return openBench(n);
+  if (a === "leave") return leaveBench();
+  if (a === "itemDetails") return itemDetails(onBench()!);
+  if (a === "tool") {
+    // The same glyph puts itself down, unless its last strike is still on show.
+    tool = tool === b && !main.querySelector(".altar.struck") ? "" : b;
+    return screen();
+  }
+  if (a === "view" || a === "rival") {
+    if (a === "view") facing = b as typeof facing;
+    else rival = n;
+    return screen();
+  }
+  if (a === "turn") {
+    const it = onBench()!, line = neighbours(it), next = line[(line.indexOf(it) + n + line.length) % line.length];
+    bench = next.id;
+    rival = undefined;
+    if (!rivals().length) facing = "forge";
+    screen();
+    return toTop();
+  }
   if (a === "rules-edit") return modal(editor(w, n));
   if (a === "rules-preview") return modal(previewRules(w));
   if (a === "rules") return modal(panel(w));
@@ -1356,22 +1431,22 @@ document.addEventListener("click", (e) => {
         btn("confirmDiscard " + n, "Discard permanently"),
     );
   if (a === "confirmDiscard") discardStarter(w, n);
-  if (a === "temper") {
-    const before = w.materials[m];
-    const old = modsOf(n);
-    const ok = temper(w, n, m);
+  if (a === "cast" || a === "temper") {
+    // A bounce of the finger should not spend a second glyph.
+    if (performance.now() - lastStrike < 220) return;
+    lastStrike = performance.now();
+    const glyph = a === "cast", store = glyph ? w.stock : w.materials, before = store[m], old = modsOf(n);
+    const ok = glyph ? craft(w, n, m) : temper(w, n, m);
     if (ok) marked.delete(n);
-    strikeSound(ok ? "craft" : "refuse");
+    const made = onBench();
+    strikeSound(!ok ? "refuse" : glyph && made?.rare ? "rare" : "craft");
+    if (ok) struck = { old, note: before === store[m] ? `Struck, and the ${glyph ? "glyph" : "material"} survived. ` : "" };
+    // Never slide a different glyph into a hand that is still tapping.
+    if (made && !(glyph ? accepts(made, orbs[m]) : eligible(made, m))) tool = "";
     save();
     screen();
-    return inspect(
-      n,
-      ok
-        ? materials[m].name +
-            (before === w.materials[m] ? " preserved" : " consumed")
-        : "No material used",
-      ok ? old : undefined,
-    );
+    toTop();
+    return;
   }
   if (a === "break" || a === "sell") {
     const it = w.stash.find((g) => g.id === n);
@@ -1410,30 +1485,11 @@ document.addEventListener("click", (e) => {
     );
   }
 
-  if (a === "cast") {
-    const before = w.stock[m];
-    const old = modsOf(n);
-    const ok = craft(w, n, m);
-    if (ok) marked.delete(n);
-    const made = [...w.stash, ...(w.hero?.gear ?? [])].find((g) => g.id === n);
-    strikeSound(!ok ? "refuse" : made?.rare ? "rare" : "craft");
-
-    save();
-    screen();
-    return inspect(
-      n,
-      ok
-        ? "Applied " +
-            orbs[m].name +
-            (before === w.stock[m] ? " · Glyph preserved" : "")
-        : "No glyph used",
-      ok ? old : undefined,
-    );
-  }
   if (a === "buy") buy(w, n);
   if (a === "equip") {
     equip(w, n, m || undefined);
     tab = "Gear";
+    bench = undefined;
   }
   if (a === "remove") {
     if (!remove(w, n))
@@ -1441,6 +1497,7 @@ document.addEventListener("click", (e) => {
         "Unable to remove this item.",
       );
     tab = "Gear";
+    bench = undefined;
   }
   if (a === "confirmSell") sell(w, n);
   if (a === "depart") {

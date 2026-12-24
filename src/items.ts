@@ -73,7 +73,7 @@ export const stats = [
   "Dodge",
 ] as const;
 type Stat = (typeof stats)[number];
-type Side = "Prefix" | "Suffix";
+export type Side = "Prefix" | "Suffix";
 export type Slot =
   | "book"
   | "axe"
